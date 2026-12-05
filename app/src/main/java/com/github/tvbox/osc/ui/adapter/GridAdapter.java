@@ -52,7 +52,7 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
         TextView tvYear = helper.getView(R.id.tvYear);
-        if (item.year <= 0) {
+        if (item.year <= 0 || showList) {
             tvYear.setVisibility(View.GONE);
         } else {
             tvYear.setText(String.valueOf(item.year));
@@ -60,21 +60,9 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
         }
         TextView tvLang = helper.getView(R.id.tvLang);
         tvLang.setVisibility(View.GONE);
-        /*if (TextUtils.isEmpty(item.lang)) {
-            tvLang.setVisibility(View.GONE);
-        } else {
-            tvLang.setText(item.lang);
-            tvLang.setVisibility(View.VISIBLE);
-        }*/
+
         TextView tvArea = helper.getView(R.id.tvArea);
         tvArea.setVisibility(View.GONE);
-        /*if (TextUtils.isEmpty(item.area)) {
-            tvArea.setVisibility(View.GONE);
-        } else {
-            tvArea.setText(item.area);
-            tvArea.setVisibility(View.VISIBLE);
-        }*/
-        //  helper.setText(R.id.tvActor, item.actor);
 
         TextView tvNote = helper.getView(R.id.tvNote);  //xuameng 去掉无效字符
         String note = item.note == null ? "" : item.note
