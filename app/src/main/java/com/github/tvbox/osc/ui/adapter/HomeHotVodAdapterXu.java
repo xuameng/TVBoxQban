@@ -72,7 +72,7 @@ public class HomeHotVodAdapterXu extends BaseQuickAdapter<Movie.Video, BaseViewH
         }
 
         TextView tvNote = helper.getView(R.id.tvNote);
-        if (item.note == null || item.note.isEmpty()) {
+        if (TextUtils.isEmpty(item.note)) {
         //    tvNote.setVisibility(View.GONE);
             tvNote.setText("暂无信息");
             tvNote.setVisibility(View.VISIBLE);    
