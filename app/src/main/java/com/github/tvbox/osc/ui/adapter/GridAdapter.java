@@ -74,20 +74,21 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
             tvArea.setText(item.area);
             tvArea.setVisibility(View.VISIBLE);
         }*/
-        if (TextUtils.isEmpty(item.note)) {
-        //    helper.setVisible(R.id.tvNote, false);
-            helper.setText(R.id.tvNote, "暂无信息");
-        } else {
-            helper.setVisible(R.id.tvNote, true);
-            helper.setText(R.id.tvNote, item.note);
-        }
-        if (TextUtils.isEmpty(item.name)) {
-            helper.setText(R.id.tvName, "聚汇影视");
-        } else {
-            helper.setText(R.id.tvName, item.name);
-        }
- //       helper.setText(R.id.tvName, item.name);
- //       helper.setText(R.id.tvActor, item.actor);
+        //  helper.setText(R.id.tvActor, item.actor);
+
+        TextView tvNote = helper.getView(R.id.tvNote);  //xuameng 去掉无效字符
+        String note = item.note == null ? "" : item.note
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvNote.setText(note.isEmpty() ? "暂无信息" : note);
+
+        TextView tvName = helper.getView(R.id.tvName); //xuameng 去掉无效字符
+        String name = item.name == null ? "" : item.name
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvName.setText(name.isEmpty() ? "聚汇影视" : name);
 
         int newWidth;
         int newHeight;
