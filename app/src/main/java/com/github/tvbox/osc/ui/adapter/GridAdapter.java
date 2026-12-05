@@ -29,7 +29,7 @@ import me.jessyan.autosize.utils.AutoSizeUtils;
  * 如果不传 style 则保留旧的默认风格（XML 中 item_grid.xml 定义的尺寸）。
  */
 public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
-	private int defaultWidth;
+    private int defaultWidth;
     private final boolean showList;   // xuameng 全局showlist判断
     public ImgUtil.Style style; // 动态风格，传入时调整图片宽高比
 
@@ -76,7 +76,7 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
         }*/
         if (TextUtils.isEmpty(item.note)) {
         //    helper.setVisible(R.id.tvNote, false);
-			helper.setText(R.id.tvNote, "暂无信息");
+            helper.setText(R.id.tvNote, "暂无信息");
         } else {
             helper.setVisible(R.id.tvNote, true);
             helper.setText(R.id.tvNote, item.note);
@@ -132,7 +132,7 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
             // ivThumb.setImageResource(R.drawable.img_loading_placeholder);
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name, showList));  //xuameng加判断是否显示列表
         }
-		applyStyleToImage(ivThumb);//动态设置宽高
+        applyStyleToImage(ivThumb);//动态设置宽高
     }
 	    /**
      * 根据传入的 style 动态设置 ImageView 的高度：高度 = 宽度 / ratio
