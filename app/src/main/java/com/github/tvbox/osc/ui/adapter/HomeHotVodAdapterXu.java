@@ -72,14 +72,12 @@ public class HomeHotVodAdapterXu extends BaseQuickAdapter<Movie.Video, BaseViewH
         }
 
         TextView tvNote = helper.getView(R.id.tvNote);
-        if (TextUtils.isEmpty(item.note)) {
-        //    tvNote.setVisibility(View.GONE);
-            tvNote.setText("暂无信息");
-            tvNote.setVisibility(View.VISIBLE);    
-        } else {
-            tvNote.setText(item.note);
-            tvNote.setVisibility(View.VISIBLE);      
-        }
+String note = item.note == null ? "" : item.note
+        .replaceAll("<[^>]+>", "")
+        .replace("&nbsp;", " ")
+        .trim();
+tvNote.setText(note.isEmpty() ? "暂无信息" : note);
+tvNote.setVisibility(View.VISIBLE);  
         if (TextUtils.isEmpty(item.name)) {
             helper.setText(R.id.tvName, "聚汇影视");
         } else {
