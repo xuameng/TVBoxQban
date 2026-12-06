@@ -431,12 +431,41 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
+private float mPgsScale = 1.35f;        // PGS 放大倍数，可外部改：>1 放大，<1 缩小
+private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)字幕
+
+public void setPgsScale(float scale) {
+    mPgsScale = scale;
+    applyPgsScale();
+}
+
+private void applyPgsScale() {
+    if (mExoSubtitleView == null) return;
+    final SubtitleView v = mExoSubtitleView;
+    final float s = mIsPgsShowing ? mPgsScale : 1.0f;
+    v.post(() -> {                       // 等 layout 完成，height 才有效
+        v.setPivotX(v.getWidth() / 2f);
+        v.setPivotY(v.getHeight());      // 以底边为锚点，放大时向屏幕上方扩展
+        v.setScaleX(s);
+        v.setScaleY(s);
+    });
+}
+
 
     @Override
     public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.setCues(cues); 
-        }
+    if (mExoSubtitleView == null) return;
+
+    boolean bitmap = false;
+    for (Cue c : cues) {
+        if (c.bitmap != null) { bitmap = true; break; }
+    }
+    // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
+    if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
+        mIsPgsShowing = bitmap;
+        applyPgsScale();
+    }
+    mExoSubtitleView.setCues(cues);
     }
 
 }
