@@ -5,9 +5,6 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import android.view.View;
-import android.view.ViewParent;
-import android.view.ViewGroup;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
@@ -418,10 +415,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
-        // 先移除旧监听，防止重复绑定
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.removeOnLayoutChangeListener(mSubtitleLayoutListener);
-        }
         this.mExoSubtitleView = subtitleView;
         // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
@@ -435,96 +428,15 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
-            // 整条父链关闭裁剪，解决根布局裁剪问题
-            ViewParent p = subtitleView.getParent();
-            while (p instanceof ViewGroup) {
-                ((ViewGroup) p).setClipChildren(false);
-                ((ViewGroup) p).setClipToPadding(false);
-                p = p.getParent();
-            }
-            subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener); 
         }
     }
-
-    private float mPgsScale = 1.35f;        // PGS 放大倍数，可外部改：>1 放大，<1 缩小
-    private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)字幕
-    private int mFullScreenSubtitleHeight = 0; // 记录全屏时字幕视图高度，用于小窗动态适配
-
-    public void setPgsScale(float scale) {
-        mPgsScale = scale;
-        applyPgsScale(mIsPgsShowing, mPgsScale);
-    }
-
-    private void applyPgsScale(boolean pgs, float scale) {
-        final SubtitleView v = mExoSubtitleView;
-        if (v == null) return;
-
-        v.post(() -> {
-            int width = v.getWidth();
-            int height = v.getHeight();
-            if (width == 0 || height == 0) return;
-
-            // 只有在全屏状态下才记录基准高度，避免首次进入小窗时基准值偏小
-            if (mFullScreenSubtitleHeight == 0 
-                && height >= mAppContext.getResources().getDisplayMetrics().heightPixels * 0.8f) {
-                mFullScreenSubtitleHeight = height;
-            }
-
-            if (pgs) {
-                // 基准值未初始化时直接用原始scale，保证第一次PGS就正常放大
-                float dynamicScale;
-                if (mFullScreenSubtitleHeight == 0) {
-                    dynamicScale = scale;
-                } else {
-                    // 按当前视图高度动态折算缩放比例，小窗自动缩小倍数，避免溢出
-                    dynamicScale = Math.min(scale, 1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
-                }
-
-                // 不修改 LayoutParams，完全用绘制缩放实现放大，避免视图尺寸被撑大到屏幕外
-                v.setPivotX(width / 2f);
-                v.setPivotY(height); // 底边锚点，字幕向上生长
-                v.setScaleX(dynamicScale);
-                v.setScaleY(dynamicScale);
-            } else {
-                // 非 PGS 模式直接复位缩放
-                v.setScaleX(1.0f);
-                v.setScaleY(1.0f);
-            }
-        });
-    }
-
-
-    // 字段：提成成员，方便复用与去重
-    private final View.OnLayoutChangeListener mSubtitleLayoutListener =
-        new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int l, int t, int r, int b,
-                                       int oldL, int oldT, int oldR, int oldB) {
-                // 尺寸没变化就跳过，避免无意义重绘抖动
-                if (oldR - oldL == r - l && oldB - oldT == b - t) return;
-                applyPgsScale(mIsPgsShowing, mPgsScale);
-            }
-        };
 
 
     @Override
     public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
-        if (mExoSubtitleView == null) return;
-
-        // 删掉强制修改LayoutParams的逻辑，保留XML里wrap_content+底部对齐的原始配置
-        // 避免把字幕视图强行撑满全屏高度，导致锚点位置偏移
-
-        boolean bitmap = false;
-        for (Cue c : cues) {
-            if (c.bitmap != null) { bitmap = true; break; }
+        if (mExoSubtitleView != null) {
+            mExoSubtitleView.setCues(cues); 
         }
-        // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
-        if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
-            mIsPgsShowing = bitmap;
-            applyPgsScale(mIsPgsShowing, mPgsScale);
-        }
-        mExoSubtitleView.setCues(cues);
     }
-
 
 }
