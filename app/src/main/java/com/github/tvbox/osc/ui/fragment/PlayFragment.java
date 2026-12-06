@@ -34,6 +34,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.FrameLayout;  //xuameng 音柱全屏与小窗口时大小变化
 import android.widget.FrameLayout.LayoutParams; //xuameng 音柱全屏与小窗口时大小变化
+import android.util.TypedValue;  //xuameng EXO调整字幕大小
 import com.github.tvbox.osc.util.parser.SuperParse;
 
 import androidx.annotation.NonNull;
@@ -173,6 +174,7 @@ public class PlayFragment extends BaseLazyFragment {
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             mController.mSubtitleView.setTextSize((int) event.obj);
+            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (int) event.obj); //xuameng EXO调整字幕大小
             mController.mLrcView.setNormalTextSize((int) event.obj);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize((int) event.obj);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
@@ -552,6 +554,7 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
+                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -838,6 +841,8 @@ public class PlayFragment extends BaseLazyFragment {
                     boolean isPgsSubtitle = value.name != null 
                         && (value.name.toLowerCase().contains("pgs")
                         || value.name.toLowerCase().contains("vobsub")
+                        || value.name.toLowerCase().contains("ass")
+                        || value.name.toLowerCase().contains("ssa")
                         || value.name.toLowerCase().contains("dvb"));
                     if (mediaPlayer instanceof EXOmPlayer) {
                         // xuameng先注册mExoSubtitleView，再切可见性
@@ -1154,8 +1159,8 @@ public class PlayFragment extends BaseLazyFragment {
                 boolean isPgsSelected = false;
                 if (selectedSubtitleTrack != null && selectedSubtitleTrack.name != null) {
                     try {
-                        String lang = selectedSubtitleTrack.name.toLowerCase();
-                        isPgsSelected = lang.contains("pgs") || lang.contains("vobsub") || lang.contains("dvb");
+                        String name = selectedSubtitleTrack.name.toLowerCase();
+                        isPgsSelected = name.contains("pgs") || name.contains("vobsub") || name.contains("dvb") || name.contains("ass") || name.contains("ssa");
                     } catch (Exception e) {
                     // 处理可能的异常情况
                         isPgsSelected = false;
@@ -1213,7 +1218,6 @@ public class PlayFragment extends BaseLazyFragment {
                         int selectedIndex = trackInfo.getSubtitleSelected(true);
                         boolean hasCh =false;
                         for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
-                            String lowerLang = subtitleTrackInfoBean.name.toLowerCase();
                             if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
                                 hasCh=true;                               
                                 if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
@@ -1227,6 +1231,8 @@ public class PlayFragment extends BaseLazyFragment {
                                         boolean isPgsSelected = subtitleTrackInfoBean.name != null 
                                                 && (subtitleTrackInfoBean.name.toLowerCase().contains("pgs")
                                                 || subtitleTrackInfoBean.name.toLowerCase().contains("vobsub")
+                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ass")
+                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ssa")
                                                 || subtitleTrackInfoBean.name.toLowerCase().contains("dvb"));
                                         if (isPgsSelected) {
                                             // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
@@ -1257,6 +1263,8 @@ public class PlayFragment extends BaseLazyFragment {
                                     boolean isPgsSelected = subtitleTrackList.get(0) != null 
                                             && (subtitleTrackList.get(0).name.toLowerCase().contains("pgs")
                                             || subtitleTrackList.get(0).name.toLowerCase().contains("vobsub")
+                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ass")
+                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ssa")
                                             || subtitleTrackList.get(0).name.toLowerCase().contains("dvb"));
                                     if (isPgsSelected) {
                                         // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
