@@ -5,6 +5,7 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
+import android.view.View;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
@@ -439,17 +440,36 @@ public void setPgsScale(float scale) {
     applyPgsScale();
 }
 
-private void applyPgsScale() {
-    if (mExoSubtitleView == null) return;
+private void applyPgsScale(boolean pgs, float scale) {
     final SubtitleView v = mExoSubtitleView;
-    final float s = mIsPgsShowing ? mPgsScale : 1.0f;
-    v.post(() -> {                       // 等 layout 完成，height 才有效
+    if (v == null) return;
+
+    // 整条父链都关裁剪，只关一层往往不够
+    ViewParent p = v.getParent();
+    while (p instanceof ViewGroup) {
+        ((ViewGroup) p).setClipChildren(false);
+        ((ViewGroup) p).setClipToPadding(false);
+        p = p.getParent();
+    }
+    v.setClipChildren(false);
+    v.setClipToPadding(false);
+
+    final float s = pgs ? scale : 1.0f;
+    v.post(() -> {
+        if (v.getWidth() == 0 || v.getHeight() == 0) return; // 小窗未测量时先跳过
         v.setPivotX(v.getWidth() / 2f);
-        v.setPivotY(v.getHeight());      // 以底边为锚点，放大时向屏幕上方扩展
+        v.setPivotY(v.getHeight());   // 底边锚点，放大向上生长
         v.setScaleX(s);
         v.setScaleY(s);
     });
 }
+
+v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+    @Override public void onLayoutChange(View view, int l, int t, int r, int b,
+                                          int oldL, int oldT, int oldR, int oldB) {
+        applyPgsScale(mIsPgsShowing, mPgsScale);
+    }
+});
 
 
     @Override
