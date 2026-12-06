@@ -6,6 +6,8 @@ import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.View;
+import android.view.ViewParent;
+import android.view.ViewGroup;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
