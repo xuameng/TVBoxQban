@@ -464,46 +464,35 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             int height = v.getHeight();
             if (width == 0 || height == 0) return;
 
-            // 首次进入全屏时记录基准高度
-            if (mFullScreenSubtitleHeight == 0) mFullScreenSubtitleHeight = height;
+            // 只有在全屏状态下才记录基准高度，避免首次进入小窗时基准值偏小
+            if (mFullScreenSubtitleHeight == 0 
+                && height >= mAppContext.getResources().getDisplayMetrics().heightPixels * 0.8f) {
+                mFullScreenSubtitleHeight = height;
+            }
 
             if (pgs) {
-                // 按当前视图高度动态折算缩放比例，小窗自动缩小倍数，避免溢出
-                float dynamicScale = Math.min(scale, 1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
-                // 计算放大后的实际所需宽高
-                int newWidth = (int) (width * dynamicScale);
-                int newHeight = (int) (height * dynamicScale);
+                // 基准值未初始化时直接用原始scale，保证第一次PGS就正常放大
+                float dynamicScale;
+                if (mFullScreenSubtitleHeight == 0) {
+                    dynamicScale = scale;
+                } else {
+                    // 按当前视图高度动态折算缩放比例，小窗自动缩小倍数，避免溢出
+                    dynamicScale = Math.min(scale, 1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
+                }
 
-                // 动态修改 LayoutParams，让父容器给它分配更大的空间
-                // 注意：这可能会轻微挤压其他重叠控件，但在 FrameLayout 中通常表现为层级覆盖
-                ViewGroup.LayoutParams lp = v.getLayoutParams();
-                if (lp != null) {
-                    // 保存原始尺寸，以便恢复
-                    if (lp.width != newWidth || lp.height != newHeight) {
-                        lp.width = newWidth;
-                        lp.height = newHeight;
-                        v.setLayoutParams(lp);
-                    }
-                }
-                // 锚点设在原始视图底边，放大后字幕向上生长，不会向下溢出屏幕
+                // 不修改 LayoutParams，完全用绘制缩放实现放大，避免视图尺寸被撑大到屏幕外
                 v.setPivotX(width / 2f);
-                v.setPivotY(height);
-                // 视图物理尺寸已经放大，无需再做绘制缩放，避免位图被二次拉伸变糊
-                v.setScaleX(1.0f);
-                v.setScaleY(1.0f);
+                v.setPivotY(height); // 底边锚点，字幕向上生长
+                v.setScaleX(dynamicScale);
+                v.setScaleY(dynamicScale);
             } else {
-                // 恢复原始尺寸
-                ViewGroup.LayoutParams lp = v.getLayoutParams();
-                if (lp != null) {
-                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                    v.setLayoutParams(lp);
-                }
+                // 非 PGS 模式直接复位缩放
                 v.setScaleX(1.0f);
                 v.setScaleY(1.0f);
             }
         });
     }
+
 
     // 字段：提成成员，方便复用与去重
     private final View.OnLayoutChangeListener mSubtitleLayoutListener =
@@ -521,6 +510,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
         if (mExoSubtitleView == null) return;
+
+        // 删掉强制修改LayoutParams的逻辑，保留XML里wrap_content+底部对齐的原始配置
+        // 避免把字幕视图强行撑满全屏高度，导致锚点位置偏移
 
         boolean bitmap = false;
         for (Cue c : cues) {
