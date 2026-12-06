@@ -418,6 +418,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
+        // 先移除旧监听，防止重复绑定
+        if (mExoSubtitleView != null) {
+            mExoSubtitleView.removeOnLayoutChangeListener(mSubtitleLayoutListener);
+        }
         this.mExoSubtitleView = subtitleView;
         // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
@@ -431,67 +435,104 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
-			subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener); 
+            // 整条父链关闭裁剪，解决根布局裁剪问题
+            ViewParent p = subtitleView.getParent();
+            while (p instanceof ViewGroup) {
+                ((ViewGroup) p).setClipChildren(false);
+                ((ViewGroup) p).setClipToPadding(false);
+                p = p.getParent();
+            }
+            subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener); 
         }
     }
 
-private float mPgsScale = 1.35f;        // PGS 放大倍数，可外部改：>1 放大，<1 缩小
-private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)字幕
+    private float mPgsScale = 1.35f;        // PGS 放大倍数，可外部改：>1 放大，<1 缩小
+    private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)字幕
+    private int mFullScreenSubtitleHeight = 0; // 记录全屏时字幕视图高度，用于小窗动态适配
 
-public void setPgsScale(float scale) {
-    mPgsScale = scale;
-    applyPgsScale(mIsPgsShowing, mPgsScale);
-}
-
-private void applyPgsScale(boolean pgs, float scale) {
-    final SubtitleView v = mExoSubtitleView;
-    if (v == null) return;
-
-    // 整条父链都关裁剪，只关一层往往不够
-    ViewParent p = v.getParent();
-    while (p instanceof ViewGroup) {
-        ((ViewGroup) p).setClipChildren(false);
-        ((ViewGroup) p).setClipToPadding(false);
-        p = p.getParent();
+    public void setPgsScale(float scale) {
+        mPgsScale = scale;
+        applyPgsScale(mIsPgsShowing, mPgsScale);
     }
-    v.setClipChildren(false);
-    v.setClipToPadding(false);
 
-    final float s = pgs ? scale : 1.0f;
-    v.post(() -> {
-        if (v.getWidth() == 0 || v.getHeight() == 0) return; // 小窗未测量时先跳过
-        v.setPivotX(v.getWidth() / 2f);
-        v.setPivotY(v.getHeight());   // 底边锚点，放大向上生长
-        v.setScaleX(s);
-        v.setScaleY(s);
-    });
-}
+    private void applyPgsScale(boolean pgs, float scale) {
+        final SubtitleView v = mExoSubtitleView;
+        if (v == null) return;
 
-// 字段：提成成员，方便复用与去重
-private final View.OnLayoutChangeListener mSubtitleLayoutListener =
-    new View.OnLayoutChangeListener() {
-        @Override
-        public void onLayoutChange(View v, int l, int t, int r, int b,
-                                   int oldL, int oldT, int oldR, int oldB) {
-            applyPgsScale(mIsPgsShowing, mPgsScale);
-        }
-    };
+        v.post(() -> {
+            int width = v.getWidth();
+            int height = v.getHeight();
+            if (width == 0 || height == 0) return;
+
+            // 首次进入全屏时记录基准高度
+            if (mFullScreenSubtitleHeight == 0) mFullScreenSubtitleHeight = height;
+
+            if (pgs) {
+                // 按当前视图高度动态折算缩放比例，小窗自动缩小倍数，避免溢出
+                float dynamicScale = Math.min(scale, 1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
+                // 计算放大后的实际所需宽高
+                int newWidth = (int) (width * dynamicScale);
+                int newHeight = (int) (height * dynamicScale);
+
+                // 动态修改 LayoutParams，让父容器给它分配更大的空间
+                // 注意：这可能会轻微挤压其他重叠控件，但在 FrameLayout 中通常表现为层级覆盖
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null) {
+                    // 保存原始尺寸，以便恢复
+                    if (lp.width != newWidth || lp.height != newHeight) {
+                        lp.width = newWidth;
+                        lp.height = newHeight;
+                        v.setLayoutParams(lp);
+                    }
+                }
+                // 锚点设在原始视图底边，放大后字幕向上生长，不会向下溢出屏幕
+                v.setPivotX(width / 2f);
+                v.setPivotY(height);
+                // 视图物理尺寸已经放大，无需再做绘制缩放，避免位图被二次拉伸变糊
+                v.setScaleX(1.0f);
+                v.setScaleY(1.0f);
+            } else {
+                // 恢复原始尺寸
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    v.setLayoutParams(lp);
+                }
+                v.setScaleX(1.0f);
+                v.setScaleY(1.0f);
+            }
+        });
+    }
+
+    // 字段：提成成员，方便复用与去重
+    private final View.OnLayoutChangeListener mSubtitleLayoutListener =
+        new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b,
+                                       int oldL, int oldT, int oldR, int oldB) {
+                // 尺寸没变化就跳过，避免无意义重绘抖动
+                if (oldR - oldL == r - l && oldB - oldT == b - t) return;
+                applyPgsScale(mIsPgsShowing, mPgsScale);
+            }
+        };
 
 
     @Override
     public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
-    if (mExoSubtitleView == null) return;
+        if (mExoSubtitleView == null) return;
 
-    boolean bitmap = false;
-    for (Cue c : cues) {
-        if (c.bitmap != null) { bitmap = true; break; }
+        boolean bitmap = false;
+        for (Cue c : cues) {
+            if (c.bitmap != null) { bitmap = true; break; }
+        }
+        // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
+        if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
+            mIsPgsShowing = bitmap;
+            applyPgsScale(mIsPgsShowing, mPgsScale);
+        }
+        mExoSubtitleView.setCues(cues);
     }
-    // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
-    if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
-        mIsPgsShowing = bitmap;
-        applyPgsScale(mIsPgsShowing, mPgsScale);
-    }
-    mExoSubtitleView.setCues(cues);
-    }
+
 
 }
