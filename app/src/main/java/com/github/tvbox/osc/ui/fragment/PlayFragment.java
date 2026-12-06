@@ -1140,6 +1140,8 @@ public class PlayFragment extends BaseLazyFragment {
             // xuameng先注册mExoSubtitleView，再切可见性
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
 
+((EXOmPlayer) mVideoView.getMediaPlayer()).setPgsScale(3.5f);
+
             trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
 
             //xuameng 选择字幕
