@@ -429,6 +429,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
+			subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener); 
         }
     }
 
@@ -437,7 +438,7 @@ private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)�
 
 public void setPgsScale(float scale) {
     mPgsScale = scale;
-    applyPgsScale();
+    applyPgsScale(mIsPgsShowing, mPgsScale);
 }
 
 private void applyPgsScale(boolean pgs, float scale) {
@@ -464,12 +465,15 @@ private void applyPgsScale(boolean pgs, float scale) {
     });
 }
 
-v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-    @Override public void onLayoutChange(View view, int l, int t, int r, int b,
-                                          int oldL, int oldT, int oldR, int oldB) {
-        applyPgsScale(mIsPgsShowing, mPgsScale);
-    }
-});
+// 字段：提成成员，方便复用与去重
+private final View.OnLayoutChangeListener mSubtitleLayoutListener =
+    new View.OnLayoutChangeListener() {
+        @Override
+        public void onLayoutChange(View v, int l, int t, int r, int b,
+                                   int oldL, int oldT, int oldR, int oldB) {
+            applyPgsScale(mIsPgsShowing, mPgsScale);
+        }
+    };
 
 
     @Override
@@ -483,7 +487,7 @@ v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
     // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
     if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
         mIsPgsShowing = bitmap;
-        applyPgsScale();
+        applyPgsScale(mIsPgsShowing, mPgsScale);
     }
     mExoSubtitleView.setCues(cues);
     }
