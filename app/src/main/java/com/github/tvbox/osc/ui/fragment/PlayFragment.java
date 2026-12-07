@@ -3207,32 +3207,19 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
 
-    // xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
-    private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
-    private static final float EXO_PGS_LIFT_START = 30f;      // 抬高起跑线：30 及以下纹丝不动
-    private static final float EXO_PGS_LIFT_PER_SP = 0.0004f; // ★ 每超 1sp 只抬屏高 0.04%（1080p≈0.4px）
-    private static final float EXO_PGS_LIFT_MAX    = 0.012f;  // ★ 封顶 1.2%（1080p≈13px），到顶就不再动
+// xuameng 让 EXO 的 PGS 等图形字幕跟着字号变大变小（垂直永不抬，片源原位置）
+    private static final float EXO_PGS_BASE_SIZE = 28f;   // 默认字号，scale=1.0 的分母
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
         AbstractPlayer mp = mVideoView.getMediaPlayer();
         if (!(mp instanceof EXOmPlayer)) return;
 
-        EXOmPlayer exo = (EXOmPlayer) mp;
-
-        // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
-        float scale = textSize / EXO_PGS_BASE_SIZE;
+        float scale = textSize / EXO_PGS_BASE_SIZE;       // 20→0.71  28→1.0  36→1.29  84→3.0
         if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
 
-        // ===== ★ 抬高：30 以前不动；30 以后【线性等速】一点点挪，不再二次加速 =====
-        float lift = 0f;
-        if (textSize > EXO_PGS_LIFT_START) {
-            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
-            if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
-        }
-
-        exo.setBitmapSubtitleScale(scale, lift);
+        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
     }
 
 }
