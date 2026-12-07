@@ -462,7 +462,8 @@ private List scaleBitmapCues(List cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
-    List out = new ArrayList<>(cues.size());
+    List out = new ArrayList(cues.size());  
+
     for (Cue cue : cues) {
         if (cue.bitmap != null) {               // 位图字幕（PGS）
             Cue.Builder b = cue.buildUpon();
