@@ -438,14 +438,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
     private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
     private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
-    private static final float EXO_PGS_LIFT_SLOPE = 0.001f; // 每 1sp 抬屏高 0.25%，后续调整抬升速度只改这个常量即可
+    private static final float EXO_PGS_LIFT_SLOPE = 0.001f; // 每 1sp 抬屏高 0.1%，抬升幅度更平缓，不会轻易上抬过多
 
     /**
      * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
      * scale 无论大小一律生效（小于默认就真缩小）
      * 
-     * 核心修复：全程统一END锚点，从28号字号开始就用同一条线性基准，彻底消除30→32的台阶
-     * 字号≤28时lift=0，偏移量为0，字幕完全落在片源原生位置；字号>28后每档增量完全均匀
+     * 核心修复：lift=0 完全不碰垂直字段，100%保留片源原生位置；lift>0 才启动线性抬升
+     * 既保证小字号完全回到PGS原生底部，又保证字号调大后每一步抬升均匀无跳变
      */
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
@@ -455,7 +455,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
         if (s > 3.0f) s = 3.0f;
 
-        final float lift = mPgsLift;     // 0 = 偏移量为0，完全对齐片源原始位置
+        final float lift = mPgsLift;     // 0 = 完全不修改垂直位置，片源在哪就显示在哪
 
         List<Cue> out = new ArrayList<>(cues.size());
 
@@ -490,16 +490,19 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直：全程统一END锚点，零断层线性抬升 ==========
-            // 从字号28开始就固定使用END锚点，lift=0时偏移量为0，完全还原片源底部位置
-            // 彻底避免第一次lift>0时锚点切换造成的跳变
-            float baseLine = cue.line;
-            if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.9f;   // 片源无line时兜底贴底
-            float line = baseLine - lift;                        // END锚点下：减 = 往上抬
-            if (line < 0.05f) line = 0.05f;                      // 软下限，仅防止字幕抬出屏幕
-            if (line > 1f) line = 1f;
-            b.setLine(line, Cue.LINE_TYPE_FRACTION);
-            b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+            // ========== 垂直：仅在需要抬升时才修改，零偏移时完全不动 ==========
+            if (lift > 0f) {
+                // 只有字号>基准值需要抬升时，才修改垂直位置和锚点
+                float baseLine = cue.line;
+                if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.9f;   // 片源无line时兜底贴底
+                float line = baseLine - lift;                        // END锚点下：减 = 往上抬
+                if (line < 0.05f) line = 0.05f;                      // 软下限，仅防止字幕抬出屏幕
+                if (line > 1f) line = 1f;
+                b.setLine(line, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+            }
+            // lift==0 时完全不调用任何 setLine、setLineAnchor 方法，
+            // cue.buildUpon() 会自动继承片源原始的所有垂直属性，字幕完全回到原生底部位置
             // =========================================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
@@ -551,7 +554,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         repostBitmapCues();
     }
     // ===================== xuameng PGS 等位图字幕缩放 END ==================================
-
 
 
 }
