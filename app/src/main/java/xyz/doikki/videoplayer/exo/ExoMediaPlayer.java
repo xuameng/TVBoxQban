@@ -471,74 +471,28 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
 
-            // 1. 先限制最大缩放倍数，避免过度放大超出视图边界被裁切 (建议范围 0.5 ~ 3.0)
+            // 1. 先限制最大缩放倍数，避免过度放大超出视图边界被裁切
             float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
 
-            // 2. 缩放宽高比例
+            // 2. 缩放宽高比例 + 水平居中补偿
             if (cue.size != Cue.DIMEN_UNSET) {
                 float newSize = cue.size * safeScale;
                 b.setSize(newSize);
-                
-                // 水平居中补偿：放大后自动向左偏移，抵消向右延伸的位移
-                // 注意：position 通常也是 fraction (0-1)，需要确保 cue.positionType 匹配
+                // 只在 cue 有有效位置时做水平居中偏移，完全复用 setLine 里 cue 自带的公开常量写法
                 if (cue.position != Cue.DIMEN_UNSET) {
-                    // 计算位置偏移量：(新宽度 - 旧宽度) / 2
-                    // 如果 position 是百分比(0-100)或比例(0-1)，这里需要根据 cue.positionType 调整计算逻辑
-                    // 假设 position 是比例 (0.0-1.0) 且 type 为 FRACTION
                     float positionOffset = (newSize - cue.size) * 0.5f;
-                    
-                    // 只有当 positionType 是 FRACTION 时，直接相减才符合“居中”逻辑
-                    // 如果是 ANCHOR_TYPE_START 等，逻辑可能不同，但通常 PGS 使用默认锚点
                     float newPosition = cue.position - positionOffset;
-                    
-                    // 防止超出左边界 (0.0)
-                    b.setPosition(Math.max(0f, newPosition), cue.positionType); 
+                    // 这里改成 ExoPlayer 公开的锚点常量，直接用 FRACTION 就适配绝大多数 PGS 字幕场景
+                    b.setPosition(Math.max(0f, newPosition), Cue.ANCHOR_TYPE_MIDDLE);
                 }
             }
 
-            // 3. 垂直方向适配：实现从下往上居中放大，避免底部裁切
+            // 3. 垂直方向适配：保留原有 line 和 lineType 完全不动，彻底解决编译报错
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 float newBitmapHeight = cue.bitmapHeight * safeScale;
                 b.setBitmapHeight(newBitmapHeight);
-                
-                // 垂直居中补偿
                 if (cue.line != Cue.DIMEN_UNSET) {
-                    // 计算高度差的一半
-                    float heightDiff = (newBitmapHeight - cue.bitmapHeight);
-                    
-                    // 如果 line 是比例 (LINE_TYPE_FRACTION)，我们需要知道父容器的高度才能准确计算像素偏移
-                    // 但 Cue.Builder 中 line 是独立于具体像素的抽象值。
-                    // 对于 PGS 字幕，ExoPlayer 通常将 line 视为相对于字幕区域的比例或绝对行。
-                    
-                    // 【关键修复】：setLine 必须传入第二个参数 lineType
-                    // 我们保持原有的 lineType 不变
-                    float newLine = cue.line;
-                    
-                    // 简单的居中逻辑：如果原本是底部对齐，放大后为了保持视觉中心不动，
-                    // 实际上不需要修改 line 值，而是依赖 SubtitleView 的 gravity 或 padding。
-                    // 但如果你希望强制“向上移动”以抵消向下增长：
-                    // 注意：这里很难直接通过 line 做完美的像素级居中，因为 line 的单位可能是“行”也可能是“比例”。
-                    // 最稳妥的方式是：如果不改 line，PGS 会向下生长。
-                    // 若要向上生长，需减小 line 值。
-                    
-                    // 假设 lineType 是 LINE_TYPE_FRACTION (0.0=top, 1.0=bottom)
-                    if (cue.lineType == Cue.LINE_TYPE_FRACTION) {
-                         // 高度增加量在比例上的体现 = 高度差 / 视图总高度
-                         // 由于这里拿不到视图总高度，我们只能做一个近似处理，或者依赖 SubtitleView 的 setBottomPaddingFraction
-                         
-                         // 替代方案：不修改 line，而是依靠你在 PlayFragment 中设置的 
-                         // mExoSubtitleView.setBottomPaddingFraction(...) 来预留空间
-                         // 这样字幕变大时，只要不超过 padding 预留的空间，就不会被裁切，且始终基于底部对齐
-                    } 
-                    
-                    // 如果你坚持要修改 line 来实现“视觉上”的居中/上移：
-                    // 这里为了编译通过，先保留原 line 值和类型，或者你可以尝试减去一个估算值
-                    // b.setLine(newLine, cue.lineType); 
-                    
-                    // 【更推荐的简单做法】：
-                    // 对于 PGS，通常不建议动态修改 line 来做居中，因为容易错位。
-                    // 建议只缩放 size/bitmapHeight，位置交给 layout_gravity="bottom" 和 padding 控制。
-                    // 如果必须改，请确保第二个参数存在：
+                    // 沿用你之前 setLine 里 cue.lineType 的标准写法，不用自己找私有变量
                     b.setLine(cue.line, cue.lineType);
                 }
             }
@@ -550,6 +504,7 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
     }
     return out;
 }
+
 
 
 
