@@ -5,6 +5,7 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
+import android.view.Gravity;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
@@ -418,7 +419,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，1f 为原始大小
+    private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，1f 为原始大小
     private List<Cue> mLastCues;          // xuameng 缓存原始字幕，缩放变化时可立即重绘
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
