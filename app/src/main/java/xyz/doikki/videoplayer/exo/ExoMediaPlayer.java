@@ -215,7 +215,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mIsPreparing = false;
         }
         mLastCues = null;        // xuameng 换片清掉旧字幕缓存
-        mPgsLift = 0f;           // xuameng 归位，防下一部片继承抬升值
         mBitmapCueScale = 1f;    // xuameng 归位当前缩放倍数
     }
 
@@ -433,29 +432,28 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
+            repostBitmapCues();     // ★ 重新绑定立刻补画当前倍数，别等下一帧
         }
     }
 
 // ===================== xuameng PGS 等位图字幕缩放 =====================
     private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
-    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
     private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
     private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
 
     /**
-     * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
-     * scale 无论大小一律生效（小于默认就真缩小）
-     * lift == 0 时垂直一字不碰（片源怎么摆就怎么摆）；lift > 0 才从片源 line 极缓上抬
+     * xuameng 位图字幕(PGS)缩放。
+     * · scale 无论大小一律生效（<28 真缩小，>28 真放大）
+     * · 【垂直一字不碰】不 setLine、不 setLineAnchor，片源怎么摆就怎么摆 —— 彻底消灭"过门槛跳一截"
+     * · 防裁切只靠：横向 newW 封顶 0.90 + bitmapHeight 同比缩放
      */
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
 
         float s = mBitmapCueScale;
         if (s <= 0f) s = 1f;
-        if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
-        if (s > 3.0f) s = 3.0f;
-
-        final float lift = mPgsLift;     // 0 = 一律用片源 line，一个像素都不挪
+        if (s < 0.3f) s = 0.3f;          // 下限：小字号也缩得下去
+        if (s > 3.0f) s = 3.0f;          // 上限
 
         List<Cue> out = new ArrayList<>(cues.size());
 
@@ -468,13 +466,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // ===== 水平：显式 int，绝不让 float 混进来 =====
             final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
 
-            // 原宽：片源没给就兜底 0.75（留够放大余量，别一放大就横贯全屏）
+            // 原宽：片源没给就兜底 0.75
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
 
             float newW = w * s;
-            if (newW > 0.95f) newW = 0.95f;             // 留边，防贴边被裁
-            if (newW < 0.08f) newW = 0.08f;             // ★ 缩太狠也别缩没了
+            if (newW > 0.90f) newW = 0.90f;             // ★ 留 10% 边，最大档也不贴边被裁
+            if (newW < 0.08f) newW = 0.08f;             // 缩太狠也别缩没了
 
             float pos = 0.5f;                           // 强制居中
             if (!mForceCenterBitmap) {
@@ -485,19 +483,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 pos = c;
             }
 
+            // ★ 只改 宽 / 水平位置 / 位图高度。line、lineAnchor 一个字都不写！
             Cue.Builder b = cue.buildUpon()
                     .setSize(newW)
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
-
-            // ========== 垂直：lift==0 → 一字不碰；lift>0 → 极缓往上抬 ==========
-            if (lift > 0f && cue.line != Cue.DIMEN_UNSET) {
-                float line = cue.line - lift;           // END 锚点下：减 = 往上抬
-                if (line < 0.80f) line = 0.80f;         // ★ 下限从 0.70 收到 0.75，别抬太高
-                b.setLine(line, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
-            }
-            // ==================================================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(cue.bitmapHeight * s);
@@ -507,26 +497,20 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
-    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
-    public void setBitmapSubtitleScale(float scale, float lift) {
+    /** xuameng 设置位图字幕(PGS)缩放倍数（垂直永不抬，片源原位置） */
+    public void setBitmapSubtitleScale(float scale) {
         if (scale <= 0f) scale = 1f;
-        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
+        if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
-        if (lift < 0f) lift = 0f;
-        if (lift > 0.030f) lift = 0.030f;                  // ★ 封顶从 0.20 压到 0.03（最多抬屏高 3%）
 
-        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
-                || Math.abs(lift - mPgsLift) >= 0.001f;
-        mBitmapCueScale = scale;
-        mPgsLift = lift;
-
-        // 只认 changed。别加 "|| mLastCues != null"：播片期恒真，早退失效还会闪旧字幕
-        if (changed) {
+        // ★ 阈值放到 0.0001，拖动每一格都刷，不攒帧不突跳
+        if (Math.abs(scale - mBitmapCueScale) >= 0.0001f) {
+            mBitmapCueScale = scale;
             repostBitmapCues();
         }
     }
 
-    /** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
+    /** xuameng 全屏/小窗切换后调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
     public void repostBitmapCues() {
         if (mExoSubtitleView != null && mLastCues != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
@@ -535,16 +519,16 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     @Override
     public void onCues(@NonNull List<Cue> cues) {
-        mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
+        mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免叠加
         if (mExoSubtitleView != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
         }
     }
 
-    /** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
+    /** xuameng 切轨道/切清晰度会清空字幕，补发一次 */
     public void refreshSubtitle() {
         repostBitmapCues();
     }
-    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
+    // ===================== xuameng PGS 缩放 END ===========================
 
 }
