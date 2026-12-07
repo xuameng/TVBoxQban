@@ -173,10 +173,10 @@ public class PlayFragment extends BaseLazyFragment {
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
-int size = (int) event.obj;
+            int size = (int) event.obj;
             mController.mSubtitleView.setTextSize(size);
             mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
-    applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS 字幕也能跟着变大小
+            applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
             mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
@@ -557,7 +557,7 @@ int size = (int) event.obj;
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
                 mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
-    applyExoPgsScale(size);   // xuameng 同步缩放 PGS
+                applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -3207,8 +3207,11 @@ int size = (int) event.obj;
     }
 
 
+// xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
     private static final float EXO_PGS_BASE_SIZE = 28f;   // 算 scale 的分母 = 默认字幕字号
-    private static final float EXO_PGS_KEEP_MAX  = 28f;   // 只是“抬高”的门槛，不再拦缩放
+    private static final float EXO_PGS_LIFT_START = 30f;  // ★ 抬高起跑线：30 及以下一律不抬，纹丝不动
+    private static final float EXO_PGS_LIFT_STEP  = 0.0012f; // ★ 斜率再砍一半多（原 0.0025）
+    private static final float EXO_PGS_LIFT_MAX   = 0.030f;  // ★ 封顶再砍一半（原 0.06），最多抬屏高 3%
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
@@ -3217,20 +3220,22 @@ int size = (int) event.obj;
 
         EXOmPlayer exo = (EXOmPlayer) mp;
 
-        // ===== ★ 缩放：全程生效！小于 28 真缩小，大于 28 真放大 =====
+        // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
         float scale = textSize / EXO_PGS_BASE_SIZE;
         if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
 
-        // ===== ★ 抬高：只有超过门槛才动，而且从 0 平滑起坡、斜率砍到 1/3 =====
+        // ===== ★ 抬高：30 以前死死不动；30 以后二次缓入，起步几乎为 0 =====
         float lift = 0f;
-        if (textSize > EXO_PGS_KEEP_MAX) {
-            // 超出几个 sp，每超 1sp 只抬 0.0025（≈屏高 0.25%）
-            //   29 → 0.0025   36 → 0.020   48 → 0.050   60 → 0.06(封顶)
-            lift = Math.min((textSize - EXO_PGS_KEEP_MAX) * 0.0025f, 0.06f);
+        if (textSize > EXO_PGS_LIFT_START) {
+            float over = textSize - EXO_PGS_LIFT_START;          // 30→0  36→6  48→18  60→30
+            // 二次缓入：刚过 30 那两格几乎是 0，越往后才慢慢起来，彻底消灭“门槛处蹦一下”
+            lift = EXO_PGS_LIFT_STEP * over * over;
+            if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
         }
 
         exo.setBitmapSubtitleScale(scale, lift);
+        // ★ 别再加 setBottomPaddingFraction（对 PGS 无效），也别补 repost（里面已做）
     }
 
 }
