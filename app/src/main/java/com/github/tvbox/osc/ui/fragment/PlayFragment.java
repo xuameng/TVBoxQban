@@ -1173,6 +1173,11 @@ public class PlayFragment extends BaseLazyFragment {
                 if (isPgsSelected) {
                     // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                     ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
+                        if (fullPreview && mActivity != null){
+int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                        }
+
                     mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                     mController.mSubtitleView.setVisibility(View.GONE);
                     HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -3208,35 +3213,34 @@ public class PlayFragment extends BaseLazyFragment {
 
 
 
-    // xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
-    private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
-    private static final float EXO_PGS_LIFT_PER_SP = 0.001f; // ★ 每超 1sp 抬屏高 0.25%，保证线性平滑
-    private static final float EXO_PGS_LIFT_MAX    = 0.060f;  // ★ 封顶 6% 屏高，与播放器端对齐
+// xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
+private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
+private static final float EXO_PGS_LIFT_PER_SP = 0.001f; // 每超 1sp 抬屏高 0.1%，抬升幅度更平缓
+private static final float EXO_PGS_LIFT_MAX    = 0.060f;  // 封顶对齐播放器端的0.06上限
 
-    private void applyExoPgsScale(int textSize) {
-        if (mVideoView == null) return;
-        AbstractPlayer mp = mVideoView.getMediaPlayer();
-        if (!(mp instanceof EXOmPlayer)) return;
+private void applyExoPgsScale(int textSize) {
+    if (mVideoView == null) return;
+    AbstractPlayer mp = mVideoView.getMediaPlayer();
+    if (!(mp instanceof EXOmPlayer)) return;
 
-        EXOmPlayer exo = (EXOmPlayer) mp;
+    EXOmPlayer exo = (EXOmPlayer) mp;
 
-        // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
-        float scale = textSize / EXO_PGS_BASE_SIZE;
-        if (scale < 0.3f) scale = 0.3f;
-        if (scale > 3.0f) scale = 3.0f;
+    // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
+    float scale = textSize / EXO_PGS_BASE_SIZE;
+    if (scale < 0.3f) scale = 0.3f;
+    if (scale > 3.0f) scale = 3.0f;
 
-        // ===== ★ 抬高：字号 <= 28 时 lift 为 0，完全保留片源位置；字号 > 28 线性抬升 =====
-        float lift = 0f;
-        if (textSize > EXO_PGS_BASE_SIZE) {
-            lift = (textSize - EXO_PGS_BASE_SIZE) * EXO_PGS_LIFT_PER_SP;
-        }
-        
-        // 兜底与封顶
-        if (lift < 0f) lift = 0f;
-        if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
-
-        exo.setBitmapSubtitleScale(scale, lift);
+    // ===== ★ 抬高：字号≤28 时 lift 强制为0，完全保留片源原生位置；字号>28 线性等速抬升 =====
+    float lift = 0f;
+    if (textSize > EXO_PGS_BASE_SIZE) {
+        lift = (textSize - EXO_PGS_BASE_SIZE) * EXO_PGS_LIFT_PER_SP;
     }
+    // 兜底与封顶
+    if (lift < 0f) lift = 0f;
+    if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+
+    exo.setBitmapSubtitleScale(scale, lift);
+}
 
 
 }
