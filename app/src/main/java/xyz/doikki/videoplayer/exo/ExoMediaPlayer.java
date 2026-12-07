@@ -427,16 +427,16 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             Color.BLACK,        // 边缘颜色（黑色边框）
             null                // 字体族
             );
-            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
+            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整非图形字幕的字体大小
             subtitleView.setStyle(style);
         }
     }
 
-    // ===================== xuameng PGS 等位图字幕缩放 =====================
-    private float mBitmapCueScale = 1f;
-    private float mPgsLift = 0f;
-    private List<Cue> mLastCues;
-    private boolean mForceCenterBitmap = true;
+    // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制=====================
+    private float mBitmapCueScale = 1f;  //位图字幕当前缩放倍数
+    private float mPgsLift = 0f; //位图字幕垂直抬升量
+    private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
+    private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
@@ -540,13 +540,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-    /** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
+    /** xuameng 用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
     public void repostBitmapCues() {
         if (mExoSubtitleView != null && mLastCues != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
         }
     }
 
+    /** xuameng 最后绘制字幕 */
     @Override
     public void onCues(@NonNull List<Cue> cues) {
         mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
@@ -554,6 +555,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
         }
     }
-    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
+    // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制 END=====================
 
 }
