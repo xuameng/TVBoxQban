@@ -3212,17 +3212,18 @@ private static final float EXO_PGS_BASE_SIZE = 28f;  // 与你默认字幕字号
 private void applyExoPgsScale(int textSize) {
     if (mVideoView == null) return;
     AbstractPlayer mp = mVideoView.getMediaPlayer();
-    if (mp instanceof EXOmPlayer) {
-        float scale = textSize / EXO_PGS_BASE_SIZE;   // 相对基准字号换算倍数
-        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
-    // 3. 【关键】动态调整底部 Padding，防止 PGS 字幕被底部裁切
-    // 基础 padding 0.05 (5%)，每增加 1 倍缩放，额外增加 0.05 (5%) 的底部留白
-    float bottomPaddingFraction = 0.2f + (scale - 1.0f) * 0.2f;
-    // 限制最大 padding，避免字幕被顶到屏幕外面去
-    bottomPaddingFraction = Math.min(bottomPaddingFraction, 0.4f); 
-    
-    mController.mExoSubtitleView.setBottomPaddingFraction(bottomPaddingFraction);
+    if (!(mp instanceof EXOmPlayer)) return;
+
+    float scale = textSize / EXO_PGS_BASE_SIZE;
+    scale = Math.max(0.5f, Math.min(scale, 3.0f));
+    ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
+
+    // 缩放越小，需要的底部留白越少；用 lerp 保证永远不会算出负值
+    float padding = 0.08f + 0.12f * Math.min(scale, 1.5f);   // 0.08 ~ 0.26
+    if (mController.mExoSubtitleView != null) {
+        mController.mExoSubtitleView.setBottomPaddingFraction(padding);
     }
+	((EXOmPlayer) mp).repostBitmapCues(); 
 }
 
 }
