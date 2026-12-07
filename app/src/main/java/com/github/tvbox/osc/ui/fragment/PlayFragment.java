@@ -3220,10 +3220,9 @@ private void applyExoPgsScale(int textSize) {
     scale = Math.max(0.5f, Math.min(scale, 3.0f));
     ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
 
-    SubtitleView sv = mController.mExoSubtitleView;
-    if (sv != null) {
-        int viewH = sv.getHeight();
-        if (viewH <= 0) viewH = sv.getMeasuredHeight();
+    if (mController.mExoSubtitleView != null) {
+        int viewH = mController.mExoSubtitleView.getHeight();
+        if (viewH <= 0) viewH = mController.mExoSubtitleView.getMeasuredHeight();
 
         if (viewH > 0) {
             mSubPaddingPosted = false;
@@ -3235,14 +3234,14 @@ private void applyExoPgsScale(int textSize) {
                         baseDp + Math.max(extraDp, 0f), getResources().getDisplayMetrics());
                 float fraction = px / viewH;
                 if (fraction > 0.25f) fraction = 0.25f;
-                sv.setBottomPaddingFraction(fraction);
+                mController.mExoSubtitleView.setBottomPaddingFraction(fraction);
                 mLastSubViewH = viewH;
             }
         } else if (!mSubPaddingPosted) {
             // 只排队一次，不递归打转
             mSubPaddingPosted = true;
             mLastSubViewH = -1;                       // 让下一帧必定重算
-            sv.post(() -> applyExoPgsScale(textSize));
+            mController.mExoSubtitleView.post(() -> applyExoPgsScale(textSize));
         }
     }
     ((EXOmPlayer) mp).repostBitmapCues();
