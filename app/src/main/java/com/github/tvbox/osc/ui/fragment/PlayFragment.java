@@ -3207,43 +3207,35 @@ int size = (int) event.obj;
     }
 
 
-private static final float EXO_PGS_BASE_SIZE = 28f; // 与你默认字幕字号保持一致
-private int mLastSubViewH = -1;          // xuameng 上次算 padding 用的 View 高度
-private boolean mSubPaddingPosted = false;
+private static final float EXO_PGS_BASE_SIZE = 28f;   // 算 scale 的分母，与默认字幕字号一致
+    private static final float EXO_PGS_KEEP_MAX  = 28f;   // ★ 门槛：<= 这个字号，PGS 原位置原大小，绝不抬
 
-private void applyExoPgsScale(int textSize) {
-    if (mVideoView == null) return;
-    AbstractPlayer mp = mVideoView.getMediaPlayer();
-    if (!(mp instanceof EXOmPlayer)) return;
+    private void applyExoPgsScale(int textSize) {
+        if (mVideoView == null) return;
+        AbstractPlayer mp = mVideoView.getMediaPlayer();
+        if (!(mp instanceof EXOmPlayer)) return;
 
-    float scale = textSize / EXO_PGS_BASE_SIZE;
-    scale = Math.max(0.5f, Math.min(scale, 3.0f));
-    ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
+        EXOmPlayer exo = (EXOmPlayer) mp;
 
-    if (mController.mExoSubtitleView != null) {
-        int viewH = mController.mExoSubtitleView.getHeight();
-        if (viewH <= 0) viewH = mController.mExoSubtitleView.getMeasuredHeight();
-
-        if (viewH > 0) {
-            mSubPaddingPosted = false;
-            // 高度没变（同形态重复调用）就别反复 set，省掉闪烁
-            if (viewH != mLastSubViewH) {
-                float baseDp  = 6f;
-                float extraDp = Math.min((scale - 1f) * 10f, 14f);
-                float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
-                        baseDp + Math.max(extraDp, 0f), getResources().getDisplayMetrics());
-                float fraction = px / viewH;
-                if (fraction > 0.25f) fraction = 0.25f;
-                mController.mExoSubtitleView.setBottomPaddingFraction(fraction);
-                mLastSubViewH = viewH;
-            }
-        } else if (!mSubPaddingPosted) {
-            // 只排队一次，不递归打转
-            mSubPaddingPosted = true;
-            mLastSubViewH = -1;                       // 让下一帧必定重算
-            mController.mExoSubtitleView.post(() -> applyExoPgsScale(textSize));
+        // ===== ★ 小于等于 28：缩放 1.0 + 抬高 0，PGS 片源位置原封不动，直接走人 =====
+        if (textSize <= EXO_PGS_KEEP_MAX) {
+            exo.setBitmapSubtitleScale(1f, 0f);
+            return;   // setBitmapSubtitleScale 内部已 repost，这里别再调一遍
         }
+
+        // ===== ★ 大于 28 才开始：放大 + 微微上抬，防大字下半截被裁 =====
+        float scale = textSize / EXO_PGS_BASE_SIZE;
+        if (scale < 0.5f) scale = 0.5f;
+        if (scale > 3.0f) scale = 3.0f;
+
+        // 超出越多抬得越多：(scale-1)*0.10，封顶 0.12（≈屏高 12%）
+        //   36 → scale=1.286 → lift=0.029
+        //   48 → scale=1.714 → lift=0.071
+        //   84 → scale=3.0   → lift=0.12（封顶）
+        float lift = Math.min((scale - 1f) * 0.10f, 0.12f);
+
+        exo.setBitmapSubtitleScale(scale, lift);
+        // ★ 末尾原来那句 ((EXOmPlayer) mp).repostBitmapCues(); 删掉 —— 上面已经做过了，双份会闪
     }
-    ((EXOmPlayer) mp).repostBitmapCues();
-}
+
 }
