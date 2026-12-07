@@ -493,7 +493,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // ========== 垂直：lift==0 → 一字不碰；lift>0 → 极缓往上抬 ==========
             if (lift > 0f && cue.line != Cue.DIMEN_UNSET) {
                 float line = cue.line - lift;           // END 锚点下：减 = 往上抬
-                if (line < 0.75f) line = 0.75f;         // ★ 下限从 0.70 收到 0.75，别抬太高
+                if (line < 0.80f) line = 0.80f;         // ★ 下限从 0.70 收到 0.75，别抬太高
                 b.setLine(line, Cue.LINE_TYPE_FRACTION);
                 b.setLineAnchor(Cue.ANCHOR_TYPE_END);
             }
@@ -513,7 +513,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
         if (scale > 3.0f) scale = 3.0f;
         if (lift < 0f) lift = 0f;
-        if (lift > 0.06f) lift = 0.06f;                 // ★ 封顶从 0.20 压到 0.06（最多抬屏高 6%）
+        if (lift > 0.030f) lift = 0.030f;                  // ★ 封顶从 0.20 压到 0.03（最多抬屏高 3%）
 
         boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
                 || Math.abs(lift - mPgsLift) >= 0.001f;
