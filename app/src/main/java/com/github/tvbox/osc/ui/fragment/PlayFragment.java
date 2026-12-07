@@ -1173,10 +1173,16 @@ public class PlayFragment extends BaseLazyFragment {
                 if (isPgsSelected) {
                     // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                     ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                        if (fullPreview && mActivity != null){
-int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
-applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-                        }
+                        if (mActivity != null){
+					        int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+                            if (fullPreview){
+                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                            }else{
+                               subtitleTextSize *= 0.5;
+                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+							}
+						}
+
 
                     mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                     mController.mSubtitleView.setVisibility(View.GONE);
