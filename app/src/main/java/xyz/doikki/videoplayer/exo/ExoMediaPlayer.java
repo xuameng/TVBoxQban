@@ -458,7 +458,7 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
 }
 
 
-/** xuameng 位图字幕居中缩放：强制水平居中，垂直向上扩展 */
+/** xuameng 位图字幕强制居中对齐缩放：解决部分字幕向右偏移的问题 */
 private List<Cue> scaleBitmapCues(List<Cue> cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
@@ -472,52 +472,38 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
 
-            // --- 1. 水平方向：强制居中逻辑 ---
+            // --- 1. 水平方向：强制以屏幕中心 (0.5f) 为轴对称缩放 ---
             if (cue.size != Cue.DIMEN_UNSET) {
                 float oldSize = cue.size;
                 float newSize = oldSize * safeScale;
                 b.setSize(newSize);
                 
-                // 核心修复：无论原 position 是多少，我们都尝试将其“视觉中心”对齐到屏幕中心 (0.5f)
-                // ExoPlayer 中，position 0.5f 通常代表屏幕水平中心。
-                // 如果原字幕是居中的，它的 position 应该接近 0.5f。
-                // 如果原字幕偏左/右，我们保持其相对偏移，但确保放大时是以“当前视觉中心”为轴。
+                // 【核心修改】：不再计算 oldCenter，而是直接假设所有 PGS 字幕都应该居中显示。
+                // ExoPlayer 的 position 范围是 0.0 (左) 到 1.0 (右)。
+                // 要让字幕居中，其起始位置 position 应该是：0.5 - (宽度 / 2)
                 
-                // 简单有效的策略：如果原 position 存在，我们假设它是基于左侧锚点。
-                // 为了让它居中放大，我们需要让它的“中心点”保持不变。
-                // 原中心点 = position + oldSize / 2
-                // 新 position = 原中心点 - newSize / 2
+                float centeredPosition = 0.5f - (newSize / 2.0f);
                 
-                if (cue.position != Cue.DIMEN_UNSET) {
-                    float oldCenter = cue.position + (oldSize / 2.0f);
-                    float newPosition = oldCenter - (newSize / 2.0f);
-                    
-                    // 边界保护：防止移出屏幕
-                    // 如果 newPosition < 0，说明字幕太宽，强行居中会超出左边界。
-                    // 此时我们让它靠左对齐 (position=0)，或者保持最小值。
-                    if (newPosition < 0) {
-                        b.setPosition(0.0f);
-                    } else if (newPosition + newSize > 1.0f) {
-                        // 如果超出右边界，靠右对齐
-                        b.setPosition(1.0f - newSize);
-                    } else {
-                        b.setPosition(newPosition);
-                    }
+                // 边界保护：如果字幕太宽，超出屏幕，则允许它贴边，但不要让它跑出屏幕外
+                if (centeredPosition < 0) {
+                    b.setPosition(0.0f); // 靠左贴边
+                } else if (centeredPosition + newSize > 1.0f) {
+                    b.setPosition(1.0f - newSize); // 靠右贴边
                 } else {
-                    // 如果没有 position，默认设为居中
-                    b.setPosition(0.5f - (newSize / 2.0f));
+                    b.setPosition(centeredPosition); // 完美居中
+                }
+            } else {
+                // 如果没有 size 信息，保持原样或设为默认居中
+                if (cue.position != Cue.DIMEN_UNSET) {
+                     b.setPosition(cue.position);
                 }
             }
 
-            // --- 2. 垂直方向：向上扩展逻辑 ---
+            // --- 2. 垂直方向：保持 line 不变，依靠布局 gravity="bottom" 向上扩展 ---
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-                float oldHeight = cue.bitmapHeight;
-                float newHeight = oldHeight * safeScale;
+                float newHeight = cue.bitmapHeight * safeScale;
                 b.setBitmapHeight(newHeight);
                 
-                // 垂直方向：保持 line 不变。
-                // 只要 XML 中 layout_gravity="bottom" 且 height="match_parent"，
-                // 字幕就会基于底部向上绘制。
                 if (cue.line != Cue.DIMEN_UNSET) {
                     b.setLine(cue.line, cue.lineType);
                 }
@@ -525,11 +511,12 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
 
             out.add(b.build());
         } else {
-            out.add(cue);
+            out.add(cue); // 文字字幕不受影响
         }
     }
     return out;
 }
+
 
 
 
