@@ -458,66 +458,79 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
 }
 
 
-/** xuameng 位图字幕居中缩放：兼容旧版 ExoPlayer API，通过数值偏移实现居中 */
+/** xuameng 位图字幕居中缩放：强制水平居中，垂直向上扩展 */
 private List<Cue> scaleBitmapCues(List<Cue> cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
     List<Cue> out = new ArrayList<>(cues.size());
     
-    // 限制缩放倍数，防止过大导致性能问题或过度模糊
+    // 限制缩放倍数
     float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
 
     for (Cue cue : cues) {
         if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
 
-            // 1. 处理宽度缩放与水平居中
+            // --- 1. 水平方向：强制居中逻辑 ---
             if (cue.size != Cue.DIMEN_UNSET) {
                 float oldSize = cue.size;
                 float newSize = oldSize * safeScale;
                 b.setSize(newSize);
                 
-                // 水平居中逻辑：
-                // 如果原字幕有 position，我们假设它是基于左侧锚点 (ANCHOR_TYPE_START, 默认值)。
-                // 为了让它看起来是“居中放大”，我们需要向左移动它，移动量为 (新宽度 - 旧宽度) / 2
+                // 核心修复：无论原 position 是多少，我们都尝试将其“视觉中心”对齐到屏幕中心 (0.5f)
+                // ExoPlayer 中，position 0.5f 通常代表屏幕水平中心。
+                // 如果原字幕是居中的，它的 position 应该接近 0.5f。
+                // 如果原字幕偏左/右，我们保持其相对偏移，但确保放大时是以“当前视觉中心”为轴。
+                
+                // 简单有效的策略：如果原 position 存在，我们假设它是基于左侧锚点。
+                // 为了让它居中放大，我们需要让它的“中心点”保持不变。
+                // 原中心点 = position + oldSize / 2
+                // 新 position = 原中心点 - newSize / 2
+                
                 if (cue.position != Cue.DIMEN_UNSET) {
-                    float offset = (newSize - oldSize) / 2.0f;
-                    float newPosition = cue.position - offset;
-                    // 确保不超出左边界 (0.0)
-                    b.setPosition(Math.max(0.0f, newPosition));
+                    float oldCenter = cue.position + (oldSize / 2.0f);
+                    float newPosition = oldCenter - (newSize / 2.0f);
+                    
+                    // 边界保护：防止移出屏幕
+                    // 如果 newPosition < 0，说明字幕太宽，强行居中会超出左边界。
+                    // 此时我们让它靠左对齐 (position=0)，或者保持最小值。
+                    if (newPosition < 0) {
+                        b.setPosition(0.0f);
+                    } else if (newPosition + newSize > 1.0f) {
+                        // 如果超出右边界，靠右对齐
+                        b.setPosition(1.0f - newSize);
+                    } else {
+                        b.setPosition(newPosition);
+                    }
                 } else {
-                    // 如果没有指定 position，默认设为 0.5f (屏幕中间)，并配合 size 使用
-                    // 注意：旧版 ExoPlayer 中，如果不设 position，默认可能是 0.5 或 0，视具体实现而定
-                    // 这里保持原样，只缩放 size
+                    // 如果没有 position，默认设为居中
+                    b.setPosition(0.5f - (newSize / 2.0f));
                 }
             }
 
-            // 2. 处理高度缩放与垂直位置
+            // --- 2. 垂直方向：向上扩展逻辑 ---
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 float oldHeight = cue.bitmapHeight;
                 float newHeight = oldHeight * safeScale;
                 b.setBitmapHeight(newHeight);
                 
-                // 垂直方向逻辑：
-                // 旧版 ExoPlayer 中，line 通常表示行号或比例。
-                // 为了实现“向上放大”，我们需要减小 line 值（如果 lineType 是 FRACTION 且 0=top, 1=bottom）
-                // 但由于无法确定 lineType 的具体语义，最安全的做法是：
-                // 保持 line 不变，依靠 SubtitleView 的 layout_gravity="bottom" 和 padding 来控制位置。
-                
+                // 垂直方向：保持 line 不变。
+                // 只要 XML 中 layout_gravity="bottom" 且 height="match_parent"，
+                // 字幕就会基于底部向上绘制。
                 if (cue.line != Cue.DIMEN_UNSET) {
-                    // 保持原有的 line 和 lineType
                     b.setLine(cue.line, cue.lineType);
                 }
             }
 
             out.add(b.build());
         } else {
-            out.add(cue); // 文字字幕完全不受影响
+            out.add(cue);
         }
     }
     return out;
 }
+
 
 
 
