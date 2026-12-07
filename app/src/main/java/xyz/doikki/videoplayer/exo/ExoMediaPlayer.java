@@ -419,10 +419,11 @@ mLastCues = null;
         }
     }
 
-private float mBitmapCueScale = 1f;
-private List<Cue> mLastCues;
-private boolean  mForceCenterBitmap = true;   // xuameng PGS 一律按画面中心对齐
-private float mPgsLift = 0f;                   // xuameng ★ 垂直抬高量(fraction)，0=完全用 PGS 默认位置
+// ===================== xuameng PGS 位图字幕缩放 =====================
+    private float mBitmapCueScale = 1f;                 // 当前缩放倍数
+    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
+    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
+    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
@@ -440,12 +441,6 @@ private float mPgsLift = 0f;                   // xuameng ★ 垂直抬高量(fr
             subtitleView.setStyle(style);
         }
     }
-
-// ===================== xuameng PGS 位图字幕缩放 =====================
-    private float mBitmapCueScale = 1f;                 // 当前缩放倍数
-    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
-    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
-    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
@@ -528,11 +523,6 @@ private float mPgsLift = 0f;                   // xuameng ★ 垂直抬高量(fr
             out.add(b.build());
         }
         return out;
-    }
-
-    /** xuameng 设置位图字幕(PGS)缩放倍数（垂直不抬，保持片源位置） */
-    public void setBitmapSubtitleScale(float scale) {
-        setBitmapSubtitleScale(scale, 0f);
     }
 
     /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
