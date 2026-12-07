@@ -464,37 +464,54 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
         return cues;
     }
     List<Cue> out = new ArrayList<>(cues.size());
-    // 居中补偿偏移系数：(放大倍数 - 1) / 2
-    float centerOffsetFactor = (mBitmapCueScale - 1f) / 2f; 
+    
+    // 限制缩放倍数，防止过大导致性能问题或过度模糊，也防止过小看不见
+    float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
 
     for (Cue cue : cues) {
         if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
 
-            // 1. 先限制最大缩放倍数，避免过度放大超出视图边界被裁切
-            float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
-
-            // 2. 缩放宽高比例 + 水平居中补偿
+            // 1. 处理宽度缩放与水平居中
             if (cue.size != Cue.DIMEN_UNSET) {
                 float newSize = cue.size * safeScale;
                 b.setSize(newSize);
-                // 只在 cue 有有效位置时做水平居中偏移，完全复用 setLine 里 cue 自带的公开常量写法
-                if (cue.position != Cue.DIMEN_UNSET) {
-                    float positionOffset = (newSize - cue.size) * 0.5f;
-                    float newPosition = cue.position - positionOffset;
-                    // 这里改成 ExoPlayer 公开的锚点常量，直接用 FRACTION 就适配绝大多数 PGS 字幕场景
-                    b.setPosition(Math.max(0f, newPosition), Cue.ANCHOR_TYPE_MIDDLE);
-                }
+                
+                // 如果原字幕有位置信息，我们将其锚点设为中间，并重新计算位置以实现视觉居中
+                // 注意：ExoPlayer 中 position 是 0.0 (左) 到 1.0 (右)
+                // 要实现居中，通常将 position 设为 0.5f 并配合 ANCHOR_TYPE_MIDDLE
+                // 但为了保持原字幕的左右相对位置（比如有些字幕偏左），我们保留原 position 值，
+                // 但必须将锚点改为 MIDDLE，这样放大时会向两边均匀扩展
+                
+                // 获取原 position，如果没有则默认 0.5f (居中)
+                float pos = (cue.position != Cue.DIMEN_UNSET) ? cue.position : 0.5f;
+                b.setPosition(pos);
+                b.setAnchor(Cue.ANCHOR_TYPE_MIDDLE); // 关键：设置锚点为中间，实现向两侧均匀放大
+            } else {
+                // 即使没有 size，也建议设置锚点为中间，以防万一
+                b.setAnchor(Cue.ANCHOR_TYPE_MIDDLE);
             }
 
-            // 3. 垂直方向适配：保留原有 line 和 lineType 完全不动，彻底解决编译报错
+            // 2. 处理高度缩放与垂直位置
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 float newBitmapHeight = cue.bitmapHeight * safeScale;
                 b.setBitmapHeight(newBitmapHeight);
+                
+                // 垂直方向处理：
+                // 大多数 PGS 字幕的 line 是绝对行号或比例。
+                // 为了让字幕“从下往上”变大而不被裁切，最稳妥的方式是：
+                // 保持 line 不变，但确保 SubtitleView 的 layout_gravity 是 bottom，
+                // 并且通过 setBottomPaddingFraction 预留空间。
+                
+                // 如果原 cue 有 line 信息，保留它
                 if (cue.line != Cue.DIMEN_UNSET) {
-                    // 沿用你之前 setLine 里 cue.lineType 的标准写法，不用自己找私有变量
                     b.setLine(cue.line, cue.lineType);
                 }
+                
+                // 设置垂直锚点为底部，这样高度增加时，字幕会向上延伸，而不是向下覆盖画面
+                b.setVerticalAnchor(Cue.ANCHOR_TYPE_BOTTOM);
+            } else {
+                 b.setVerticalAnchor(Cue.ANCHOR_TYPE_BOTTOM);
             }
 
             out.add(b.build());
@@ -504,6 +521,7 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
     }
     return out;
 }
+
 
 
 
