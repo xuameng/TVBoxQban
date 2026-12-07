@@ -436,9 +436,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             subtitleView.setApplyEmbeddedFontSizes(false);
             subtitleView.setStyle(style);
 
-            // 强制设置内部 Gravity 为水平居中 + 底部对齐
-            subtitleView.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-
             if (subtitleView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) subtitleView.getLayoutParams();
                 lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
