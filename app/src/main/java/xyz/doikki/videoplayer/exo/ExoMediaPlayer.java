@@ -37,6 +37,7 @@ import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 
 import java.util.List;   //xuameng用于显示字幕
 import java.util.Map;
+import java.util.ArrayList;
 
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.player.VideoViewManager;
@@ -414,6 +415,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
+private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，1f 为原始大小
+private List mLastCues;          // xuameng 缓存原始字幕，缩放变化时可立即重绘
+
+
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
         // 设置字幕样式，添加黑色边框效果
@@ -432,11 +437,48 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
 
-    @Override
-    public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.setCues(cues); 
+/** xuameng 设置位图字幕(PGS)缩放倍数：1f=原始，0.5f=一半，2f=两倍 */
+public void setBitmapSubtitleScale(float scale) {
+    if (scale <= 0f) {
+        scale = 1f;
+    }
+    mBitmapCueScale = scale;
+    // 倍数变化后立刻用缓存的原始字幕重绘一次
+    if (mExoSubtitleView != null && mLastCues != null) {
+        mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
+    }
+}
+
+@Override
+public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
+    mLastCues = cues;                            // 先缓存原始字幕
+    if (mExoSubtitleView != null) {
+        mExoSubtitleView.setCues(scaleBitmapCues(cues));   // 缩放后再显示
+    }
+}
+
+/** xuameng 只缩放位图字幕(PGS/图形字幕)，文字字幕不动 */
+private List scaleBitmapCues(List cues) {
+    if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
+        return cues;
+    }
+    List out = new ArrayList<>(cues.size());
+    for (Cue cue : cues) {
+        if (cue.bitmap != null) {               // 位图字幕（PGS）
+            Cue.Builder b = cue.buildUpon();
+            if (cue.size != Cue.DIMEN_UNSET) {              // 宽度比例
+                b.setSize(cue.size * mBitmapCueScale);
+            }
+            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {      // 高度比例
+                b.setBitmapHeight(cue.bitmapHeight * mBitmapCueScale);
+            }
+            out.add(b.build());
+        } else {
+            out.add(cue);                       // 文字字幕原样
         }
     }
+    return out;
+}
+
 
 }
