@@ -175,8 +175,8 @@ public class PlayFragment extends BaseLazyFragment {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             int size = (int) event.obj;
             mController.mSubtitleView.setTextSize(size);
-            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
-            applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
+            applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
             mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
@@ -556,8 +556,8 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
-                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
-                applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
+                applyExoPgsScale(size);  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -1302,10 +1302,10 @@ public class PlayFragment extends BaseLazyFragment {
                                         if (mActivity != null){
                                             int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
                                             if (fullPreview){
-                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
                                             }else{
                                                 subtitleTextSize *= 0.5;
-                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
                                             }
                                         }
 
@@ -1349,6 +1349,35 @@ public class PlayFragment extends BaseLazyFragment {
         }
     
         return false;
+    }
+
+    // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
+    private static final float EXO_PGS_BASE_SIZE  = 28f;    //28号字号为图形字幕的默认大小
+    private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0030f;  // 每sp抬升0.30%
+    private static final float EXO_PGS_LIFT_MAX    = 0.060f;   //最大抬升
+
+    private void applyExoPgsScale(int textSize) {
+        if (mVideoView == null) return;
+        AbstractPlayer mp = mVideoView.getMediaPlayer();
+        if (!(mp instanceof EXOmPlayer)) return;
+
+        EXOmPlayer exo = (EXOmPlayer) mp;
+
+        float scale = textSize / EXO_PGS_BASE_SIZE;
+        if (scale < 0.3f) scale = 0.3f;
+        if (scale > 3.0f) scale = 3.0f;
+
+        float lift = 0f;
+        // 只有严格大于 30 才开始计算 lift
+        if (textSize > EXO_PGS_LIFT_START) {
+            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
+        }
+    
+        if (lift < 0f) lift = 0f;
+        if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+
+        exo.setBitmapSubtitleScale(scale, lift);
     }
 
     private void initViewModel() {
@@ -3242,37 +3271,5 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             });
     }
-
-
-
-private static final float EXO_PGS_BASE_SIZE  = 28f;
-private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
-private static final float EXO_PGS_LIFT_PER_SP = 0.0025f;  // 每sp抬升0.25%
-private static final float EXO_PGS_LIFT_MAX    = 0.060f;
-
-private void applyExoPgsScale(int textSize) {
-    if (mVideoView == null) return;
-    AbstractPlayer mp = mVideoView.getMediaPlayer();
-    if (!(mp instanceof EXOmPlayer)) return;
-
-    EXOmPlayer exo = (EXOmPlayer) mp;
-
-    float scale = textSize / EXO_PGS_BASE_SIZE;
-    if (scale < 0.3f) scale = 0.3f;
-    if (scale > 3.0f) scale = 3.0f;
-
-    float lift = 0f;
-    // 只有严格大于 30 才开始计算 lift
-    if (textSize > EXO_PGS_LIFT_START) {
-        lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
-    }
-    
-    if (lift < 0f) lift = 0f;
-    if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
-
-    exo.setBitmapSubtitleScale(scale, lift);
-}
-
-
 
 }
