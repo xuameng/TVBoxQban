@@ -457,12 +457,13 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
     }
 }
 
+
 /** xuameng 只缩放位图字幕(PGS/图形字幕)，文字字幕不动 */
 private List scaleBitmapCues(List cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
-    List out = new ArrayList(cues.size());  
+    List out = new ArrayList(cues.size());
 
     for (Cue cue : cues) {
         if (cue.bitmap != null) {               // 位图字幕（PGS）
@@ -480,6 +481,5 @@ private List scaleBitmapCues(List cues) {
     }
     return out;
 }
-
 
 }
