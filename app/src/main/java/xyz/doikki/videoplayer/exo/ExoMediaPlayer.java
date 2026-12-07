@@ -5,7 +5,6 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import android.view.Gravity;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
@@ -29,9 +28,6 @@ import com.google.android.exoplayer2.ui.SubtitleView;  //xuameng用于显示字�
 import com.google.android.exoplayer2.text.Cue;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.mediacodec.MediaCodecSelector;
-
-import android.widget.FrameLayout;  //xuameng 音柱全屏与小窗口时大小变化
-import android.widget.FrameLayout.LayoutParams; //xuameng 音柱全屏与小窗口时大小变化
 
 import android.graphics.Color;     //xuameng用于显示字幕
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
@@ -419,81 +415,104 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-    private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，1f 为原始大小
-    private List<Cue> mLastCues;          // xuameng 缓存原始字幕，缩放变化时可立即重绘
+private float mBitmapCueScale = 1f;
+private List<Cue> mLastCues;
+private boolean  mForceCenterBitmap = true;   // xuameng PGS 一律按画面中心对齐
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
+        // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
             CaptionStyleCompat style = new CaptionStyleCompat(
-                    Color.WHITE,        // 文字颜色
-                    Color.TRANSPARENT,  // 背景颜色（透明）
-                    Color.TRANSPARENT,  // 窗口颜色（也设为透明）
-                    CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
-                    Color.BLACK,        // 边缘颜色（黑色边框）
-                    null                // 字体族
+            Color.WHITE,        // 文字颜色
+            Color.TRANSPARENT,  // 背景颜色（透明）
+            Color.TRANSPARENT,  // 窗口颜色（也设为透明）
+            CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
+            Color.BLACK,        // 边缘颜色（黑色边框）
+            null                // 字体族
             );
-            subtitleView.setApplyEmbeddedFontSizes(false);
+            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
-
-            if (subtitleView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) subtitleView.getLayoutParams();
-                lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                subtitleView.setLayoutParams(lp);
-            }
-        }
-    }   
-
-    /** xuameng 设置位图字幕(PGS)缩放倍数：1f=原始，0.5f=一半，2f=两倍 */
-    public void setBitmapSubtitleScale(float scale) {
-        if (scale <= 0f) {
-            scale = 1f;
-        }
-        mBitmapCueScale = scale;
-        if (mExoSubtitleView != null && mLastCues != null) {
-            mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
         }
     }
 
-    @Override
-    public void onCues(@NonNull List<Cue> cues) {   // xuameng 用于显示ExoPlayer内置字幕
-        mLastCues = cues;
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.setCues(scaleBitmapCues(cues));
+/** xuameng 位图字幕(PGS)缩放：不再早退，scale==1 也做一次居中归一化 */
+private List<Cue> scaleBitmapCues(List<Cue> cues) {
+    if (cues == null || cues.isEmpty()) return cues;
+
+    float s = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
+    List<Cue> out = new ArrayList<>(cues.size());
+
+    for (Cue cue : cues) {
+        if (cue.bitmap == null) {
+            out.add(cue);                     // 文字字幕交给 setFixedTextSize 管
+            continue;
         }
+        Cue.Builder b = cue.buildUpon();
+
+        // ---- 水平：不管片源 metadata 偏左还是偏右，一律以 0.5 为轴 ----
+        float w = (cue.size != Cue.DIMEN_UNSET && cue.size > 0f)
+                ? cue.size
+                : 0.9f;                        // 片源没给 size 时兜底，避免拿到诡异默认值
+
+        float newW = w * s;
+        if (newW > 0.98f) newW = 0.98f;        // 留一点边，防止贴边被裁
+        b.setSize(newW);
+
+        float anchor;                          // 关键：锚点也必须是中心，不能沿用片源的 position
+        if (mForceCenterBitmap) {
+            anchor = Cue.ANCHOR_TYPE_MIDDLE;
+            b.setPosition(0.5f);               // 中心锚点 + 0.5 = 真居中
+        } else {
+            anchor = cue.positionAnchorType == Cue.DIMEN_UNSET
+                    ? Cue.ANCHOR_TYPE_START : cue.positionAnchorType;
+            float c = cue.position != Cue.DIMEN_UNSET ? cue.position : 0.5f;
+            float center = (anchor == Cue.ANCHOR_TYPE_MIDDLE) ? c : c + w / 2f;
+            center = Math.max(newW / 2f, Math.min(center, 1f - newW / 2f));
+            b.setPosition(center);             // 非居中模式也换成中心锚点表达，消除左右漂移
+            anchor = Cue.ANCHOR_TYPE_MIDDLE;
+        }
+        b.setPositionAnchor(anchor);
+
+        // ---- 垂直：锚点固定底部，line 用比例且 clamp，避免小窗/全屏跳位 ----
+        float line = (cue.line != Cue.DIMEN_UNSET) ? cue.line : Cue.DIMEN_UNSET;
+        b.setLine(line, Cue.LINE_TYPE_FRACTION);
+        b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+
+        if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+            b.setBitmapHeight(cue.bitmapHeight * s);
+        }
+        out.add(b.build());
     }
+    return out;
+}
 
-    /** xuameng 位图字幕缩放：只缩放尺寸，保留原始位置逻辑，依靠 Gravity 居中 */
-    private List<Cue> scaleBitmapCues(List<Cue> cues) {
-        if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
-            return cues;
-        }
-        List<Cue> out = new ArrayList<>(cues.size());
-        float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
+/** xuameng 设置位图字幕(PGS)缩放倍数 */
+public void setBitmapSubtitleScale(float scale) {
+    if (scale <= 0f) scale = 1f;
+    if (Math.abs(scale - mBitmapCueScale) < 0.001f && mLastCues != null) return;
+    mBitmapCueScale = scale;
+    repostBitmapCues();
+}
 
-        for (Cue cue : cues) {
-            if (cue.bitmap != null) {
-                Cue.Builder b = cue.buildUpon();
-
-                if (cue.size != Cue.DIMEN_UNSET) {
-                    float newSize = cue.size * safeScale;
-                    b.setSize(Math.min(newSize, 1.0f));
-                }
-
-                if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-                    float newHeight = cue.bitmapHeight * safeScale;
-                    b.setBitmapHeight(newHeight);
-                    if (cue.line != Cue.DIMEN_UNSET) {
-                        b.setLine(cue.line, cue.lineType);
-                    }
-                }
-
-                out.add(b.build());
-            } else {
-                out.add(cue);
-            }
-        }
-        return out;
+/** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 立刻按当前倍数重绘，治"回全屏又偏右" */
+public void repostBitmapCues() {
+    if (mExoSubtitleView != null && mLastCues != null) {
+        mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
     }
+}
+
+@Override
+public void onCues(@NonNull List<Cue> cues) {
+    mLastCues = cues;                     // 存“原始”cue，永远从原始再算，避免多次缩放叠加
+    if (mExoSubtitleView != null) {
+        mExoSubtitleView.setCues(scaleBitmapCues(cues));
+    }
+}
+
+/** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
+public void refreshSubtitle() {
+    repostBitmapCues();
+}
 
 }
