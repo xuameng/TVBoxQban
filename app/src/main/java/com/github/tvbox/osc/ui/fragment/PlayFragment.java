@@ -3207,7 +3207,9 @@ int size = (int) event.obj;
     }
 
 
-private static final float EXO_PGS_BASE_SIZE = 28f;  // 与你默认字幕字号保持一致
+private static final float EXO_PGS_BASE_SIZE = 28f; // 与你默认字幕字号保持一致
+private int mLastSubViewH = -1;          // xuameng 上次算 padding 用的 View 高度
+private boolean mSubPaddingPosted = false;
 
 private void applyExoPgsScale(int textSize) {
     if (mVideoView == null) return;
@@ -3218,12 +3220,31 @@ private void applyExoPgsScale(int textSize) {
     scale = Math.max(0.5f, Math.min(scale, 3.0f));
     ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
 
-    // 缩放越小，需要的底部留白越少；用 lerp 保证永远不会算出负值
-    float padding = 0.08f + 0.12f * Math.min(scale, 1.5f);   // 0.08 ~ 0.26
-    if (mController.mExoSubtitleView != null) {
-        mController.mExoSubtitleView.setBottomPaddingFraction(padding);
-    }
-	((EXOmPlayer) mp).repostBitmapCues(); 
-}
+    SubtitleView sv = mController.mExoSubtitleView;
+    if (sv != null) {
+        int viewH = sv.getHeight();
+        if (viewH <= 0) viewH = sv.getMeasuredHeight();
 
+        if (viewH > 0) {
+            mSubPaddingPosted = false;
+            // 高度没变（同形态重复调用）就别反复 set，省掉闪烁
+            if (viewH != mLastSubViewH) {
+                float baseDp  = 6f;
+                float extraDp = Math.min((scale - 1f) * 10f, 14f);
+                float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
+                        baseDp + Math.max(extraDp, 0f), getResources().getDisplayMetrics());
+                float fraction = px / viewH;
+                if (fraction > 0.25f) fraction = 0.25f;
+                sv.setBottomPaddingFraction(fraction);
+                mLastSubViewH = viewH;
+            }
+        } else if (!mSubPaddingPosted) {
+            // 只排队一次，不递归打转
+            mSubPaddingPosted = true;
+            mLastSubViewH = -1;                       // 让下一帧必定重算
+            sv.post(() -> applyExoPgsScale(textSize));
+        }
+    }
+    ((EXOmPlayer) mp).repostBitmapCues();
+}
 }
