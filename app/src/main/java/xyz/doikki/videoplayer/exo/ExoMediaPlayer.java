@@ -432,7 +432,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-// ===================== xuameng PGS 等位图字幕缩放 =====================
+    // ===================== xuameng PGS 等位图字幕缩放 =====================
     private float mBitmapCueScale = 1f;
     private float mPgsLift = 0f;
     private List<Cue> mLastCues;
@@ -519,8 +519,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
-
-    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
+    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量  在playfragment.java中调用 防止大字幕时下部被裁切*/
     public void setBitmapSubtitleScale(float scale, float lift) {
         if (scale <= 0f) scale = 1f;
         if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
@@ -555,13 +554,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
         }
     }
-
-    /** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
-    public void refreshSubtitle() {
-        repostBitmapCues();
-    }
     // ===================== xuameng PGS 等位图字幕缩放 END ==================================
-
-
 
 }
