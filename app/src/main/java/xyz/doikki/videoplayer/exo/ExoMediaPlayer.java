@@ -498,6 +498,4 @@ private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，
         return out;
     }
 
-}   // ← 闭合 ExoMediaPlayer 类
-
 }
