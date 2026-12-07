@@ -527,7 +527,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         
         // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐
         if (lift < 0f) lift = 0f;
-        if (lift > 0.090f) lift = 0.150f;                 
+        if (lift > 0.120f) lift = 0.120f;                 
 
         boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
                 || Math.abs(lift - mPgsLift) >= 0.001f;
