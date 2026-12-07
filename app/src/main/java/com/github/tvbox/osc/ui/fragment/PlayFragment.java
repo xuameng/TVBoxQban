@@ -1173,15 +1173,17 @@ public class PlayFragment extends BaseLazyFragment {
                 if (isPgsSelected) {
                     // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                     ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                        if (mActivity != null){
-					        int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
-                            if (fullPreview){
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-                            }else{
-                               subtitleTextSize *= 0.5;
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-							}
-						}
+
+                    //xuameng 再次应用PGS等图形字幕的字体大小，解决刷新、重播、切换播放器时字体大小不变问题
+                    if (mActivity != null){
+                        int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+                        if (fullPreview){
+                            applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                        }else{
+                            subtitleTextSize *= 0.5;
+                            applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                        }
+                    }
 
 
                     mController.mExoSubtitleView.setVisibility(View.VISIBLE);
@@ -1251,15 +1253,18 @@ public class PlayFragment extends BaseLazyFragment {
                                         if (isPgsSelected) {
                                             // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                        if (mActivity != null){
-					        int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
-                            if (fullPreview){
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-                            }else{
-                               subtitleTextSize *= 0.5;
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-							}
-						}
+
+                                            //xuameng 再次应用PGS等图形字幕的字体大小，解决刷新、重播、切换播放器时字体大小不变问题
+                                            if (mActivity != null){
+                                                int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+                                                if (fullPreview){
+                                                    applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                                }else{
+                                                    subtitleTextSize *= 0.5;
+                                                    applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                                }
+                                            }
+
                                             mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                             mController.mSubtitleView.setVisibility(View.GONE);
                                             HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -1292,15 +1297,18 @@ public class PlayFragment extends BaseLazyFragment {
                                     if (isPgsSelected) {
                                         // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                         ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                        if (mActivity != null){
-					        int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
-                            if (fullPreview){
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-                            }else{
-                               subtitleTextSize *= 0.5;
-                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
-							}
-						}
+
+                                        //xuameng 再次应用PGS等图形字幕的字体大小，解决刷新、重播、切换播放器时字体大小不变问题
+                                        if (mActivity != null){
+                                            int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+                                            if (fullPreview){
+                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                            }else{
+                                                subtitleTextSize *= 0.5;
+                                                applyExoPgsScale(subtitleTextSize);   // xuameng 让 EXO 的 PGS等图形字幕也能跟着变大小
+                                            }
+                                        }
+
                                         mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                         mController.mSubtitleView.setVisibility(View.GONE);
                                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -3239,7 +3247,7 @@ public class PlayFragment extends BaseLazyFragment {
 
 private static final float EXO_PGS_BASE_SIZE  = 28f;
 private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
-private static final float EXO_PGS_LIFT_PER_SP = 0.0005f;  // 每sp抬升0.05%
+private static final float EXO_PGS_LIFT_PER_SP = 0.0025f;  // 每sp抬升0.25%
 private static final float EXO_PGS_LIFT_MAX    = 0.060f;
 
 private void applyExoPgsScale(int textSize) {
