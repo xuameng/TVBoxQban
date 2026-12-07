@@ -442,25 +442,6 @@ mLastCues = null;
         }
     }
 
-    public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
-        this.mExoSubtitleView = subtitleView;
-        // 设置字幕样式，添加黑色边框效果
-        if (subtitleView != null) {
-            CaptionStyleCompat style = new CaptionStyleCompat(
-                    Color.WHITE,                        // 文字颜色
-                    Color.TRANSPARENT,                  // 背景颜色（透明）
-                    Color.TRANSPARENT,                  // 窗口颜色（也设为透明）
-                    CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
-                    Color.BLACK,                        // 边缘颜色（黑色边框）
-                    null                                // 字体族
-            );
-            subtitleView.setApplyEmbeddedFontSizes(false);  // xuameng 可以调整字体大小
-            subtitleView.setStyle(style);
-            // 注意：setBottomPaddingFraction 对 PGS 无效（PGS 的 cue.line 永远有值），
-            //       垂直位置一律由 scaleBitmapCues 里的 Cue.line 决定，别在 XML/这里折腾 padding。
-        }
-    }
-
     /**
      * xuameng 位图字幕(PGS)缩放：
      * scale==1 也做一次水平居中归一化；
