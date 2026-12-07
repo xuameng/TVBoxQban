@@ -3231,7 +3231,6 @@ int size = (int) event.obj;
         }
 
         exo.setBitmapSubtitleScale(scale, lift);
-        // ★ 别再调 setBottomPaddingFraction（对 PGS 无效），也别再补 repost（里面已做）
     }
 
 }
