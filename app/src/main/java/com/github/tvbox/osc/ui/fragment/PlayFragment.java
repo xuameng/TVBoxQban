@@ -3207,11 +3207,11 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
 
-// xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
-    private static final float EXO_PGS_BASE_SIZE = 28f;   // 算 scale 的分母 = 默认字幕字号
-    private static final float EXO_PGS_LIFT_START = 30f;  // ★ 抬高起跑线：30 及以下一律不抬，纹丝不动
-    private static final float EXO_PGS_LIFT_STEP  = 0.0012f; // ★ 斜率再砍一半多（原 0.0025）
-    private static final float EXO_PGS_LIFT_MAX   = 0.030f;  // ★ 封顶再砍一半（原 0.06），最多抬屏高 3%
+    // xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
+    private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
+    private static final float EXO_PGS_LIFT_START = 30f;      // 抬高起跑线：30 及以下纹丝不动
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0004f; // ★ 每超 1sp 只抬屏高 0.04%（1080p≈0.4px）
+    private static final float EXO_PGS_LIFT_MAX    = 0.012f;  // ★ 封顶 1.2%（1080p≈13px），到顶就不再动
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
@@ -3225,17 +3225,14 @@ public class PlayFragment extends BaseLazyFragment {
         if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
 
-        // ===== ★ 抬高：30 以前死死不动；30 以后二次缓入，起步几乎为 0 =====
+        // ===== ★ 抬高：30 以前不动；30 以后【线性等速】一点点挪，不再二次加速 =====
         float lift = 0f;
         if (textSize > EXO_PGS_LIFT_START) {
-            float over = textSize - EXO_PGS_LIFT_START;          // 30→0  36→6  48→18  60→30
-            // 二次缓入：刚过 30 那两格几乎是 0，越往后才慢慢起来，彻底消灭“门槛处蹦一下”
-            lift = EXO_PGS_LIFT_STEP * over * over;
+            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
             if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
         }
 
         exo.setBitmapSubtitleScale(scale, lift);
-        // ★ 别再加 setBottomPaddingFraction（对 PGS 无效），也别补 repost（里面已做）
     }
 
 }
