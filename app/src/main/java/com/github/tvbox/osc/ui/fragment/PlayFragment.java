@@ -173,10 +173,12 @@ public class PlayFragment extends BaseLazyFragment {
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
-            mController.mSubtitleView.setTextSize((int) event.obj);
-            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (int) event.obj); //xuameng EXO调整字幕大小
-            mController.mLrcView.setNormalTextSize((int) event.obj);   //xuameng 设置LRC歌词 全屏非全屏状态同步
-            mController.mLrcView.setHighlightTextSize((int) event.obj);  //xuameng 设置LRC歌词 全屏非全屏状态同步
+int size = (int) event.obj;
+            mController.mSubtitleView.setTextSize(size);
+            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
+    applyExoPgsScale(size);   // xuameng 让 EXO 的 PGS 字幕也能跟着变大小
+            mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
+            mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
             mController.mPauseIngXu();   //xuameng 全屏时如果是暂停状态就显示暂停图标
         } else if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) { //xuameng 弹幕
@@ -555,6 +557,7 @@ public class PlayFragment extends BaseLazyFragment {
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
                 mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
+    applyExoPgsScale(size);   // xuameng 同步缩放 PGS
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -3202,5 +3205,17 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             });
     }
+
+
+private static final float EXO_PGS_BASE_SIZE = 20f;  // 与你默认字幕字号保持一致
+
+private void applyExoPgsScale(int textSize) {
+    if (mVideoView == null) return;
+    AbstractPlayer mp = mVideoView.getMediaPlayer();
+    if (mp instanceof EXOmPlayer) {
+        float scale = textSize / EXO_PGS_BASE_SIZE;   // 相对基准字号换算倍数
+        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
+    }
+}
 
 }
