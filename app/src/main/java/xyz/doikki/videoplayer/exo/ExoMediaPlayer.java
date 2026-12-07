@@ -444,8 +444,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
      * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
      * scale 无论大小一律生效（小于默认就真缩小）
      * 
-     * 核心修复：lift=0 完全不碰垂直字段，100%保留片源原生位置；lift>0 才启动线性抬升
-     * 既保证小字号完全回到PGS原生底部，又保证字号调大后每一步抬升均匀无跳变
+     * 核心根治：提前把片源原生锚点的位置换算成END锚点的等效line值，全程只用END锚点
+     * 字号≤28时lift=0，等效line完全等于片源原生显示位置；字号调大后每一步抬升完全均匀无跳变
+     * 彻底消除第一次lift>0时锚点切换带来的大块跳变
      */
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
@@ -455,7 +456,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
         if (s > 3.0f) s = 3.0f;
 
-        final float lift = mPgsLift;     // 0 = 完全不修改垂直位置，片源在哪就显示在哪
+        final float lift = mPgsLift;     // 0 = 偏移量为0，完全对齐片源原生显示位置
 
         List<Cue> out = new ArrayList<>(cues.size());
 
@@ -490,20 +491,34 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直：仅在需要抬升时才修改，零偏移时完全不动 ==========
-            if (lift > 0f) {
-                // 只有字号>基准值需要抬升时，才修改垂直位置和锚点
-                float baseLine = cue.line;
-                if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.9f;   // 片源无line时兜底贴底
-                float line = baseLine - lift;                        // END锚点下：减 = 往上抬
-                if (line < 0.05f) line = 0.05f;                      // 软下限，仅防止字幕抬出屏幕
-                if (line > 1f) line = 1f;
-                b.setLine(line, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+            // ========== 垂直：全程END锚点，先换算原生位置，再线性抬升，零跳变 ==========
+            // 第一步：先把片源原生的line、lineAnchor，换算成END锚点下的等效基准位置
+            float nativeLine = cue.line;
+            if (nativeLine == Cue.DIMEN_UNSET) nativeLine = 0.9f;
+            int nativeAnchor = cue.lineAnchor;
+
+            float endEquivalentLine;
+            if (nativeAnchor == Cue.ANCHOR_TYPE_START) {
+                // 片源用顶部锚点：原生显示位置是字幕顶部对齐nativeLine，换算成END锚点就是 nativeLine + 字幕高度占比
+                float bitmapHeightFrac = (cue.bitmapHeight == Cue.DIMEN_UNSET ? 0.08f : cue.bitmapHeight / 1080f);
+                endEquivalentLine = nativeLine + bitmapHeightFrac;
+            } else if (nativeAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
+                // 片源用中心锚点：原生显示位置是字幕中心对齐nativeLine，换算成END锚点就是 nativeLine + 字幕高度占比/2
+                float bitmapHeightFrac = (cue.bitmapHeight == Cue.DIMEN_UNSET ? 0.08f : cue.bitmapHeight / 1080f);
+                endEquivalentLine = nativeLine + bitmapHeightFrac * 0.5f;
+            } else {
+                // 片源本身就是END锚点，直接用原生line
+                endEquivalentLine = nativeLine;
             }
-            // lift==0 时完全不调用任何 setLine、setLineAnchor 方法，
-            // cue.buildUpon() 会自动继承片源原始的所有垂直属性，字幕完全回到原生底部位置
-            // =========================================================
+
+            // 第二步：基于换算后的END等效基准，做线性抬升，lift=0时完全等于片源原生显示位置
+            float finalLine = endEquivalentLine - lift;
+            if (finalLine < 0.05f) finalLine = 0.05f;
+            if (finalLine > 1f) finalLine = 1f;
+
+            b.setLine(finalLine, Cue.LINE_TYPE_FRACTION);
+            b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+            // ==========================================================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(cue.bitmapHeight * s);
@@ -554,6 +569,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         repostBitmapCues();
     }
     // ===================== xuameng PGS 等位图字幕缩放 END ==================================
+
 
 
 }
