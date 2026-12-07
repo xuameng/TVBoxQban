@@ -3208,31 +3208,34 @@ public class PlayFragment extends BaseLazyFragment {
 
 
     // xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
-    private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
-    private static final float EXO_PGS_LIFT_START = 30f;      // 抬高起跑线：30 及以下纹丝不动
-    private static final float EXO_PGS_LIFT_PER_SP = 0.0004f; // ★ 每超 1sp 只抬屏高 0.04%（1080p≈0.4px）
-    private static final float EXO_PGS_LIFT_MAX    = 0.012f;  // ★ 封顶 1.2%（1080p≈13px），到顶就不再动
+private static final float EXO_PGS_BASE_SIZE  = 28f;      // 算 scale 的分母 = 默认字幕字号
+private static final float EXO_PGS_LIFT_START = 28f;      // 抬高起跑线前移到基准字号：从默认字号开始就走统一线性逻辑，彻底消除跨档位突变台阶
+private static final float EXO_PGS_LIFT_PER_SP = 0.0025f; // ★ 每超 1sp 抬屏高 0.25%，和播放器端垂直位移逻辑完全匹配，每档抬升量完全均匀
+private static final float EXO_PGS_LIFT_MAX    = 0.060f;  // ★ 封顶对齐播放器端的0.06上限，抬升全程不提前截断，保证大字号段抬升也保持平缓
 
-    private void applyExoPgsScale(int textSize) {
-        if (mVideoView == null) return;
-        AbstractPlayer mp = mVideoView.getMediaPlayer();
-        if (!(mp instanceof EXOmPlayer)) return;
+private void applyExoPgsScale(int textSize) {
+    if (mVideoView == null) return;
+    AbstractPlayer mp = mVideoView.getMediaPlayer();
+    if (!(mp instanceof EXOmPlayer)) return;
 
-        EXOmPlayer exo = (EXOmPlayer) mp;
+    EXOmPlayer exo = (EXOmPlayer) mp;
 
-        // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
-        float scale = textSize / EXO_PGS_BASE_SIZE;
-        if (scale < 0.3f) scale = 0.3f;
-        if (scale > 3.0f) scale = 3.0f;
+    // ===== ★ 缩放：全程生效，小于 28 真缩小，大于 28 真放大 =====
+    float scale = textSize / EXO_PGS_BASE_SIZE;
+    if (scale < 0.3f) scale = 0.3f;
+    if (scale > 3.0f) scale = 3.0f;
 
-        // ===== ★ 抬高：30 以前不动；30 以后【线性等速】一点点挪，不再二次加速 =====
-        float lift = 0f;
-        if (textSize > EXO_PGS_LIFT_START) {
-            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
-            if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
-        }
-
-        exo.setBitmapSubtitleScale(scale, lift);
+    // ===== ★ 抬高：全程无开关阈值，从基准字号开始线性等速一点点挪，30→32 和后续所有字号档位抬升量完全一致 =====
+    float lift = 0f;
+    if (textSize > EXO_PGS_LIFT_START) {
+        lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
     }
+    // 负lift兜底防异常输入，同时和播放器端封顶值完全对齐，避免两端截断规则不一致
+    if (lift < 0f) lift = 0f;
+    if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+
+    exo.setBitmapSubtitleScale(scale, lift);
+}
+
 
 }
