@@ -1354,8 +1354,8 @@ public class PlayFragment extends BaseLazyFragment {
     // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小并通过抬升字幕位置防止大字幕时下部被裁切
     private static final float EXO_PGS_BASE_SIZE  = 28f;    //28号字号为图形字幕的默认大小
     private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
-    private static final float EXO_PGS_LIFT_PER_SP = 0.0050f;  // 每sp抬升0.30%
-    private static final float EXO_PGS_LIFT_MAX    = 0.150f;   //最大抬升9%
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0040f;  // 每sp抬升0.30%
+    private static final float EXO_PGS_LIFT_MAX    = 0.120f;   //最大抬升9%
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
