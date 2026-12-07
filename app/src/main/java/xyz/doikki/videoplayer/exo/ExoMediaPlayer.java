@@ -29,6 +29,9 @@ import com.google.android.exoplayer2.text.Cue;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.mediacodec.MediaCodecSelector;
 
+import android.widget.FrameLayout;  //xuameng 音柱全屏与小窗口时大小变化
+import android.widget.FrameLayout.LayoutParams; //xuameng 音柱全屏与小窗口时大小变化
+
 import android.graphics.Color;     //xuameng用于显示字幕
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
 import com.orhanobut.hawk.Hawk; //xuameng EXO解码
@@ -433,6 +436,16 @@ private List<Cue> mLastCues;   // xuameng 缓存原始字幕，缩放变化时�
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
+
+        // 【关键修复】：强制设置内部 Gravity 为水平居中 + 底部对齐
+        // 这能解决全屏切换后字幕跑偏的问题
+        subtitleView.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        
+        // 如果 SubtitleView 是动态添加的，确保其 LayoutParams 也支持居中
+        if (subtitleView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) subtitleView.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            subtitleView.setLayoutParams(lp);
         }
     }
 
@@ -458,52 +471,34 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
 }
 
 
-/** xuameng 位图字幕强制居中对齐缩放：解决部分字幕向右偏移的问题 */
+/** xuameng 位图字幕缩放：只缩放尺寸，保留原始位置逻辑，依靠 Gravity 居中 */
 private List<Cue> scaleBitmapCues(List<Cue> cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
     List<Cue> out = new ArrayList<>(cues.size());
     
-    // 限制缩放倍数
+    // 限制缩放倍数，防止过大模糊或过小看不见
     float safeScale = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
 
     for (Cue cue : cues) {
         if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
 
-            // --- 1. 水平方向：强制以屏幕中心 (0.5f) 为轴对称缩放 ---
+            // 1. 水平方向：只缩放 Size，不修改 Position
+            // 这样能保留字幕原始的锚点（左对齐/中对齐/右对齐），避免人为计算导致的偏移
             if (cue.size != Cue.DIMEN_UNSET) {
-                float oldSize = cue.size;
-                float newSize = oldSize * safeScale;
-                b.setSize(newSize);
-                
-                // 【核心修改】：不再计算 oldCenter，而是直接假设所有 PGS 字幕都应该居中显示。
-                // ExoPlayer 的 position 范围是 0.0 (左) 到 1.0 (右)。
-                // 要让字幕居中，其起始位置 position 应该是：0.5 - (宽度 / 2)
-                
-                float centeredPosition = 0.5f - (newSize / 2.0f);
-                
-                // 边界保护：如果字幕太宽，超出屏幕，则允许它贴边，但不要让它跑出屏幕外
-                if (centeredPosition < 0) {
-                    b.setPosition(0.0f); // 靠左贴边
-                } else if (centeredPosition + newSize > 1.0f) {
-                    b.setPosition(1.0f - newSize); // 靠右贴边
-                } else {
-                    b.setPosition(centeredPosition); // 完美居中
-                }
-            } else {
-                // 如果没有 size 信息，保持原样或设为默认居中
-                if (cue.position != Cue.DIMEN_UNSET) {
-                     b.setPosition(cue.position);
-                }
+                float newSize = cue.size * safeScale;
+                // 限制最大宽度不超过屏幕 100%，防止溢出
+                b.setSize(Math.min(newSize, 1.0f));
             }
 
-            // --- 2. 垂直方向：保持 line 不变，依靠布局 gravity="bottom" 向上扩展 ---
+            // 2. 垂直方向：只缩放 Height，不修改 Line
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 float newHeight = cue.bitmapHeight * safeScale;
                 b.setBitmapHeight(newHeight);
                 
+                // 保持原有的 line 和 lineType，确保垂直位置相对不变
                 if (cue.line != Cue.DIMEN_UNSET) {
                     b.setLine(cue.line, cue.lineType);
                 }
