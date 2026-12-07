@@ -3237,10 +3237,9 @@ public class PlayFragment extends BaseLazyFragment {
 
 
 
-// xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
 private static final float EXO_PGS_BASE_SIZE  = 28f;
-private static final float EXO_PGS_LIFT_START = 30f;      // 抬升起点挪到30，30号lift=0
-private static final float EXO_PGS_LIFT_PER_SP = 0.0005f;
+private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
+private static final float EXO_PGS_LIFT_PER_SP = 0.0005f;  // 每sp抬升0.05%
 private static final float EXO_PGS_LIFT_MAX    = 0.060f;
 
 private void applyExoPgsScale(int textSize) {
@@ -3255,9 +3254,11 @@ private void applyExoPgsScale(int textSize) {
     if (scale > 3.0f) scale = 3.0f;
 
     float lift = 0f;
+    // 只有严格大于 30 才开始计算 lift
     if (textSize > EXO_PGS_LIFT_START) {
         lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
     }
+    
     if (lift < 0f) lift = 0f;
     if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
 
