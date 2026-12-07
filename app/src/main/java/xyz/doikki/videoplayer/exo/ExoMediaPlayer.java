@@ -456,11 +456,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 continue;
             }
 
+            // ===== 水平处理保持不变 =====
             final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
-
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
-
             float newW = w * s;
             if (newW > 0.95f) newW = 0.95f;
             if (newW < 0.08f) newW = 0.08f;
@@ -479,18 +478,38 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直：lift=0 完全不碰，lift>0 才抬升 ==========
+            // ========== 垂直处理核心修复 ==========
+            // 策略：
+            // 1. 如果 lift 为 0，完全不碰垂直字段，保留片源所有原始设置（Line, Anchor, Type）。
+            // 2. 如果 lift > 0，我们只在原有线段基础上做微小偏移，且【不改变锚点类型】。
+            
             if (lift > 0f) {
-                float baseLine = cue.line;
-                if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.9f;
-                float line = baseLine - lift;
-                if (line < 0.05f) line = 0.05f;
-                if (line > 1f) line = 1f;
-                b.setLine(line, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+                // 获取片源原始的 line 和 anchor
+                float originalLine = cue.line;
+                int originalLineAnchor = cue.lineAnchor;
+                int originalLineType = cue.lineType;
+
+                // 如果片源没有指定 line，给一个默认值（通常 PGS 都有，但以防万一）
+                if (originalLine == Cue.DIMEN_UNSET) {
+                    originalLine = 0.9f; 
+                    originalLineAnchor = Cue.ANCHOR_TYPE_END; // 兜底时假设是底部对齐
+                    originalLineType = Cue.LINE_TYPE_FRACTION;
+                }
+
+                // 关键：直接在原始 line 基础上减去 lift，【不改变 anchor】
+                // 这样无论片源原来是 START, END 还是 MIDDLE，字幕都只会相对于原位置向上平移 lift 的距离
+                float newLine = originalLine - lift;
+                
+                // 边界保护
+                if (newLine < 0.05f) newLine = 0.05f;
+                if (newLine > 1f) newLine = 1f;
+
+                // 应用新的 line，但保留原始的 anchor 和 type
+                b.setLine(newLine, originalLineType);
+                b.setLineAnchor(originalLineAnchor);
             }
-            // lift==0 时完全不调用 setLine/setLineAnchor，100% 继承片源原生位置
-            // =========================================================
+            // 如果 lift == 0，这里什么都不做，b 会自动继承 cue 的原始 line/anchor/type
+            // ======================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(cue.bitmapHeight * s);
