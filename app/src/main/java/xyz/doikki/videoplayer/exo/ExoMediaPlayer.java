@@ -436,119 +436,142 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
+
 // ===================== xuameng PGS 等位图字幕缩放 =====================
-private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
-private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
-private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
-private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
-private static final float EXO_PGS_LIFT_SLOPE = 0.0025f; // 每 1sp 抬屏高 0.25%，后续调整抬升速度只改这个常量即可
+    private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
+    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
+    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
+    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
+    private static final float EXO_PGS_LIFT_SLOPE = 0.0025f; // 每 1sp 抬屏高 0.25%，后续调整抬升速度只改这个常量即可
 
-/**
- * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
- * scale 无论大小一律生效（小于默认就真缩小）
- * 垂直定位全程走同一套线性逻辑，彻底消除字号跨档位时的突兀抬升台阶
- */
-private List<Cue> scaleBitmapCues(List<Cue> cues) {
-    if (cues == null || cues.isEmpty()) return cues;
+    /**
+     * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
+     * scale 无论大小一律生效（小于默认就真缩小）
+     * 
+     * 核心逻辑：
+     * 1. 字号 <= 28 (lift=0)：垂直位置完全保留片源原始值，不强行改写，解决"默认位置偏中"问题。
+     * 2. 字号 > 28 (lift>0)：启用线性抬升，基于片源 line 向上平移，消除跨档位台阶。
+     */
+    private List<Cue> scaleBitmapCues(List<Cue> cues) {
+        if (cues == null || cues.isEmpty()) return cues;
 
-    float s = mBitmapCueScale;
-    if (s <= 0f) s = 1f;
-    if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
-    if (s > 3.0f) s = 3.0f;
+        float s = mBitmapCueScale;
+        if (s <= 0f) s = 1f;
+        if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
+        if (s > 3.0f) s = 3.0f;
 
-    final float lift = mPgsLift;
+        final float lift = mPgsLift;     // 0 = 一律用片源 line，一个像素都不挪
 
-    List<Cue> out = new ArrayList<>(cues.size());
+        List<Cue> out = new ArrayList<>(cues.size());
 
-    for (Cue cue : cues) {
-        if (cue.bitmap == null) {
-            out.add(cue);            // 文字字幕交给 setFixedTextSize 管，不动
-            continue;
+        for (Cue cue : cues) {
+            if (cue.bitmap == null) {
+                out.add(cue);            // 文字字幕交给 setFixedTextSize 管，不动
+                continue;
+            }
+
+            // ===== 水平：显式 int，绝不让 float 混进来 =====
+            final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
+
+            // 原宽：片源没给就兜底 0.75（留够放大余量，别一放大就横贯全屏）
+            float w = cue.size;
+            if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
+
+            float newW = w * s;
+            if (newW > 0.95f) newW = 0.95f;             // 留边，防贴边被裁
+            if (newW < 0.08f) newW = 0.08f;             // ★ 缩太狠也别缩没了
+
+            float pos = 0.5f;                           // 强制居中
+            if (!mForceCenterBitmap) {
+                float c = cue.position;
+                if (c == Cue.DIMEN_UNSET) c = 0.5f;
+                if (c < newW / 2f) c = newW / 2f;
+                if (c > 1f - newW / 2f) c = 1f - newW / 2f;
+                pos = c;
+            }
+
+            Cue.Builder b = cue.buildUpon()
+                    .setSize(newW)
+                    .setPosition(pos)
+                    .setPositionAnchor(anchor);
+
+            // ========== 垂直：分两段逻辑，小字号完全保留片源位置 ==========
+            if (lift > 0f) {
+                // 【字号 > 28】启用线性抬升逻辑
+                // 以片源 line 为基准，向上平移 lift 距离
+                float baseLine = cue.line;
+                if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.90f;   // 兜底：若片源无 line，则假设在底部附近
+                
+                float line = baseLine - lift;                        // END锚点下：减 = 往上抬
+                
+                // 软限制：防止抬出屏幕或过低，但不硬卡 0.80，保持线性
+                if (line < 0.05f) line = 0.05f;                      
+                if (line > 1f) line = 1f;
+                
+                b.setLine(line, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+            } else {
+                // 【字号 <= 28】完全保留片源原始垂直位置
+                // 不设置 line 和 lineAnchor，让 ExoPlayer 使用 Cue 原有的默认值
+                // 这样字幕就会待在 PGS 原本指定的位置（通常是底部），不会跑到中间
+                if (cue.line != Cue.DIMEN_UNSET) {
+                    b.setLine(cue.line, cue.lineType);
+                }
+                if (cue.lineAnchor != Cue.ANCHOR_TYPE_UNSET) {
+                    b.setLineAnchor(cue.lineAnchor);
+                }
+            }
+            // ==================================================================
+
+            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+                b.setBitmapHeight(cue.bitmapHeight * s);
+            }
+            out.add(b.build());
         }
-
-        // ===== 水平：显式 int，绝不让 float 混进来 =====
-        final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
-
-        // 原宽：片源没给就兜底 0.75（留够放大余量，别一放大就横贯全屏）
-        float w = cue.size;
-        if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
-
-        float newW = w * s;
-        if (newW > 0.95f) newW = 0.95f;             // 留边，防贴边被裁
-        if (newW < 0.08f) newW = 0.08f;             // ★ 缩太狠也别缩没了
-
-        float pos = 0.5f;                           // 强制居中
-        if (!mForceCenterBitmap) {
-            float c = cue.position;
-            if (c == Cue.DIMEN_UNSET) c = 0.5f;
-            if (c < newW / 2f) c = newW / 2f;
-            if (c > 1f - newW / 2f) c = 1f - newW / 2f;
-            pos = c;
-        }
-
-        Cue.Builder b = cue.buildUpon()
-                .setSize(newW)
-                .setPosition(pos)
-                .setPositionAnchor(anchor);
-
-        // ========== 垂直：全程同一套定位，lift 只是这条基准线上的等量平移 ==========
-        // 去掉 lift>0 的开关判断，无论lift值多少都走统一逻辑，彻底避免越门槛换基准的台阶
-        float baseLine = cue.line;
-        if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.90f;   // 片源没给line时的兜底基准（贴底）
-        float line = baseLine - lift;                        // END锚点下：减 = 往上抬
-        if (line < 0.05f) line = 0.05f;                      // 软下限，仅防止字幕完全抬出屏幕，删掉旧的0.8硬卡逻辑
-        if (line > 1f) line = 1f;
-        b.setLine(line, Cue.LINE_TYPE_FRACTION);
-        b.setLineAnchor(Cue.ANCHOR_TYPE_END);
-        // =========================================================================
-
-        if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-            b.setBitmapHeight(cue.bitmapHeight * s);
-        }
-        out.add(b.build());
+        return out;
     }
-    return out;
-}
 
-/** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
-public void setBitmapSubtitleScale(float scale, float lift) {
-    if (scale <= 0f) scale = 1f;
-    if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
-    if (scale > 3.0f) scale = 3.0f;
-    if (lift < 0f) lift = 0f;
-    if (lift > 0.060f) lift = 0.060f;                  // ★ 与抬升公式的0.06上限完全对齐，删掉旧的0.03提前截断逻辑
+    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
+    public void setBitmapSubtitleScale(float scale, float lift) {
+        if (scale <= 0f) scale = 1f;
+        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
+        if (scale > 3.0f) scale = 3.0f;
+        
+        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐
+        if (lift < 0f) lift = 0f;
+        if (lift > 0.060f) lift = 0.060f;                 
 
-    boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
-            || Math.abs(lift - mPgsLift) >= 0.001f;
-    mBitmapCueScale = scale;
-    mPgsLift = lift;
+        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
+                || Math.abs(lift - mPgsLift) >= 0.001f;
+        mBitmapCueScale = scale;
+        mPgsLift = lift;
 
-    // 只认 changed。别加 "|| mLastCues != null"：播片期恒真，早退失效还会闪旧字幕
-    if (changed) {
+        // 只要参数变了，就立即重绘字幕
+        if (changed) {
+            repostBitmapCues();
+        }
+    }
+
+    /** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
+    public void repostBitmapCues() {
+        if (mExoSubtitleView != null && mLastCues != null) {
+            mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
+        }
+    }
+
+    @Override
+    public void onCues(@NonNull List<Cue> cues) {
+        mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
+        if (mExoSubtitleView != null) {
+            mExoSubtitleView.setCues(scaleBitmapCues(cues));
+        }
+    }
+
+    /** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
+    public void refreshSubtitle() {
         repostBitmapCues();
     }
-}
-
-/** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
-public void repostBitmapCues() {
-    if (mExoSubtitleView != null && mLastCues != null) {
-        mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
-    }
-}
-
-@Override
-public void onCues(@NonNull List<Cue> cues) {
-    mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
-    if (mExoSubtitleView != null) {
-        mExoSubtitleView.setCues(scaleBitmapCues(cues));
-    }
-}
-
-/** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
-public void refreshSubtitle() {
-    repostBitmapCues();
-}
-// ===================== xuameng PGS 等位图字幕缩放 END ==================================
+    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
 
 
 }
