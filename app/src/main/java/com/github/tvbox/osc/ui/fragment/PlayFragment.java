@@ -3207,19 +3207,44 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
 
-// xuameng 让 EXO 的 PGS 等图形字幕跟着字号变大变小（垂直永不抬，片源原位置）
-    private static final float EXO_PGS_BASE_SIZE = 28f;   // 默认字号，scale=1.0 的分母
+// ===================== xuameng PGS 等位图字幕缩放 =====================
+    // xuameng 让 EXO 可以改变 PGS 等图形字幕的大小
+    private static final float EXO_PGS_BASE_SIZE   = 28f;        // 算 scale 的分母 = 默认字幕字号
+    private static final float EXO_PGS_LIFT_START  = 30f;        // 抬高起跑线：30 及以下纹丝不动
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0006f;    // ★ 唯一斜率：每 +1sp 抬 0.06%(1080p≈0.65px)
+    private static final float EXO_PGS_LIFT_MAX    = 0.010f;     // 封顶 1.0%（1080p≈11px），约 47sp 触及
+    private static final float EXO_PGS_W_MAX       = 0.98f;      // ★ 宽度上限放宽：0.95→0.98，别让中段放大被削平
+    private static final float EXO_PGS_W_MIN       = 0.08f;      // 缩太狠也别缩没了
+    private static final float EXO_PGS_LINE_FLOOR  = 0.80f;      // 抬高的底线，别顶进画面里
+
+    private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
+    private float mPgsLift        = 0f;                 // 垂直抬高量(fraction)，0 = 完全用片源位置
+    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
+    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
         AbstractPlayer mp = mVideoView.getMediaPlayer();
         if (!(mp instanceof EXOmPlayer)) return;
 
-        float scale = textSize / EXO_PGS_BASE_SIZE;       // 20→0.71  28→1.0  36→1.29  84→3.0
+        EXOmPlayer exo = (EXOmPlayer) mp;
+
+        // ===== 缩放：全程生效。取整档步进交给外层，这里只做钳位 =====
+        float scale = textSize / EXO_PGS_BASE_SIZE;
         if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
 
-        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
+        // ===== ★ 抬高：删掉 t² 淡入那段，只留一条直线 =====
+        // 30→0  31→0.6‰  32→1.2‰  33→1.8‰  34→2.4‰  …… 每格增量恒定，30→32 与 40→42 完全同速
+        float lift = 0f;
+        if (textSize > EXO_PGS_LIFT_START) {
+            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
+            if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+        }
+
+        exo.setBitmapSubtitleScale(scale, lift);
     }
+
+
 
 }
