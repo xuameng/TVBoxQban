@@ -514,26 +514,28 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
 
     @Override
-    public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
+    public void onCues(@NonNull List<Cue> cues) {
         if (mExoSubtitleView == null) return;
-
-        // 删掉强制修改LayoutParams的逻辑，保留XML里wrap_content+底部对齐的原始配置
-        // 避免把字幕视图强行撑满全屏高度，导致锚点位置偏移
 
         boolean bitmap = false;
         for (Cue c : cues) {
             if (c.bitmap != null) { bitmap = true; break; }
         }
-        // cues 为空（字幕间隙）时保持原状态，避免字幕一闪一闪地复位
+        
+        // 状态切换时应用缩放
         if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
             mIsPgsShowing = bitmap;
             applyPgsScale(mIsPgsShowing, mPgsScale);
         }
+        
         mExoSubtitleView.setCues(cues);
-mExoSubtitleView.invalidate();
-View root = mExoSubtitleView.getRootView();
-if (root != null) root.invalidate();
+        
+        // 强制重绘，解决 hideBottom 后不显示的问题
+        mExoSubtitleView.invalidate();
+        View root = mExoSubtitleView.getRootView();
+        if (root != null) root.invalidate();
     }
+
 
 
 }
