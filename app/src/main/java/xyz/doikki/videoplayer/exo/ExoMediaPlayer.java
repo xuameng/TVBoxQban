@@ -434,50 +434,39 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
 
 // ===================== xuameng PGS 等位图字幕缩放 =====================
-    private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
-    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
-    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
-    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
-    private static final float EXO_PGS_LIFT_SLOPE = 0.001f; // 每 1sp 抬屏高 0.1%，抬升幅度更平缓，不会轻易上抬过多
+    private float mBitmapCueScale = 1f;
+    private float mPgsLift = 0f;
+    private List<Cue> mLastCues;
+    private boolean mForceCenterBitmap = true;
 
-    /**
-     * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
-     * scale 无论大小一律生效（小于默认就真缩小）
-     * 
-     * 核心根治：提前把片源原生锚点的位置换算成END锚点的等效line值，全程只用END锚点
-     * 字号≤28时lift=0，等效line完全等于片源原生显示位置；字号调大后每一步抬升完全均匀无跳变
-     * 彻底消除第一次lift>0时锚点切换带来的大块跳变
-     */
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
 
         float s = mBitmapCueScale;
         if (s <= 0f) s = 1f;
-        if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
+        if (s < 0.3f) s = 0.3f;
         if (s > 3.0f) s = 3.0f;
 
-        final float lift = mPgsLift;     // 0 = 偏移量为0，完全对齐片源原生显示位置
+        final float lift = mPgsLift;
 
         List<Cue> out = new ArrayList<>(cues.size());
 
         for (Cue cue : cues) {
             if (cue.bitmap == null) {
-                out.add(cue);            // 文字字幕交给 setFixedTextSize 管，不动
+                out.add(cue);
                 continue;
             }
 
-            // ===== 水平：显式 int，绝不让 float 混进来 =====
             final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
 
-            // 原宽：片源没给就兜底 0.75（留够放大余量，别一放大就横贯全屏）
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
 
             float newW = w * s;
-            if (newW > 0.95f) newW = 0.95f;             // 留边，防贴边被裁
-            if (newW < 0.08f) newW = 0.08f;             // ★ 缩太狠也别缩没了
+            if (newW > 0.95f) newW = 0.95f;
+            if (newW < 0.08f) newW = 0.08f;
 
-            float pos = 0.5f;                           // 强制居中
+            float pos = 0.5f;
             if (!mForceCenterBitmap) {
                 float c = cue.position;
                 if (c == Cue.DIMEN_UNSET) c = 0.5f;
@@ -491,34 +480,18 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直：全程END锚点，先换算原生位置，再线性抬升，零跳变 ==========
-            // 第一步：先把片源原生的line、lineAnchor，换算成END锚点下的等效基准位置
-            float nativeLine = cue.line;
-            if (nativeLine == Cue.DIMEN_UNSET) nativeLine = 0.9f;
-            int nativeAnchor = cue.lineAnchor;
-
-            float endEquivalentLine;
-            if (nativeAnchor == Cue.ANCHOR_TYPE_START) {
-                // 片源用顶部锚点：原生显示位置是字幕顶部对齐nativeLine，换算成END锚点就是 nativeLine + 字幕高度占比
-                float bitmapHeightFrac = (cue.bitmapHeight == Cue.DIMEN_UNSET ? 0.08f : cue.bitmapHeight / 1080f);
-                endEquivalentLine = nativeLine + bitmapHeightFrac;
-            } else if (nativeAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
-                // 片源用中心锚点：原生显示位置是字幕中心对齐nativeLine，换算成END锚点就是 nativeLine + 字幕高度占比/2
-                float bitmapHeightFrac = (cue.bitmapHeight == Cue.DIMEN_UNSET ? 0.08f : cue.bitmapHeight / 1080f);
-                endEquivalentLine = nativeLine + bitmapHeightFrac * 0.5f;
-            } else {
-                // 片源本身就是END锚点，直接用原生line
-                endEquivalentLine = nativeLine;
+            // ========== 垂直：lift=0 完全不碰，lift>0 才抬升 ==========
+            if (lift > 0f) {
+                float baseLine = cue.line;
+                if (baseLine == Cue.DIMEN_UNSET) baseLine = 0.9f;
+                float line = baseLine - lift;
+                if (line < 0.05f) line = 0.05f;
+                if (line > 1f) line = 1f;
+                b.setLine(line, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
             }
-
-            // 第二步：基于换算后的END等效基准，做线性抬升，lift=0时完全等于片源原生显示位置
-            float finalLine = endEquivalentLine - lift;
-            if (finalLine < 0.05f) finalLine = 0.05f;
-            if (finalLine > 1f) finalLine = 1f;
-
-            b.setLine(finalLine, Cue.LINE_TYPE_FRACTION);
-            b.setLineAnchor(Cue.ANCHOR_TYPE_END);
-            // ==========================================================================
+            // lift==0 时完全不调用 setLine/setLineAnchor，100% 继承片源原生位置
+            // =========================================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(cue.bitmapHeight * s);
@@ -528,47 +501,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
-    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
-    public void setBitmapSubtitleScale(float scale, float lift) {
-        if (scale <= 0f) scale = 1f;
-        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
-        if (scale > 3.0f) scale = 3.0f;
-        
-        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐
-        if (lift < 0f) lift = 0f;
-        if (lift > 0.060f) lift = 0.060f;                 
-
-        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
-                || Math.abs(lift - mPgsLift) >= 0.001f;
-        mBitmapCueScale = scale;
-        mPgsLift = lift;
-
-        // 只要参数变了，就立即重绘字幕
-        if (changed) {
-            repostBitmapCues();
-        }
-    }
-
-    /** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
-    public void repostBitmapCues() {
-        if (mExoSubtitleView != null && mLastCues != null) {
-            mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
-        }
-    }
-
-    @Override
-    public void onCues(@NonNull List<Cue> cues) {
-        mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.setCues(scaleBitmapCues(cues));
-        }
-    }
-
-    /** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
-    public void refreshSubtitle() {
-        repostBitmapCues();
-    }
-    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
 
 
 
