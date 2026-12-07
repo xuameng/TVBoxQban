@@ -458,28 +458,50 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
 }
 
 
-/** xuameng 只缩放位图字幕(PGS/图形字幕)，文字字幕不动 */
-private List<Cue> scaleBitmapCues(List<Cue> cues) {
+/** xuameng 位图字幕居中缩放：从中心向外放大，限制最大缩放避免底部裁切 */
+private List scaleBitmapCues(List cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
-    List<Cue> out = new ArrayList<>(cues.size());
+    List out = new ArrayList(cues.size());
+    float centerOffsetFactor = (mBitmapCueScale - 1f) / 2f; // 居中补偿偏移系数
 
     for (Cue cue : cues) {
-        if (cue.bitmap != null) {               // 位图字幕（PGS）
+        if (cue.bitmap != null) {
             Cue.Builder b = cue.buildUpon();
-            if (cue.size != Cue.DIMEN_UNSET) {              // 宽度比例
-                b.setSize(cue.size * mBitmapCueScale);
+
+            // 1. 先限制最大缩放倍数，避免过度放大超出视图边界被裁切
+            float safeScale = Math.max(0.3f, Math.min(mBitmapCueScale, 3.0f));
+
+            // 2. 缩放宽高比例
+            if (cue.size != Cue.DIMEN_UNSET) {
+                float newSize = cue.size * safeScale;
+                b.setSize(newSize);
+                // 水平居中补偿：放大后自动向左偏移，抵消向右延伸的位移
+                if (cue.position != Cue.DIMEN_UNSET) {
+                    float newPosition = cue.position - (newSize - cue.size) * 0.5f;
+                    b.setPosition(Math.max(0f, newPosition)); // 防止字幕超出左边界
+                }
             }
-            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {      // 高度比例
-                b.setBitmapHeight(cue.bitmapHeight * mBitmapCueScale);
+
+            // 3. 垂直方向适配你底部布局的场景，实现从下往上居中放大
+            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+                float newBitmapHeight = cue.bitmapHeight * safeScale;
+                b.setBitmapHeight(newBitmapHeight);
+                // 垂直居中补偿：放大后自动向上偏移，抵消向下延伸的位移，避免底部裁切
+                if (cue.line != Cue.DIMEN_UNSET) {
+                    float newLine = cue.line - (newBitmapHeight - cue.bitmapHeight) * 0.5f;
+                    b.setLine(Math.max(0f, newLine)); // 防止字幕超出顶部边界
+                }
             }
+
             out.add(b.build());
         } else {
-            out.add(cue);                       // 文字字幕原样
+            out.add(cue); // 文字字幕完全不受影响
         }
     }
     return out;
 }
+
 
 }
