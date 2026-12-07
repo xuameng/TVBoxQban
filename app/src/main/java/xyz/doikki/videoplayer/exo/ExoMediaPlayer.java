@@ -416,7 +416,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
 private float mBitmapCueScale = 1f;   // xuameng PGS/位图字幕缩放倍数，1f 为原始大小
-private List mLastCues;          // xuameng 缓存原始字幕，缩放变化时可立即重绘
+private List<Cue> mLastCues;   // xuameng 缓存原始字幕，缩放变化时可立即重绘
 
 
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
@@ -459,11 +459,11 @@ public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer�
 
 
 /** xuameng 只缩放位图字幕(PGS/图形字幕)，文字字幕不动 */
-private List scaleBitmapCues(List cues) {
+private List<Cue> scaleBitmapCues(List<Cue> cues) {
     if (cues == null || cues.isEmpty() || mBitmapCueScale == 1f) {
         return cues;
     }
-    List out = new ArrayList(cues.size());
+    List<Cue> out = new ArrayList<>(cues.size());
 
     for (Cue cue : cues) {
         if (cue.bitmap != null) {               // 位图字幕（PGS）
