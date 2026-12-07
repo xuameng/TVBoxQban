@@ -5,9 +5,6 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import android.view.View;
-import android.view.ViewParent;
-import android.view.ViewGroup;
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
 
 import com.google.android.exoplayer2.PlaybackException;
@@ -417,125 +414,29 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-    public void setSubtitleView(SubtitleView subtitleView) {
-        if (mExoSubtitleView != null) {
-            mExoSubtitleView.removeOnLayoutChangeListener(mSubtitleLayoutListener);
-        }
+    public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
+        // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
             CaptionStyleCompat style = new CaptionStyleCompat(
-                Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
-                CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null
+            Color.WHITE,        // 文字颜色
+            Color.TRANSPARENT,  // 背景颜色（透明）
+            Color.TRANSPARENT,  // 窗口颜色（也设为透明）
+            CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
+            Color.BLACK,        // 边缘颜色（黑色边框）
+            null                // 字体族
             );
-            subtitleView.setApplyEmbeddedFontSizes(false);
+            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
-
-            // 关键：确保父容器不裁剪，且无硬件层缓存
-            ViewParent p = subtitleView.getParent();
-            while (p instanceof ViewGroup) {
-                ViewGroup vg = (ViewGroup) p;
-                vg.setClipChildren(false);
-                vg.setClipToPadding(false);
-                vg.setLayerType(View.LAYER_TYPE_NONE, null); // 防止缓存截断
-                p = p.getParent();
-            }
-            subtitleView.setLayerType(View.LAYER_TYPE_NONE, null);
-            
-            // 监听布局变化，确保 match_parent 生效后重新计算缩放
-            subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener);
         }
     }
-
-    private float mPgsScale = 1.35f;        // PGS 放大倍数，可外部改：>1 放大，<1 缩小
-    private boolean mIsPgsShowing = false;  // 当前是否正在显示位图(PGS)字幕
-    private int mFullScreenSubtitleHeight = 0; // 记录全屏时字幕视图高度，用于小窗动态适配
-
-    public void setPgsScale(float scale) {
-        mPgsScale = scale;
-        applyPgsScale(mIsPgsShowing, mPgsScale);
-    }
-
-    private void applyPgsScale(boolean pgs, float scale) {
-        final SubtitleView v = mExoSubtitleView;
-        if (v == null) return;
-
-        v.post(() -> {
-            int width = v.getWidth();
-            int height = v.getHeight();
-            if (width == 0 || height == 0) return;
-
-            // 基准高度兜底
-            if (mFullScreenSubtitleHeight == 0) {
-                mFullScreenSubtitleHeight = height; // 此时 height 应为屏幕高度
-            }
-
-            if (pgs) {
-                // 计算动态缩放倍数
-                float dynamicScale = Math.min(scale,
-                        1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
-
-                // 【关键修正】
-                // 因为 layout_height 是 match_parent，height 就是屏幕高度。
-                // pivotY 设为 height，即屏幕底部。
-                // 放大时，字幕会以屏幕底部为轴，向上放大。
-                // 这样位置就不会跑到中间去了。
-                v.setPivotX(width / 2f);
-                v.setPivotY(height); 
-                
-                v.setScaleX(dynamicScale);
-                v.setScaleY(dynamicScale);
-            } else {
-                v.setScaleX(1.0f);
-                v.setScaleY(1.0f);
-            }
-
-            // 强制重绘，解决 hideBottom 后不显示的问题
-            v.invalidate();
-            ViewParent parent = v.getParent();
-            if (parent instanceof View) {
-                ((View) parent).invalidate();
-            }
-        });
-    }
-
-
-
-    // 字段：提成成员，方便复用与去重
-    private final View.OnLayoutChangeListener mSubtitleLayoutListener =
-        new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int l, int t, int r, int b,
-                                       int oldL, int oldT, int oldR, int oldB) {
-                // 尺寸没变化就跳过，避免无意义重绘抖动
-                if (oldR - oldL == r - l && oldB - oldT == b - t) return;
-                applyPgsScale(mIsPgsShowing, mPgsScale);
-            }
-        };
 
 
     @Override
-    public void onCues(@NonNull List<Cue> cues) {
-        if (mExoSubtitleView == null) return;
-
-        boolean bitmap = false;
-        for (Cue c : cues) {
-            if (c.bitmap != null) { bitmap = true; break; }
+    public void onCues(@NonNull List<Cue> cues) {   //xuameng用于显示ExoPlayer内置字幕
+        if (mExoSubtitleView != null) {
+            mExoSubtitleView.setCues(cues); 
         }
-        
-        // 状态切换时应用缩放
-        if (!cues.isEmpty() && bitmap != mIsPgsShowing) {
-            mIsPgsShowing = bitmap;
-            applyPgsScale(mIsPgsShowing, mPgsScale);
-        }
-        
-        mExoSubtitleView.setCues(cues);
-        
-        // 强制重绘，解决 hideBottom 后不显示的问题
-        mExoSubtitleView.invalidate();
-        View root = mExoSubtitleView.getRootView();
-        if (root != null) root.invalidate();
     }
-
-
 
 }
