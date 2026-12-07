@@ -510,17 +510,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 
                 b.setLine(line, Cue.LINE_TYPE_FRACTION);
                 b.setLineAnchor(Cue.ANCHOR_TYPE_END);
-            } else {
-                // 【字号 <= 28】完全保留片源原始垂直位置
-                // 不设置 line 和 lineAnchor，让 ExoPlayer 使用 Cue 原有的默认值
-                // 这样字幕就会待在 PGS 原本指定的位置（通常是底部），不会跑到中间
-                if (cue.line != Cue.DIMEN_UNSET) {
-                    b.setLine(cue.line, cue.lineType);
-                }
-                if (cue.lineAnchor != Cue.ANCHOR_TYPE_UNSET) {
-                    b.setLineAnchor(cue.lineAnchor);
-                }
-            }
+            } 
             // ==================================================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
