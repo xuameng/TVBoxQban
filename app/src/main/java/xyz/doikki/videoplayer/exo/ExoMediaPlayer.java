@@ -214,9 +214,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mMediaPlayer.setVideoSurface(null);
             mIsPreparing = false;
         }
-        mLastCues = null;        // xuameng 换片清掉旧字幕缓存
-        mPgsLift = 0f;           // xuameng 归位，防下一部片继承抬升值
-        mBitmapCueScale = 1f;    // xuameng 归位当前缩放倍数
     }
 
     @Override
@@ -252,7 +249,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
-        mLastCues = null; // xuameng 换片清掉旧字幕缓存
     }
 
     @Override
