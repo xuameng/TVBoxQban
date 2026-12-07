@@ -465,14 +465,8 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
 
         float pos = 0.5f;                     // 强制居中
         if (!mForceCenterBitmap) {
-            // 取原锚点（用 getter，不碰字段）
-            int srcAnchor = cue.getPositionAnchor();
             float c = cue.position;
             if (c == Cue.DIMEN_UNSET) c = 0.5f;
-            // 一律换算成“中心锚点 + 中心值”，消除左右漂移
-            if (srcAnchor != Cue.ANCHOR_TYPE_MIDDLE) {
-                c = c + w / 2f;
-            }
             if (c < newW / 2f) c = newW / 2f;
             if (c > 1f - newW / 2f) c = 1f - newW / 2f;
             pos = c;
@@ -481,7 +475,7 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
         Cue.Builder b = cue.buildUpon()
                 .setSize(newW)
                 .setPosition(pos)
-                .setPositionAnchor(anchor)        // ← 现在是纯 int，不再报 lossy conversion
+                .setPositionAnchor(anchor)       
                 .setLineAnchor(Cue.ANCHOR_TYPE_END);
 
         if (cue.line != Cue.DIMEN_UNSET) {
