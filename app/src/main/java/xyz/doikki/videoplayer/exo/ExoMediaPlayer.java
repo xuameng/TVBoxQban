@@ -432,7 +432,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-
 // ===================== xuameng PGS 等位图字幕缩放 =====================
     private float mBitmapCueScale = 1f;
     private float mPgsLift = 0f;
@@ -501,6 +500,48 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
+
+    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
+    public void setBitmapSubtitleScale(float scale, float lift) {
+        if (scale <= 0f) scale = 1f;
+        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
+        if (scale > 3.0f) scale = 3.0f;
+        
+        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐
+        if (lift < 0f) lift = 0f;
+        if (lift > 0.060f) lift = 0.060f;                 
+
+        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
+                || Math.abs(lift - mPgsLift) >= 0.001f;
+        mBitmapCueScale = scale;
+        mPgsLift = lift;
+
+        // 只要参数变了，就立即重绘字幕
+        if (changed) {
+            repostBitmapCues();
+        }
+    }
+
+    /** xuameng 全屏/小窗切换后必须调一次：用缓存原始 cue 按当前倍数重绘，治"回全屏又偏右" */
+    public void repostBitmapCues() {
+        if (mExoSubtitleView != null && mLastCues != null) {
+            mExoSubtitleView.setCues(scaleBitmapCues(mLastCues));
+        }
+    }
+
+    @Override
+    public void onCues(@NonNull List<Cue> cues) {
+        mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
+        if (mExoSubtitleView != null) {
+            mExoSubtitleView.setCues(scaleBitmapCues(cues));
+        }
+    }
+
+    /** xuameng 切轨道/切清晰度会清空字幕，补发一次，防切换后掉回片源默认位置 */
+    public void refreshSubtitle() {
+        repostBitmapCues();
+    }
+    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
 
 
 
