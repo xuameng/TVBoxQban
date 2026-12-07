@@ -417,32 +417,32 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
-    public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
-        // 先移除旧监听，防止重复绑定
+    public void setSubtitleView(SubtitleView subtitleView) {
         if (mExoSubtitleView != null) {
             mExoSubtitleView.removeOnLayoutChangeListener(mSubtitleLayoutListener);
         }
         this.mExoSubtitleView = subtitleView;
-        // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
             CaptionStyleCompat style = new CaptionStyleCompat(
-            Color.WHITE,        // 文字颜色
-            Color.TRANSPARENT,  // 背景颜色（透明）
-            Color.TRANSPARENT,  // 窗口颜色（也设为透明）
-            CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
-            Color.BLACK,        // 边缘颜色（黑色边框）
-            null                // 字体族
+                Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null
             );
-            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
+            subtitleView.setApplyEmbeddedFontSizes(false);
             subtitleView.setStyle(style);
-            // 整条父链关闭裁剪，解决根布局裁剪问题
+
+            // 关键：确保父容器不裁剪，且无硬件层缓存
             ViewParent p = subtitleView.getParent();
             while (p instanceof ViewGroup) {
-                ((ViewGroup) p).setClipChildren(false);
-                ((ViewGroup) p).setClipToPadding(false);
+                ViewGroup vg = (ViewGroup) p;
+                vg.setClipChildren(false);
+                vg.setClipToPadding(false);
+                vg.setLayerType(View.LAYER_TYPE_NONE, null); // 防止缓存截断
                 p = p.getParent();
             }
-            subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener); 
+            subtitleView.setLayerType(View.LAYER_TYPE_NONE, null);
+            
+            // 监听布局变化，确保 match_parent 生效后重新计算缩放
+            subtitleView.addOnLayoutChangeListener(mSubtitleLayoutListener);
         }
     }
 
@@ -455,26 +455,49 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         applyPgsScale(mIsPgsShowing, mPgsScale);
     }
 
-private void applyPgsScale(boolean pgs, float scale) {
-    final SubtitleView v = mExoSubtitleView;
-    if (v == null) return;
+    private void applyPgsScale(boolean pgs, float scale) {
+        final SubtitleView v = mExoSubtitleView;
+        if (v == null) return;
 
-    v.post(() -> {
-        int width = v.getWidth();
-        int height = v.getHeight();
-        if (width == 0 || height == 0) return;
+        v.post(() -> {
+            int width = v.getWidth();
+            int height = v.getHeight();
+            if (width == 0 || height == 0) return;
 
-        float s = pgs ? scale : 1.0f;
-        v.setPivotX(width / 2f);
-        v.setPivotY(height);          // 底边锚点，放大向上生长，不会向下出屏
-        v.setScaleX(s);
-        v.setScaleY(s);
+            // 基准高度兜底
+            if (mFullScreenSubtitleHeight == 0) {
+                mFullScreenSubtitleHeight = height; // 此时 height 应为屏幕高度
+            }
 
-        v.invalidate();               // 重绘字幕视图
-        View root = v.getRootView();
-        if (root != null) root.invalidate();   // 关键：把整棵界面一起重绘
-    });
-}
+            if (pgs) {
+                // 计算动态缩放倍数
+                float dynamicScale = Math.min(scale,
+                        1f + (scale - 1f) * ((float) height / mFullScreenSubtitleHeight));
+
+                // 【关键修正】
+                // 因为 layout_height 是 match_parent，height 就是屏幕高度。
+                // pivotY 设为 height，即屏幕底部。
+                // 放大时，字幕会以屏幕底部为轴，向上放大。
+                // 这样位置就不会跑到中间去了。
+                v.setPivotX(width / 2f);
+                v.setPivotY(height); 
+                
+                v.setScaleX(dynamicScale);
+                v.setScaleY(dynamicScale);
+            } else {
+                v.setScaleX(1.0f);
+                v.setScaleY(1.0f);
+            }
+
+            // 强制重绘，解决 hideBottom 后不显示的问题
+            v.invalidate();
+            ViewParent parent = v.getParent();
+            if (parent instanceof View) {
+                ((View) parent).invalidate();
+            }
+        });
+    }
+
 
 
     // 字段：提成成员，方便复用与去重
