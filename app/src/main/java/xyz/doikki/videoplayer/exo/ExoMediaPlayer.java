@@ -440,7 +440,11 @@ private boolean  mForceCenterBitmap = true;   // xuameng PGS 一律按画面中�
 private List<Cue> scaleBitmapCues(List<Cue> cues) {
     if (cues == null || cues.isEmpty()) return cues;
 
-    float s = Math.max(0.5f, Math.min(mBitmapCueScale, 3.0f));
+    float s = mBitmapCueScale;
+    if (s <= 0f) s = 1f;
+    if (s < 0.5f) s = 0.5f;
+    if (s > 3.0f) s = 3.0f;
+
     List<Cue> out = new ArrayList<>(cues.size());
 
     for (Cue cue : cues) {
@@ -448,37 +452,41 @@ private List<Cue> scaleBitmapCues(List<Cue> cues) {
             out.add(cue);                     // 文字字幕交给 setFixedTextSize 管
             continue;
         }
-        Cue.Builder b = cue.buildUpon();
 
-        // ---- 水平：不管片源 metadata 偏左还是偏右，一律以 0.5 为轴 ----
-        float w = (cue.size != Cue.DIMEN_UNSET && cue.size > 0f)
-                ? cue.size
-                : 0.9f;                        // 片源没给 size 时兜底，避免拿到诡异默认值
+        // ===== 显式 int，绝不让 float 混进来 =====
+        int anchor = Cue.ANCHOR_TYPE_MIDDLE;
+
+        // 原宽：片源没给就兜底 0.9f
+        float w = cue.size;
+        if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.9f;
 
         float newW = w * s;
-        if (newW > 0.98f) newW = 0.98f;        // 留一点边，防止贴边被裁
-        b.setSize(newW);
+        if (newW > 0.98f) newW = 0.98f;
 
-        float anchor;                          // 关键：锚点也必须是中心，不能沿用片源的 position
-        if (mForceCenterBitmap) {
-            anchor = Cue.ANCHOR_TYPE_MIDDLE;
-            b.setPosition(0.5f);               // 中心锚点 + 0.5 = 真居中
-        } else {
-            anchor = cue.positionAnchorType == Cue.DIMEN_UNSET
-                    ? Cue.ANCHOR_TYPE_START : cue.positionAnchorType;
-            float c = cue.position != Cue.DIMEN_UNSET ? cue.position : 0.5f;
-            float center = (anchor == Cue.ANCHOR_TYPE_MIDDLE) ? c : c + w / 2f;
-            center = Math.max(newW / 2f, Math.min(center, 1f - newW / 2f));
-            b.setPosition(center);             // 非居中模式也换成中心锚点表达，消除左右漂移
-            anchor = Cue.ANCHOR_TYPE_MIDDLE;
+        float pos = 0.5f;                     // 强制居中
+        if (!mForceCenterBitmap) {
+            // 取原锚点（用 getter，不碰字段）
+            int srcAnchor = cue.getPositionAnchor();
+            float c = cue.position;
+            if (c == Cue.DIMEN_UNSET) c = 0.5f;
+            // 一律换算成“中心锚点 + 中心值”，消除左右漂移
+            if (srcAnchor != Cue.ANCHOR_TYPE_MIDDLE) {
+                c = c + w / 2f;
+            }
+            if (c < newW / 2f) c = newW / 2f;
+            if (c > 1f - newW / 2f) c = 1f - newW / 2f;
+            pos = c;
         }
-        b.setPositionAnchor(anchor);
 
-        // ---- 垂直：锚点固定底部，line 用比例且 clamp，避免小窗/全屏跳位 ----
-        float line = (cue.line != Cue.DIMEN_UNSET) ? cue.line : Cue.DIMEN_UNSET;
-        b.setLine(line, Cue.LINE_TYPE_FRACTION);
-        b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+        Cue.Builder b = cue.buildUpon()
+                .setSize(newW)
+                .setPosition(pos)
+                .setPositionAnchor(anchor)        // ← 现在是纯 int，不再报 lossy conversion
+                .setLineAnchor(Cue.ANCHOR_TYPE_END);
 
+        if (cue.line != Cue.DIMEN_UNSET) {
+            b.setLine(cue.line, Cue.LINE_TYPE_FRACTION);
+        }
         if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
             b.setBitmapHeight(cue.bitmapHeight * s);
         }
