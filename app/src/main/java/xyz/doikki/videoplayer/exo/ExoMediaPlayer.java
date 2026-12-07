@@ -214,9 +214,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mMediaPlayer.setVideoSurface(null);
             mIsPreparing = false;
         }
-        mLastCues = null;        // ★ xuameng 换片清掉旧字幕缓存
-        mPgsLift = 0f;           // ★ 归位，防下一部片继承抬升值
-        mBitmapCueScale = 1f;
+        mLastCues = null;        // xuameng 换片清掉旧字幕缓存
+        mPgsLift = 0f;           // xuameng 归位，防下一部片继承抬升值
+        mBitmapCueScale = 1f;    // xuameng 归位当前缩放倍数
     }
 
     @Override
@@ -252,7 +252,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
-mLastCues = null;
+        mLastCues = null; // xuameng 换片清掉旧字幕缓存
     }
 
     @Override
@@ -419,12 +419,6 @@ mLastCues = null;
         }
     }
 
-// ===================== xuameng PGS 位图字幕缩放 =====================
-    private float mBitmapCueScale = 1f;                 // 当前缩放倍数
-    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
-    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
-    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
-
     public void setSubtitleView(SubtitleView subtitleView) {       // 用于显示ExoPlayer内置字幕
         this.mExoSubtitleView = subtitleView;
         // 设置字幕样式，添加黑色边框效果
@@ -442,26 +436,32 @@ mLastCues = null;
         }
     }
 
+// ===================== xuameng PGS 等位图字幕缩放 =====================
+    private float mBitmapCueScale = 1f;                 // 当前缩放倍数（全程生效，小字号也缩）
+    private float mPgsLift = 0f;                        // 垂直抬高量(fraction)，0 = 完全用片源位置
+    private List<Cue> mLastCues;                        // 永远存"原始"cue，避免多次缩放叠加
+    private boolean mForceCenterBitmap = true;          // xuameng PGS 一律按画面中心对齐（治全屏放大跑右侧）
+
     /**
-     * xuameng 位图字幕(PGS)缩放：
-     * scale==1 也做一次水平居中归一化；
-     * lift==0 时垂直原封不动（片源怎么摆就怎么摆），lift>0 才从片源 line 往上让一点。
+     * xuameng 位图字幕(PGS)缩放，文字字幕交给 setFixedTextSize 管
+     * scale 无论大小一律生效（小于默认就真缩小）
+     * lift == 0 时垂直一字不碰（片源怎么摆就怎么摆）；lift > 0 才从片源 line 极缓上抬
      */
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
 
         float s = mBitmapCueScale;
         if (s <= 0f) s = 1f;
-        if (s < 0.5f) s = 0.5f;
+        if (s < 0.3f) s = 0.3f;          // ★ 下限放开到 0.3，小字号才缩得下去
         if (s > 3.0f) s = 3.0f;
 
-        final float lift = mPgsLift;     // ★ 0 = 一律用片源 line，一个像素都不挪
+        final float lift = mPgsLift;     // 0 = 一律用片源 line，一个像素都不挪
 
         List<Cue> out = new ArrayList<>(cues.size());
 
         for (Cue cue : cues) {
             if (cue.bitmap == null) {
-                out.add(cue);            // 文字字幕交给 setFixedTextSize 管，别动
+                out.add(cue);            // 文字字幕交给 setFixedTextSize 管，不动
                 continue;
             }
 
@@ -474,6 +474,7 @@ mLastCues = null;
 
             float newW = w * s;
             if (newW > 0.95f) newW = 0.95f;             // 留边，防贴边被裁
+            if (newW < 0.08f) newW = 0.08f;             // ★ 缩太狠也别缩没了
 
             float pos = 0.5f;                           // 强制居中
             if (!mForceCenterBitmap) {
@@ -489,12 +490,12 @@ mLastCues = null;
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== ★ 垂直：lift==0 → 一字不碰；lift>0 → 才往上抬 ==========
+            // ========== 垂直：lift==0 → 一字不碰；lift>0 → 极缓往上抬 ==========
             if (lift > 0f && cue.line != Cue.DIMEN_UNSET) {
                 float line = cue.line - lift;           // END 锚点下：减 = 往上抬
-                if (line < 0.70f) line = 0.70f;         // 别抬过头顶
+                if (line < 0.75f) line = 0.75f;         // ★ 下限从 0.70 收到 0.75，别抬太高
                 b.setLine(line, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(Cue.ANCHOR_TYPE_END);   // 抬的时候才统一成底锚，算得准
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
             }
             // ==================================================================
 
@@ -509,18 +510,17 @@ mLastCues = null;
     /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量 */
     public void setBitmapSubtitleScale(float scale, float lift) {
         if (scale <= 0f) scale = 1f;
-        if (scale < 0.5f) scale = 0.5f;
+        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
         if (scale > 3.0f) scale = 3.0f;
         if (lift < 0f) lift = 0f;
-        if (lift > 0.20f) lift = 0.20f;                 // 硬封顶，再大字幕飘到半屏
+        if (lift > 0.06f) lift = 0.06f;                 // ★ 封顶从 0.20 压到 0.06（最多抬屏高 6%）
 
         boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
                 || Math.abs(lift - mPgsLift) >= 0.001f;
         mBitmapCueScale = scale;
         mPgsLift = lift;
 
-        // ★ 只认 changed。原来那个 "|| mLastCues != null" 删了：
-        //   它在播片期恒为 true，等于早退失效，还会在 prepare 前闪上一部的旧字幕
+        // 只认 changed。别加 "|| mLastCues != null"：播片期恒真，早退失效还会闪旧字幕
         if (changed) {
             repostBitmapCues();
         }
@@ -545,6 +545,6 @@ mLastCues = null;
     public void refreshSubtitle() {
         repostBitmapCues();
     }
-    // ===================== PGS 缩放 END ==================================
+    // ===================== xuameng PGS 等位图字幕缩放 END ==================================
 
 }
