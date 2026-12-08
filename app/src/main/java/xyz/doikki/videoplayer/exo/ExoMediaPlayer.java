@@ -483,7 +483,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // 1. 如果 lift 为 0，完全不碰垂直字段，保留片源所有原始设置（Line, Anchor, Type）。
             // 2. 如果 lift > 0，我们只在原有线段基础上做微小偏移，且【不改变锚点类型】。
             
-            if (lift > 0f) {
+            if (Math.abs(lift) > 0.0001f) {        // 原为 if (lift > 0f)，改为正负都处理
                 // 获取片源原始的 line 和 anchor
                 float originalLine = cue.line;
                 int originalLineAnchor = cue.lineAnchor;
@@ -501,7 +501,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 float newLine = originalLine - lift;
                 
                 // 边界保护
-                if (newLine < 0.05f) newLine = 0.05f;
+if (newLine < 0.0f) newLine = 0.0f;
                 if (newLine > 1f) newLine = 1f;
 
                 // 应用新的 line，但保留原始的 anchor 和 type
@@ -526,7 +526,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (scale > 3.0f) scale = 3.0f;
         
         // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐 最大抬升12%
-        if (lift < 0f) lift = 0f;
+    // xuameng 抬升量允许负值（下移），上下都封顶 12%
+    if (lift < -0.120f) lift = -0.120f;
         if (lift > 0.120f) lift = 0.120f;                 
 
         boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
