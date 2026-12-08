@@ -1157,6 +1157,14 @@ public class PlayFragment extends BaseLazyFragment {
             // xuameng先注册mExoSubtitleView，再切可见性
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
 
+            // xuameng PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时，立刻按正确基准重算字幕位移
+            ((EXOmPlayer) mVideoView.getMediaPlayer()).setOnBitmapCueStateChangedListener(new Runnable() {
+                @Override
+                public void run() {
+                    applySubtitleOffset(SubtitleHelper.getTextOffset());
+                }
+            });
+
             trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
 
             //xuameng 选择字幕
@@ -1381,7 +1389,7 @@ public class PlayFragment extends BaseLazyFragment {
 
     // xuameng 字幕位移 每档位移 = 播放区高度 × 比例；正=上移 负=下移
     private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;
-    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.4f;   // 仅非位图字幕在小窗衰减
+    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.5f;   // 仅非位图字幕在小窗衰减
 
     private void applySubtitleOffset(int offset) {
         if (mController == null) return;
