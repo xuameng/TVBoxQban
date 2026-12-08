@@ -1343,23 +1343,13 @@ public class PlayFragment extends BaseLazyFragment {
         AbstractPlayer mp = mVideoView.getMediaPlayer();
         if (!(mp instanceof EXOmPlayer)) return;
 
-        EXOmPlayer exo = (EXOmPlayer) mp;
-
         float scale = textSize / EXO_PGS_BASE_SIZE;
         if (scale < 0.3f) scale = 0.3f;
         if (scale > 3.0f) scale = 3.0f;
 
-        float lift = 0f;
-        // 只有严格大于 30 才开始计算 lift
-        if (textSize > EXO_PGS_LIFT_START) {
-            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
-        }
-    
-        if (lift < 0f) lift = 0f;
-        if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
-
-        exo.setBitmapSubtitleScale(scale, lift);
+        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
     }
+
 
     // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
     private void applyExoPgsSubtitleSize() {
