@@ -436,6 +436,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private float mBitmapCueScale = 1f;  //位图字幕当前缩放倍数
     private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
     private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
+    private boolean mHasBitmapCue = false; //xuameng 当前是否显示位图(PGS)字幕，供上下移选择位移基准
+
+    /** xuameng 当前显示的是否为位图(PGS)字幕：true=图形字幕(用播放区高度作位移基准)，false=文本字幕(用字号) */
+    public boolean hasBitmapCues() {
+        return mHasBitmapCue;
+    }
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
@@ -476,8 +482,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直方向处理：从底部向上放大保证底部不被裁切并保证居中放大 ==========
-
+            // ========== 垂直方向处理 ==========
             float oldH = (cue.bitmapHeight == Cue.DIMEN_UNSET) ? 0f : cue.bitmapHeight;
             float newH = oldH * s;
 
@@ -511,6 +516,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                                 ? Cue.ANCHOR_TYPE_START
                                 : originalLineAnchor);
             }
+            // ======================================
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(newH);
@@ -520,10 +526,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
-    /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时被裁切 */
+    /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时下部被裁切 */
     public void setBitmapSubtitleScale(float scale) {
         if (scale <= 0f) scale = 1f;
-        if (scale < 0.3f) scale = 0.3f;                 // 跟上面保持一致
+        if (scale < 0.3f) scale = 0.3f;                 //跟上面保持一致
         if (scale > 3.0f) scale = 3.0f;
 
         boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f;
@@ -546,6 +552,16 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void onCues(@NonNull List<Cue> cues) {
         mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
+
+        // xuameng 记录当前是否位图(PGS)字幕，供 PlayFragment 的上下移选择位移基准
+        boolean has = false;
+        if (cues != null) {
+            for (Cue c : cues) {
+                if (c.bitmap != null) { has = true; break; }
+            }
+        }
+        mHasBitmapCue = has;
+
         if (mExoSubtitleView != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
         }
