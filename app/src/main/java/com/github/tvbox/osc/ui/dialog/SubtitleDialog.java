@@ -196,33 +196,34 @@ public class SubtitleDialog extends BaseDialog {
             }
         });
 
-    // xuameng读取已保存的档位并显示
-    subtitlePosText.setText(Integer.toString(SubtitleHelper.getTextOffset()));
+        // xuameng读取已保存字幕上下移动的档位并显示
+        subtitlePosText.setText(Integer.toString(SubtitleHelper.getTextOffset()));
 
-    subtitlePosDown.setOnClickListener(new View.OnClickListener() {
-        @Override
-        public void onClick(View view) {
-            FastClickCheckUtil.check(view);
-            int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur > -15) cur -= 1;               // 下移下限 -15
-            subtitlePosText.setText(Integer.toString(cur));
-            SubtitleHelper.setTextOffset(cur);
-            mSubtitleViewListener.setSubtitleOffset(cur);
-        }
-    });
+        // xuameng字幕向下移动
+        subtitlePosDown.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FastClickCheckUtil.check(view);
+                int cur = Integer.parseInt(subtitlePosText.getText().toString());
+                if (cur > -60) cur -= 1;               // 下移下限 -60
+                subtitlePosText.setText(Integer.toString(cur));
+                SubtitleHelper.setTextOffset(cur);
+                mSubtitleViewListener.setSubtitleOffset(cur);
+            }
+        });
 
-    subtitlePosUp.setOnClickListener(new View.OnClickListener() {
-        @Override
-        public void onClick(View view) {
-            FastClickCheckUtil.check(view);
-            int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur < 15) cur += 1;                // 上移上限 15
-            subtitlePosText.setText(Integer.toString(cur));
-            SubtitleHelper.setTextOffset(cur);
-            mSubtitleViewListener.setSubtitleOffset(cur);
-        }
-    });
-
+        // xuameng字幕向上移动
+        subtitlePosUp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FastClickCheckUtil.check(view);
+                int cur = Integer.parseInt(subtitlePosText.getText().toString());
+                if (cur < 60) cur += 1;                // 上移上限 60
+                subtitlePosText.setText(Integer.toString(cur));
+                SubtitleHelper.setTextOffset(cur);
+                mSubtitleViewListener.setSubtitleOffset(cur);
+            }
+        });
     }
 
     public void setLocalFileChooserListener(LocalFileChooserListener localFileChooserListener) {
