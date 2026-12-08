@@ -1389,18 +1389,10 @@ public class PlayFragment extends BaseLazyFragment {
 
     // xuameng 字幕位移 每档位移 = 播放区高度 × 比例；正=上移 负=下移
     private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;
-    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.5f;   // 仅非位图字幕在小窗衰减
 
     private void applySubtitleOffset(int offset) {
         if (mController == null) return;
-
-        AbstractPlayer mp = mVideoView == null ? null : mVideoView.getMediaPlayer();
-        boolean isPgs = mp instanceof EXOmPlayer && ((EXOmPlayer) mp).hasBitmapCues();
-
-        // 位图字幕不衰减；文本字幕小窗乘 0.4
-        float ratio = SUBTITLE_OFFSET_STEP_RATIO * (isPgs || fullPreview ? 1f : SUBTITLE_OFFSET_SMALL_RATIO);
-        float dy = -offset * getSubtitleBaseHeight() * ratio;
-
+        float dy = -offset * getSubtitleBaseHeight() * SUBTITLE_OFFSET_STEP_RATIO;
         if (mController.mSubtitleView != null)    mController.mSubtitleView.setTranslationY(dy);
         if (mController.mExoSubtitleView != null) mController.mExoSubtitleView.setTranslationY(dy);
     }
