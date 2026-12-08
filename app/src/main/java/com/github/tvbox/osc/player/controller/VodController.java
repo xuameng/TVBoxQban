@@ -1722,7 +1722,7 @@ public class VodController extends BaseController {
     void initSubtitleInfo() {
         int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
         mSubtitleView.setTextSize(subtitleTextSize);
-        mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO非图形字幕默认大小
+        mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleTextSize); //xuameng EXO非图形字幕默认大小
         mLrcView.setNormalColor(Color.WHITE);      //xuameng LRC歌词字幕 默认颜色
         mLrcView.setHighlightColor(Color.parseColor("#ff02f8e1"));  //xuameng LRC歌词字幕 高亮颜色
         mLrcView.setNormalTextSize(subtitleTextSize);  //xuameng LRC歌词字幕  默认字体大小
