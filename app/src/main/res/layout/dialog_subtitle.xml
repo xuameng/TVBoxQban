@@ -228,7 +228,7 @@
                     android:focusableInTouchMode="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="字幕延时仅对外挂字幕有效，要显示图形字幕（PGS等）的默认大小：请改字号为28即可！ "
+                    android:text="字幕延时仅对外挂字幕有效，要显示图形字幕（PGS等）的默认大小：请改字号为28即可，改变字幕颜色只对非特效字幕有效！ "
                     android:singleLine="true"
                     android:marqueeRepeatLimit="marquee_forever"/>
             </LinearLayout>
