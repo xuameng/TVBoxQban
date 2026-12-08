@@ -179,6 +179,7 @@ public class PlayFragment extends BaseLazyFragment {
             applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
             mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
+            applySubtitleOffset(SubtitleHelper.getTextOffset()); //xuameng 全屏/小窗切换后按新尺寸重算字幕上下偏移
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
             mController.mPauseIngXu();   //xuameng 全屏时如果是暂停状态就显示暂停图标
         } else if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) { //xuameng 弹幕
@@ -576,15 +577,11 @@ public class PlayFragment extends BaseLazyFragment {
                     subtitleDialog.updateStyleButtons(style, subtitleColors);  // xuameng 更新字幕颜色信息
                 }
             }
-
-
             @Override
             public void setSubtitleOffset(int offset) {
                 SubtitleHelper.setTextOffset(offset);
                 applySubtitleOffset(offset);
             }
-
-
         });
         subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
             @Override
@@ -1302,8 +1299,7 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             }
         }
-
-applySubtitleOffset(SubtitleHelper.getTextOffset());
+        applySubtitleOffset(SubtitleHelper.getTextOffset());
     }
 
     public boolean isChineseSubtitle(TrackInfoBean subtitleTrackInfoBean) {   //xuameng判断中文字幕
@@ -1333,8 +1329,8 @@ applySubtitleOffset(SubtitleHelper.getTextOffset());
     // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小并通过抬升字幕位置防止大字幕时下部被裁切
     private static final float EXO_PGS_BASE_SIZE  = 28f;    //28号字号为图形字幕的默认大小
     private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
-    private static final float EXO_PGS_LIFT_PER_SP = 0.0040f;  // 每sp抬升0.40%
-    private static final float EXO_PGS_LIFT_MAX    = 0.120f;   //最大抬升12%
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0020f;  // 每sp抬升0.20%
+    private static final float EXO_PGS_LIFT_MAX    = 0.060f;   //最大抬升6%
 
     private void applyExoPgsScale(int textSize) {
         if (mVideoView == null) return;
@@ -3267,26 +3263,51 @@ applySubtitleOffset(SubtitleHelper.getTextOffset());
     }
 
 
-    private static final float SUBTITLE_OFFSET_STEP_DP = 10f;    // 普通字幕每档 10dp
+    private static final float SUBTITLE_OFFSET_STEP_DP = 10f;    // xuameng 全屏基准每档 10dp，档位 ±15 共 ±300dp
 
-// xuameng 统一应用档位：offset 正=上移 负=下移，三类字幕都用视图整体平移，不碰 line/anchor
-private void applySubtitleOffset(int offset) {
-    if (mController == null) return;
-
-    float density = getResources().getDisplayMetrics().density;
-    float dy = offset * SUBTITLE_OFFSET_STEP_DP * density;   // 正数=上移
-
-    // 1) 外挂/内置文本字幕
-    if (mController.mSubtitleView != null) {
-        mController.mSubtitleView.setTranslationY(-dy);
+    // xuameng 取字幕容器的当前实际高度作为位移基准：全屏时为满高，小窗口径变小
+    private int getSubtitleBaseHeight() {
+        View ref = null;
+        if (mController != null) {
+            if (mController.mSubtitleView != null) {
+                ref = mController.mSubtitleView;
+            } else if (mController.mExoSubtitleView != null) {
+                ref = mController.mExoSubtitleView;
+            }
+        }
+        if (ref != null && ref.getParent() instanceof View) {
+            int h = ((View) ref.getParent()).getHeight();
+            if (h > 0) return h;
+        }
+        View root = getView();
+        if (root != null && root.getHeight() > 0) return root.getHeight();
+        return getResources().getDisplayMetrics().heightPixels;
     }
 
-    // 2) EXO 视图：文本(SSA/ASS)和 PGS 位图都随整视图一起平移
-    if (mController.mExoSubtitleView != null) {
-        mController.mExoSubtitleView.setTranslationY(-dy);
+    // xuameng 统一应用档位：offset 正=上移 负=下移；三类字幕都用视图整体平移，不碰 lift / line
+    private void applySubtitleOffset(int offset) {
+        if (mController == null) return;
+
+        float density = getResources().getDisplayMetrics().density;
+        float screenH = getResources().getDisplayMetrics().heightPixels;   // 屏幕总高（作为全屏基准）
+        float curH = getSubtitleBaseHeight();                             // 当前字幕容器实际高（小窗时变小）
+
+        // xuameng 位移量按“当前显示高度 / 屏幕高度”等比缩放：全屏约等于 1，小窗自动等比缩小，
+        // 这样同一档位在全屏和小窗口径下看起来移动比例一致，不会在小窗里显得特别高
+        float factor = (screenH > 0f) ? (curH / screenH) : 1f;
+        if (factor > 1f) factor = 1f;
+        if (factor < 0.05f) factor = 0.05f;   // 兜底地板，避免极端小窗把位移压没
+
+        float dy = offset * SUBTITLE_OFFSET_STEP_DP * density * factor;   // 正数=上移
+
+        // 1) 外挂/内置文本字幕
+        if (mController.mSubtitleView != null) {
+            mController.mSubtitleView.setTranslationY(-dy);
+        }
+        // 2) EXO 视图：文本(SSA/ASS)与 PGS 位图都随整视图平移，不受字号抬升封顶与 [0,1] 钳制
+        if (mController.mExoSubtitleView != null) {
+            mController.mExoSubtitleView.setTranslationY(-dy);
+        }
     }
-}
-
-
 
 }
