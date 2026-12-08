@@ -37,7 +37,7 @@ import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 
 import java.util.List;   //xuameng用于显示字幕
 import java.util.Map;
-import java.util.ArrayList;
+import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
 
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.player.VideoViewManager;
@@ -525,7 +525,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
         if (scale > 3.0f) scale = 3.0f;
         
-        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐
+        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐 最大抬升12%
         if (lift < 0f) lift = 0f;
         if (lift > 0.120f) lift = 0.120f;                 
 
