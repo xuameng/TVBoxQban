@@ -203,7 +203,6 @@ public class SubtitleDialog extends BaseDialog {
         subtitlePosDown.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                FastClickCheckUtil.check(view);
                 int cur = Integer.parseInt(subtitlePosText.getText().toString());
                 if (cur > -60) cur -= 1;               // 下移下限 -60
                 subtitlePosText.setText(Integer.toString(cur));
@@ -216,7 +215,6 @@ public class SubtitleDialog extends BaseDialog {
         subtitlePosUp.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                FastClickCheckUtil.check(view);
                 int cur = Integer.parseInt(subtitlePosText.getText().toString());
                 if (cur < 60) cur += 1;                // 上移上限 60
                 subtitlePosText.setText(Integer.toString(cur));
