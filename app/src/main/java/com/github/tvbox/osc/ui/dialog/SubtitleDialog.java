@@ -27,6 +27,11 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitleStyleOne;
     private TextView subtitleStyleTwo;
 
+    private TextView subtitlePosDown;
+    private TextView subtitlePosText;
+    private TextView subtitlePosUp;
+
+
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
     private SubtitleViewListener mSubtitleViewListener;
@@ -54,6 +59,12 @@ public class SubtitleDialog extends BaseDialog {
         subtitleTimePlus = findViewById(R.id.subtitleTimePlus);
         subtitleStyleOne = findViewById(R.id.subtitleStyleOne);
         subtitleStyleTwo = findViewById(R.id.subtitleStyleTwo);
+
+    // initView 里绑定
+    subtitlePosDown = findViewById(R.id.subtitlePosDown);
+    subtitlePosText = findViewById(R.id.subtitlePosText);
+    subtitlePosUp = findViewById(R.id.subtitlePosUp);
+
 
         // xuameng读取保存的样式 字幕颜色信息
         currentStyle = SubtitleHelper.getTextStyle();
@@ -184,6 +195,34 @@ public class SubtitleDialog extends BaseDialog {
                 App.showToastShort(getContext(), "设置字幕颜色成功");
             }
         });
+
+		    // initView 里读取已保存的档位并显示
+    subtitlePosText.setText(Integer.toString(SubtitleHelper.getTextOffset()));
+
+    subtitlePosDown.setOnClickListener(new View.OnClickListener() {
+        @Override
+        public void onClick(View view) {
+            FastClickCheckUtil.check(view);
+            int cur = Integer.parseInt(subtitlePosText.getText().toString());
+            if (cur > -5) cur -= 1;               // 下移下限 -5
+            subtitlePosText.setText(Integer.toString(cur));
+            SubtitleHelper.setTextOffset(cur);
+            mSubtitleViewListener.setSubtitleOffset(cur);
+        }
+    });
+
+    subtitlePosUp.setOnClickListener(new View.OnClickListener() {
+        @Override
+        public void onClick(View view) {
+            FastClickCheckUtil.check(view);
+            int cur = Integer.parseInt(subtitlePosText.getText().toString());
+            if (cur < 5) cur += 1;                // 上移上限 5
+            subtitlePosText.setText(Integer.toString(cur));
+            SubtitleHelper.setTextOffset(cur);
+            mSubtitleViewListener.setSubtitleOffset(cur);
+        }
+    });
+
     }
 
     public void setLocalFileChooserListener(LocalFileChooserListener localFileChooserListener) {
@@ -211,6 +250,7 @@ public class SubtitleDialog extends BaseDialog {
         void setSubtitleDelay(int milliseconds);
         void selectInternalSubtitle();
         void setTextStyle(int style);
+        void setSubtitleOffset(int offset);      // xuameng 字幕上下移动
     }
 
     public void updateStyleButtons(int selectedStyle, int[] subtitleColors) {  //xuameng更新 subtitleDialog中字幕按键颜色
