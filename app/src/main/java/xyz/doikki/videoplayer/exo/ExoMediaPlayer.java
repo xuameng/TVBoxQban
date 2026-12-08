@@ -457,7 +457,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (s < 0.3f) s = 0.3f;
         if (s > 3.0f) s = 3.0f;
 
-
         List<Cue> out = new ArrayList<>(cues.size());
 
         for (Cue cue : cues) {
