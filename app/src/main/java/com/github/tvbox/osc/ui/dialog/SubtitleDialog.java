@@ -196,7 +196,7 @@ public class SubtitleDialog extends BaseDialog {
             }
         });
 
-		    // initView 里读取已保存的档位并显示
+    // xuameng读取已保存的档位并显示
     subtitlePosText.setText(Integer.toString(SubtitleHelper.getTextOffset()));
 
     subtitlePosDown.setOnClickListener(new View.OnClickListener() {
@@ -204,7 +204,7 @@ public class SubtitleDialog extends BaseDialog {
         public void onClick(View view) {
             FastClickCheckUtil.check(view);
             int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur > -10) cur -= 1;               // 下移下限 -5
+            if (cur > -15) cur -= 1;               // 下移下限 -15
             subtitlePosText.setText(Integer.toString(cur));
             SubtitleHelper.setTextOffset(cur);
             mSubtitleViewListener.setSubtitleOffset(cur);
@@ -216,7 +216,7 @@ public class SubtitleDialog extends BaseDialog {
         public void onClick(View view) {
             FastClickCheckUtil.check(view);
             int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur < 10) cur += 1;                // 上移上限 5
+            if (cur < 15) cur += 1;                // 上移上限 15
             subtitlePosText.setText(Integer.toString(cur));
             SubtitleHelper.setTextOffset(cur);
             mSubtitleViewListener.setSubtitleOffset(cur);
