@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.view.View;
 import android.widget.TextView;
-import com.github.tvbox.osc.base.App;  //xuameng toast
 import androidx.annotation.NonNull;
 
 import com.github.tvbox.osc.R;
@@ -181,7 +180,6 @@ public class SubtitleDialog extends BaseDialog {
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // 保存样式 xuameng字幕颜色信息
-                App.showToastShort(getContext(), "设置字幕颜色成功");
             }
         });
 
@@ -192,7 +190,6 @@ public class SubtitleDialog extends BaseDialog {
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // xuameng字幕颜色信息 保存样式
-                App.showToastShort(getContext(), "设置字幕颜色成功");
             }
         });
 
