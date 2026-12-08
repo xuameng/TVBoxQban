@@ -204,7 +204,7 @@ public class SubtitleDialog extends BaseDialog {
         public void onClick(View view) {
             FastClickCheckUtil.check(view);
             int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur > -5) cur -= 1;               // 下移下限 -5
+            if (cur > -10) cur -= 1;               // 下移下限 -5
             subtitlePosText.setText(Integer.toString(cur));
             SubtitleHelper.setTextOffset(cur);
             mSubtitleViewListener.setSubtitleOffset(cur);
@@ -216,7 +216,7 @@ public class SubtitleDialog extends BaseDialog {
         public void onClick(View view) {
             FastClickCheckUtil.check(view);
             int cur = Integer.parseInt(subtitlePosText.getText().toString());
-            if (cur < 5) cur += 1;                // 上移上限 5
+            if (cur < 10) cur += 1;                // 上移上限 5
             subtitlePosText.setText(Integer.toString(cur));
             SubtitleHelper.setTextOffset(cur);
             mSubtitleViewListener.setSubtitleOffset(cur);
