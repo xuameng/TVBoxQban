@@ -516,7 +516,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                                 ? Cue.ANCHOR_TYPE_START
                                 : originalLineAnchor);
             }
-            // ======================================
+            // ========== 方向处理完成 ===========
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
                 b.setBitmapHeight(newH);
