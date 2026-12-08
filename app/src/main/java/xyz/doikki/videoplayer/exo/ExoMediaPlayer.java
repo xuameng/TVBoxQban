@@ -437,10 +437,16 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
     private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
     private boolean mHasBitmapCue = false; //xuameng 当前是否显示位图(PGS)字幕，供上下移选择位移基准
+    private Runnable mOnBitmapCueStateChanged; //xuameng 位图/文本判定变化回调，供PlayFragment立即重算字幕位移
 
     /** xuameng 当前显示的是否为位图(PGS)字幕：true=图形字幕(用播放区高度作位移基准)，false=文本字幕(用字号) */
     public boolean hasBitmapCues() {
         return mHasBitmapCue;
+    }
+
+    /** xuameng 注册位图/文本判定变化监听：PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时立刻回调 */
+    public void setOnBitmapCueStateChangedListener(Runnable listener) {
+        mOnBitmapCueStateChanged = listener;
     }
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
@@ -560,7 +566,18 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 if (c.bitmap != null) { has = true; break; }
             }
         }
-        mHasBitmapCue = has;
+        boolean prevHasBitmap = mHasBitmapCue;
+        if (has) {
+            mHasBitmapCue = true;
+        } else if (cues != null && !cues.isEmpty()) {
+            // 只有"非空且非位图"的字幕才判定为文本；空列表是字幕间隙，维持上一次判断，避免 PGS 在间隙被误判成文本
+            mHasBitmapCue = false;
+        }
+
+        // xuameng 判定由文本变为位图(PGS 第一个 cue 到达)时立刻回调，让播放页按正确基准重算字幕位移
+        if (mHasBitmapCue != prevHasBitmap && mOnBitmapCueStateChanged != null) {
+            mOnBitmapCueStateChanged.run();
+        }
 
         if (mExoSubtitleView != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
