@@ -576,6 +576,15 @@ public class PlayFragment extends BaseLazyFragment {
                     subtitleDialog.updateStyleButtons(style, subtitleColors);  // xuameng 更新字幕颜色信息
                 }
             }
+
+
+            @Override
+            public void setSubtitleOffset(int offset) {
+                SubtitleHelper.setTextOffset(offset);
+                applySubtitleOffset(offset);
+            }
+
+
         });
         subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
             @Override
@@ -1293,6 +1302,8 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             }
         }
+
+applySubtitleOffset(SubtitleHelper.getTextOffset());
     }
 
     public boolean isChineseSubtitle(TrackInfoBean subtitleTrackInfoBean) {   //xuameng判断中文字幕
@@ -1337,16 +1348,19 @@ public class PlayFragment extends BaseLazyFragment {
         if (scale > 3.0f) scale = 3.0f;
 
         float lift = 0f;
-        // 只有严格大于 30 才开始计算 lift
         if (textSize > EXO_PGS_LIFT_START) {
             lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
         }
-    
-        if (lift < 0f) lift = 0f;
-        if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+
+        // xuameng 叠加对话框里设置的上下偏移（正=上移，负=下移）
+        lift += SubtitleHelper.getTextOffset() * EXO_PGS_OFFSET_STEP;
+
+        if (lift < -EXO_PGS_LIFT_MAX) lift = -EXO_PGS_LIFT_MAX;
+        if (lift >  EXO_PGS_LIFT_MAX) lift =  EXO_PGS_LIFT_MAX;
 
         exo.setBitmapSubtitleScale(scale, lift);
     }
+
 
     // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
     private void applyExoPgsSubtitleSize() {
@@ -3254,5 +3268,32 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             });
     }
+
+
+    private static final float SUBTITLE_OFFSET_STEP_DP = 20f;    // 普通字幕每档 20dp
+    private static final float EXO_PGS_OFFSET_STEP     = 0.015f; // PGS 每档 1.5%
+
+    // xuameng 统一应用档位：offset 正=上移 负=下移
+    private void applySubtitleOffset(int offset) {
+        if (mController == null) return;
+
+        float density = getResources().getDisplayMetrics().density;
+        float dy = offset * SUBTITLE_OFFSET_STEP_DP * density;
+
+        // 1) 外挂字幕（纯文本）
+        if (mController.mSubtitleView != null) {
+            mController.mSubtitleView.setTranslationY(-dy);
+        }
+
+        // 2) EXO 文本字幕：PGS 图形字幕时归零，位移交给 lift
+        boolean isPgs = HawkConfig.exoSubtitle;
+        if (mController.mExoSubtitleView != null) {
+            mController.mExoSubtitleView.setTranslationY(isPgs ? 0f : -dy);
+        }
+
+        // 3) PGS 图形字幕：叠加档位后重绘
+        applyExoPgsSubtitleSize();
+    }
+
 
 }
