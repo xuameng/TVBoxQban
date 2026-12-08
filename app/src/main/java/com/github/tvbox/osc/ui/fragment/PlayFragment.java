@@ -1379,36 +1379,25 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
-    // xuameng 图形(PGS)字幕每档位移 = 当前播放区高度 × 该比例（图形大小随窗口缩放，基准必须同步缩放）
-    private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;    // 每档约播放区高度的 2%，可按手感调
-    // xuameng 文本字幕每档位移 = 当前字号(px) × 该倍数（文本大小只由字号决定、与窗口无关，故全屏/小窗位移一致）
-    private static final float SUBTITLE_TEXT_STEP_RATIO = 0.2f;       // 每档约半个字高，可按手感调
+    // xuameng 每档位移 = 当前播放区高度 × 该比例，全屏和小窗视觉位移一致（可按手感调）
+    private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;    // 每档约播放区高度的 2%，全屏/小窗一致，可按手感调
+    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.3f;   // 小窗再乘 0.3
 
     // xuameng 统一应用字幕位移档位：offset 正=上移 负=下移，三类字幕都用视图整体平移
     private void applySubtitleOffset(int offset) {
         if (mController == null) return;
 
-        float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
-        // xuameng 当前字幕字号换算成像素（与窗口无关），文本字幕的位移基准就是它
-        float textPx = SubtitleHelper.getTextSize(mActivity) * scaledDensity;
-        if (textPx <= 0f) textPx = 16f * scaledDensity;
+        int baseH = getSubtitleBaseHeight();                      // 当前播放区高度：全屏高、小窗低
+        float ratio = SUBTITLE_OFFSET_STEP_RATIO * (fullPreview ? 1f : SUBTITLE_OFFSET_SMALL_RATIO);
+        float dy = offset * baseH * ratio;
 
-        // 1) 外挂/内置文本字幕：以“当前实际字号 px”为基准，不依赖容器高度，全屏/小窗位移一致
+        // 1) 外挂/内置文本字幕
         if (mController.mSubtitleView != null) {
-            float dy = offset * textPx * SUBTITLE_TEXT_STEP_RATIO;
             mController.mSubtitleView.setTranslationY(-dy);
         }
 
-        // 2) EXO 视图：位图(PGS)字幕随窗口缩放 → 用播放区高度作基准；文本字幕与字号同尺度 → 用字号作基准
+        // 2) EXO 视图：文本(SSA/ASS)和 PGS 位图都随整视图一起平移
         if (mController.mExoSubtitleView != null) {
-            AbstractPlayer mp = mVideoView == null ? null : mVideoView.getMediaPlayer();
-            boolean isPgs = (mp instanceof EXOmPlayer) && ((EXOmPlayer) mp).hasBitmapCues();
-            float dy;
-            if (isPgs) {
-                dy = offset * getSubtitleBaseHeight() * SUBTITLE_OFFSET_STEP_RATIO;
-            } else {
-                dy = offset * textPx * SUBTITLE_TEXT_STEP_RATIO;
-            }
             mController.mExoSubtitleView.setTranslationY(-dy);
         }
     }
