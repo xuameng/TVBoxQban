@@ -1379,30 +1379,25 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
-    // xuameng 每档位移 = 当前播放区高度 × 该比例，全屏和小窗视觉位移一致（可按手感调）
-    private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;    // 每档约播放区高度的 2%，全屏/小窗一致，可按手感调
-    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.3f;   // 小窗再乘 0.3
+    // xuameng 字幕位移 每档位移 = 播放区高度 × 比例；正=上移 负=下移
+    private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;
+    private static final float SUBTITLE_OFFSET_SMALL_RATIO = 0.4f;   // 仅非位图字幕在小窗衰减
 
-    // xuameng 统一应用字幕位移档位：offset 正=上移 负=下移，三类字幕都用视图整体平移
     private void applySubtitleOffset(int offset) {
         if (mController == null) return;
 
-        int baseH = getSubtitleBaseHeight();                      // 当前播放区高度：全屏高、小窗低
-        float ratio = SUBTITLE_OFFSET_STEP_RATIO * (fullPreview ? 1f : SUBTITLE_OFFSET_SMALL_RATIO);
-        float dy = offset * baseH * ratio;
+        AbstractPlayer mp = mVideoView == null ? null : mVideoView.getMediaPlayer();
+        boolean isPgs = mp instanceof EXOmPlayer && ((EXOmPlayer) mp).hasBitmapCues();
 
-        // 1) 外挂/内置文本字幕
-        if (mController.mSubtitleView != null) {
-            mController.mSubtitleView.setTranslationY(-dy);
-        }
+        // 位图字幕不衰减；文本字幕小窗乘 0.4
+        float ratio = SUBTITLE_OFFSET_STEP_RATIO * (isPgs || fullPreview ? 1f : SUBTITLE_OFFSET_SMALL_RATIO);
+        float dy = -offset * getSubtitleBaseHeight() * ratio;
 
-        // 2) EXO 视图：文本(SSA/ASS)和 PGS 位图都随整视图一起平移
-        if (mController.mExoSubtitleView != null) {
-            mController.mExoSubtitleView.setTranslationY(-dy);
-        }
+        if (mController.mSubtitleView != null)    mController.mSubtitleView.setTranslationY(dy);
+        if (mController.mExoSubtitleView != null) mController.mExoSubtitleView.setTranslationY(dy);
     }
 
-    // xuameng 取当前播放区高度作为位移基准，保证全屏/小窗每档位移的比例一致
+    // xuameng 字幕位移 取当前播放区高度作为位移基准，保证全屏/小窗每档位移的比例一致
     private int getSubtitleBaseHeight() {
         if (mController != null && mController.mSubtitleView != null) {
             View parent = (View) mController.mSubtitleView.getParent();
