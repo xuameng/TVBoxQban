@@ -429,23 +429,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整非图形字幕的字体大小
             subtitleView.setStyle(style);
-
-            // xuameng 视图尺寸(宽高比)变化时重算位图缩放：全屏/小窗切换或首次布局后，
-            // 位图高度占视图的比例会变，不重算会出现放大后底部被裁或位置偏移（同一实例只绑一次）
-            if (mViewportLayoutBoundView != subtitleView) {
-                mViewportLayoutBoundView = subtitleView;
-                subtitleView.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() {
-                    @Override
-                    public void onLayoutChange(android.view.View v,
-                                               int left, int top, int right, int bottom,
-                                               int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                        if ((right - left) != (oldRight - oldLeft)
-                                || (bottom - top) != (oldBottom - oldTop)) {
-                            repostBitmapCues();
-                        }
-                    }
-                });
-            }
         }
     }
 
@@ -453,7 +436,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private float mBitmapCueScale = 1f;  //位图字幕当前缩放倍数
     private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
     private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
-    private SubtitleView mViewportLayoutBoundView; //xuameng 已绑定尺寸变化监听的字幕视图，避免重复绑定
     private boolean mHasBitmapCue = false; //xuameng 当前是否显示位图(PGS)字幕，供上下移选择位移基准
     private Runnable mOnBitmapCueStateChanged; //xuameng 位图/文本判定变化回调，供PlayFragment立即重算字幕位移
 
@@ -465,28 +447,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     /** xuameng 注册位图/文本判定变化监听：PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时立刻回调 */
     public void setOnBitmapCueStateChangedListener(Runnable listener) {
         mOnBitmapCueStateChanged = listener;
-    }
-
-    /** xuameng 取当前字幕视图的“宽/高”比：用于把位图高度换算成占视图高度的比例；拿不到(未布局)返回0 */
-    private float getSubtitleViewportAspect() {
-        if (mExoSubtitleView == null) return 0f;
-        int vw = 0;
-        int vh = 0;
-        // 2.18 起 SubtitleView 是 FrameLayout，真正绘制的是它内部的子 View，优先取子 View 尺寸更精确
-        if (mExoSubtitleView instanceof android.view.ViewGroup
-                && ((android.view.ViewGroup) mExoSubtitleView).getChildCount() > 0) {
-            android.view.View child = ((android.view.ViewGroup) mExoSubtitleView).getChildAt(0);
-            if (child != null) {
-                vw = child.getWidth();
-                vh = child.getHeight();
-            }
-        }
-        if (vw <= 0 || vh <= 0) {
-            vw = mExoSubtitleView.getWidth();
-            vh = mExoSubtitleView.getHeight();
-        }
-        if (vw <= 0 || vh <= 0) return 0f;
-        return (float) vw / (float) vh;
     }
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
@@ -505,16 +465,26 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 continue;
             }
 
-            // ===== 水平方向处理 =====
-            final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
+            // ===== 1. 原始“高度占字幕区比例”H0 =====
+            // 优先用解码器给的 bitmapHeight；VobSub 等取不到时，用位图宽高比 + 画面宽高比换算
+            float h0 = (cue.bitmapHeight != Cue.DIMEN_UNSET && cue.bitmapHeight > 0f)
+                    ? cue.bitmapHeight
+                    : naturalHeightFraction(cue);
+            if (h0 <= 0f) h0 = 0.1f;
+
+            // ===== 2. 水平方向：宽、高必须共用同一个倍数 =====
+            // 曾经这里按 h0 分支把宽度封顶（h0<0.8 卡 0.95），PGS 是“满宽矮条”（size=1.0、h0≈0.06），
+            // 于是宽度被钉在 0.95、高度却继续乘 s，结果只长高不长宽、字幕被纵向拉扁；
+            // VobSub 因 h0≈1 走了 3.0 分支才没暴露。现在宽度不再单独封顶，和高度同用 sEff，天然等比。
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
-            float newW = w * s;
-            if (newW > 0.95f) newW = 0.95f;
-            if (newW < 0.08f) newW = 0.08f;
+
+            float sEff = s;
+            if (w * sEff < 0.08f) sEff = 0.08f / w;   // 仅保留一个宽度下限，避免缩小到看不见
+            float newW = w * sEff;
 
             float pos = 0.5f;
-            if (!mForceCenterBitmap) {
+            if (!mForceCenterBitmap && newW < 1f) {
                 float c = cue.position;
                 if (c == Cue.DIMEN_UNSET) c = 0.5f;
                 if (c < newW / 2f) c = newW / 2f;
@@ -525,83 +495,58 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             Cue.Builder b = cue.buildUpon()
                     .setSize(newW)
                     .setPosition(pos)
-                    .setPositionAnchor(anchor);
+                    .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE);
 
-            // ========== 垂直方向处理 ==========
-            // ExoPlayer 绘制位图字幕时(SubtitlePainter.setupBitmapLayout)：
-            //   顶边 anchorY = parentTop + parentHeight * line
-            //   y = (lineAnchor==END ? anchorY-height : lineAnchor==MIDDLE ? anchorY-height/2 : anchorY)
-            // 即默认(START/PGS)时 line 表示“顶边”的比例，位图只会向下生长；
-            // 而且位图这条分支没有任何越界钳制（文本才有），所以放大的位图底部一旦越过视图底边就会被整块裁掉。
-            // 修复关键：算出放大后位图到底“长高了多少（占视图高度的比例）”，把 line 相应上移，保持底边不动。
-            boolean bitmapHeightSet = (cue.bitmapHeight != Cue.DIMEN_UNSET);
-
-            float oldH;
-            float newH;
-            if (bitmapHeightSet) {
-                // 原有逻辑：cue 自带了高度比例，直接按倍数缩放（这部分保持原样，不影响其它位图字幕）
-                oldH = cue.bitmapHeight;
-                newH = oldH * s;
-            } else {
-                // PGS/VobSub 等未设置 bitmapHeight 的位图：ExoPlayer 会用“绘制宽度 × 位图宽高比”推算高度，
-                // 必须借字幕视图的宽高比把像素高度换算成“占视图高度的比例”，否则算不出高度增量（这正是原来放大被裁的原因）。
-                float viewportAspect = getSubtitleViewportAspect();   // 视图 宽/高，未布局时返回 0
-                if (viewportAspect > 0f && cue.bitmap.getWidth() > 0) {
-                    float bitmapAspect = (float) cue.bitmap.getHeight() / (float) cue.bitmap.getWidth();
-                    // 高度比例 = (视图宽 × 宽度比例 × 位图高宽比) / 视图高 = 宽度比例 × 视图宽高比 × 位图高宽比
-                    oldH = w * viewportAspect * bitmapAspect;       // w 为原始宽度比例
-                    newH = newW * viewportAspect * bitmapAspect;    // newW 为缩放后宽度比例
-                } else {
-                    // 拿不到视图尺寸（还没布局）时退回原行为，等布局完成后由视图尺寸监听触发重绘
-                    oldH = 0f;
-                    newH = 0f;
-                }
-            }
-
+            // ===== 3. 垂直方向：底边钉死、向上放大（高度同样用 sEff，与宽度锁死同一比例） =====
             int originalLineType = cue.lineType;
             if (originalLineType == Cue.TYPE_UNSET) {
                 originalLineType = Cue.LINE_TYPE_FRACTION;
             }
 
             if (originalLineType == Cue.LINE_TYPE_FRACTION) {
-                float originalLine = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
-                int originalLineAnchor = cue.lineAnchor;
-
-                float factor;
-                if (originalLineAnchor == Cue.ANCHOR_TYPE_END) {
-                    factor = 0f;            // 底边固定
-                } else if (originalLineAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
-                    factor = 0.5f;          // 中心固定
-                } else {
-                    factor = 1f;            // START（PGS 默认）：改为按底边固定
+                // 位图字幕的 line 恒按“占视图高度的比例”使用，谁贴线由 lineAnchor 决定；
+                // 先统一折算成“底边位置”，再改用 END 锚点，底边就固定不动、只向上生长
+                float line = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
+                float bottom0;
+                switch (cue.lineAnchor) {
+                    case Cue.ANCHOR_TYPE_END:      // line 就是底边
+                        bottom0 = line;
+                        break;
+                    case Cue.ANCHOR_TYPE_MIDDLE:   // line 是垂直中心
+                        bottom0 = line + h0 / 2f;
+                        break;
+                    default:                        // START / TYPE_UNSET：line 是顶边
+                        bottom0 = line + h0;
+                        break;
                 }
+                if (bottom0 < 0f) bottom0 = 0f;
+                if (bottom0 > 1f) bottom0 = 1f;
 
-                float newLine = originalLine + (oldH - newH) * factor;
-
-                // 边界保护：line 是相对视图高度的比例，越界会直接画到视图外
-                if (newLine < 0.0f) newLine = 0.0f;
-                if (newLine > 1f) newLine = 1f;
-
-                // 位图额外兜底：保证整张位图底边不越过视图底边，彻底避免放大后“下面被裁一块”
-                if (newH > 0f && newH <= 1f && newLine + newH > 1f) {
-                    newLine = 1f - newH;
-                }
-                if (newLine < 0.0f) newLine = 0.0f;
-
-                b.setLine(newLine, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(
-                        originalLineAnchor == Cue.TYPE_UNSET
-                                ? Cue.ANCHOR_TYPE_START
-                                : originalLineAnchor);
+                b.setLine(bottom0, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+                b.setBitmapHeight(h0 * sEff);
+            } else if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+                b.setBitmapHeight(h0 * sEff);
             }
-            // ========== 方向处理完成 ===========
 
-            if (bitmapHeightSet) {
-                b.setBitmapHeight(newH);
-            }
             out.add(b.build());
         }
         return out;
+    }
+
+    /** 解码器没给 bitmapHeight 时，用位图宽高比 + 画面宽高比，从宽度比例换算高度比例 */
+    private float naturalHeightFraction(Cue cue) {
+        float w = (cue.size == Cue.DIMEN_UNSET || cue.size <= 0f) ? 0.75f : cue.size;
+        int bw = cue.bitmap.getWidth();
+        int bh = cue.bitmap.getHeight();
+        if (bw <= 0 || bh <= 0) return 0.1f;
+        float viewRatio = 16f / 9f;
+        if (mExoSubtitleView != null
+                && mExoSubtitleView.getWidth() > 0
+                && mExoSubtitleView.getHeight() > 0) {
+            viewRatio = (float) mExoSubtitleView.getWidth() / mExoSubtitleView.getHeight();
+        }
+        return w * ((float) bh / bw) * viewRatio;
     }
 
     /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时下部被裁切 */
