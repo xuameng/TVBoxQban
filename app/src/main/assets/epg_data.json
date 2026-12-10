@@ -5251,7 +5251,7 @@
     {
       "tvid": "657",
       "epgid": "NewTV动作电影",
-      "name": "NewTV动作电影,动作电影,动作影视,NewTV動作電影,動作電影,动作电影台,動作電影台,動作影視,动作影视台,動作影視台,NewTV动作电影台,NewTV動作電影台",
+      "name": "NewTV动作电影,动作电影,动作影视,NewTV动作影视,NewTV动作影视台,NewTV動作電影,動作電影,动作电影台,動作電影台,動作影視,动作影视台,動作影視台,NewTV动作电影台,NewTV動作電影台",
       "status": "1",
       "note": "NewTV动作电影",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV动作电影.png"
@@ -5371,7 +5371,7 @@
     {
       "tvid": "672",
       "epgid": "NewTV精品记录",
-      "name": "NewTV精品记录,精品记录,NewTV精品記錄,精品記錄,精品记录台,精品記錄台,NewTV精品记录台,NewTV精品記錄台",
+      "name": "NewTV精品记录,精品记录,NewTV精品記錄,精品記錄,精品记录台,精品記錄台,NewTV精品记录台,NewTV精品記錄台,NewTV精品纪录,精品纪录",
       "status": "1",
       "note": "NewTV精品记录",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV精品记录.png"
@@ -5387,7 +5387,7 @@
     {
       "tvid": "674",
       "epgid": "NewTV超级电影",
-      "name": "NewTV超级电影,超级电影,超级影视,NewTV超級電影,超級電影,超级电影台,超級電影台,超級影視,超级影视台,超級影視台,NewTV超级电影台,NewTV超級電影台",
+      "name": "NewTV超级电影,超级电影,NewTV超級電影,超級電影,超级电影台,超級電影台,NewTV超级影视,NewTV超级影视台,NewTV超級影視,超級影視,超级影视台,超級影視台,NewTV超级电影台,NewTV超級電影台",
       "status": "1",
       "note": "NewTV超级电影",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV超级电影.png"
@@ -5395,7 +5395,7 @@
     {
       "tvid": "675",
       "epgid": "NewTV超级电视剧",
-      "name": "NewTV超级电视剧,超级电视剧,NewTV超級電視劇,超級電視劇,超级电视剧台,超級電視劇台,NewTV超级电视剧台,NewTV超級電視劇台",
+      "name": "NewTV超级电视剧,超级电视剧,NewTV超級電視劇,超級電視劇,超级电视剧台,超級電視劇台,NewTV超级电视剧台,NewTV超級電視劇台,NewTV超级电视",
       "status": "1",
       "note": "NewTV超级电视剧",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV超级电视剧.png"
