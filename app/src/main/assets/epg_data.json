@@ -2299,7 +2299,7 @@
     {
       "tvid": "288",
       "epgid": "J2",
-      "name": "J2,J2台",
+      "name": "J2,J2台,无线J2",
       "status": "1",
       "note": "J2",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/J2.png"
@@ -2355,18 +2355,18 @@
     {
       "tvid": "295",
       "epgid": "TVB明珠台",
-      "name": "TVB明珠台",
+      "name": "TVB明珠台,无线明珠台,无线明珠",
       "status": "1",
       "note": "TVB明珠台",
       "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/TVB2.png"
     },
     {
       "tvid": "296",
-      "epgid": "TVB星河频道",
-      "name": "TVB星河频道,TVB星河,TVB星河頻道,TVB星河频道台,TVB星河台,TVB星河頻道台",
+      "epgid": "香港有线",
+      "name": "香港有线,TVB有线,香港有线台,TVB香港有线台",
       "status": "1",
       "note": "TVB星河频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB星河.png"
+      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/TVB6.png"
     },
     {
       "tvid": "297",
@@ -2602,10 +2602,10 @@
     },
     {
       "tvid": "326",
-      "epgid": "HMC",
-      "name": "香港有线HollywoodMovieChannel,香港有線HollywoodMovieChannel,香港有线HollywoodMovieChannel台,香港有線HollywoodMovieChannel台",
+      "epgid": "HollywoodMovieChannel",
+      "name": "HollywoodMovieChannel,HollywoodMovieChannel台",
       "status": "1",
-      "note": "香港有线HollywoodMovieChannel",
+      "note": "HollywoodMovieChannel",
       "logo": null
     },
     {
@@ -5374,7 +5374,7 @@
       "name": "NewTV精品记录,精品记录,NewTV精品記錄,精品記錄,精品记录台,精品記錄台,NewTV精品记录台,NewTV精品記錄台,NewTV精品纪录,精品纪录",
       "status": "1",
       "note": "NewTV精品记录",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV精品记录.png"
+      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/NEWTV精品纪录.png"
     },
     {
       "tvid": "673",
