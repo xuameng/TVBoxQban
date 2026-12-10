@@ -2379,10 +2379,10 @@
     {
       "tvid": "298",
       "epgid": "TVB翡翠台",
-      "name": "TVB翡翠台,翡翠台",
+      "name": "TVB翡翠台,翡翠台,翡翠",
       "status": "1",
       "note": "TVB翡翠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/翡翠台.png"
+      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
     },
     {
       "tvid": "299",
@@ -2446,7 +2446,7 @@
       "name": "华丽翡翠台,華麗翡翠台",
       "status": "1",
       "note": "华丽翡翠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/华丽翡翠台.png"
+      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
     },
     {
       "tvid": "307",
@@ -2554,19 +2554,19 @@
     },
     {
       "tvid": "320",
-      "epgid": "翡翠台",
-      "name": "翡翠台,翡翠,TVB,TVB台",
+      "epgid": "面包台",
+      "name": "面包台,面包",
       "status": "1",
-      "note": "翡翠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/翡翠台.png"
+      "note": "面包台",
+      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
     },
     {
       "tvid": "321",
-      "epgid": "翡翠台backup",
-      "name": "翡翠台backup",
+      "epgid": "星空卫视",
+      "name": "星空卫视",
       "status": "1",
-      "note": "翡翠台backup",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/翡翠台.png"
+      "note": "星空卫视",
+      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
     },
     {
       "tvid": "322",
