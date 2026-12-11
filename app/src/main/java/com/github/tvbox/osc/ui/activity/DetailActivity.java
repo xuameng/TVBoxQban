@@ -1095,6 +1095,7 @@ public class DetailActivity extends BaseActivity {
                     tvPush.setFocusable(false);
                     llPlayerFragmentContainerBlock.setFocusable(false);
                     ivThumb.setFocusable(false);
+                    mGridViewFlag.setFocusable(false);
 
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -1119,6 +1120,7 @@ public class DetailActivity extends BaseActivity {
                     tvPush.setFocusable(true);
                     llPlayerFragmentContainerBlock.setFocusable(true);
                     ivThumb.setFocusable(true);
+                    mGridViewFlag.setFocusable(true);
 
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
@@ -1587,8 +1589,8 @@ public class DetailActivity extends BaseActivity {
     public void onBackPressed() {
         if (fullWindows) {
             if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
-            switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
             exitFullPreview();
+
             return;
         }
         else if (seriesSelect) {
@@ -1597,6 +1599,7 @@ public class DetailActivity extends BaseActivity {
                 switchTomGridViewFlag();  //xuameng 自动滚动到当前播放源
                 return;
             }else {
+                tvPlay.setFocusable(true);
                 tvPlay.requestFocus();        //xuameng修复播放退出到小窗口后再按返回键直接退出的问题，跳转到播放
                 return;
             }
@@ -1684,7 +1687,7 @@ public class DetailActivity extends BaseActivity {
         } else {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
         }
-
+            switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
         //全屏下禁用详情页几个按键的焦点 防止上键跑过来
         tvPlay.setFocusable(!fullWindows);
         tvSort.setFocusable(!fullWindows);
