@@ -1119,8 +1119,8 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
-        mGridViewFlag.setFocusable(false);
-        mSeriesGroupView.setFocusable(false);
+        mGridViewFlag.setFocusable(true);
+        mSeriesGroupView.setFocusable(true);
 }, 100);
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1596,14 +1596,13 @@ mGridView.postDelayed(() -> {
                     tvPush.setFocusable(false);
                     llPlayerFragmentContainerBlock.setFocusable(false);
                     ivThumb.setFocusable(false);
-        mGridViewFlag.setFocusable(false);
-        mSeriesGroupView.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
 
 	mGridView.requestFocus();
-mGridView.postDelayed(() -> {
-
+                    new Handler().postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
     tvPlay.setFocusable(true);
     tvSort.setFocusable(true);
     tvCollect.setFocusable(true);
@@ -1612,10 +1611,11 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
-        mGridViewFlag.setFocusable(true);
-        mSeriesGroupView.setFocusable(true);
+                        }
+                    }, 500);
 
-}, 500);
+
+
             return;
         }
         else if (seriesSelect) {
