@@ -1086,14 +1086,7 @@ public class DetailActivity extends BaseActivity {
                         realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
-tvPlay.setFocusable(false);
-tvSort.setFocusable(false);
-tvCollect.setFocusable(false);
-tvQuickSearch.setFocusable(false);
-tvDesc.setFocusable(false);
-tvPush.setFocusable(false);
-llPlayerFragmentContainerBlock.setFocusable(false);
-ivThumb.setFocusable(false);
+mGridView.setNextFocusForwardId(R.id.mGridView);
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                             @Override
@@ -1108,16 +1101,6 @@ ivThumb.setFocusable(false);
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
-
-mGridView.postDelayed(() -> {
-    tvPlay.setFocusable(true);
-    tvSort.setFocusable(true);
-    tvCollect.setFocusable(true);
-    tvQuickSearch.setFocusable(true);
-    tvDesc.setFocusable(true);
-    tvPush.setFocusable(true);
-    llPlayerFragmentContainerBlock.setFocusable(true);
-}, 100);
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1683,10 +1666,7 @@ mGridView.postDelayed(() -> {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
         }
 
-
         //全屏下禁用详情页几个按键的焦点 防止上键跑过来
-
-mGridView.postDelayed(() -> {
         tvPlay.setFocusable(!fullWindows);
         tvSort.setFocusable(!fullWindows);
         tvCollect.setFocusable(!fullWindows);
@@ -1694,9 +1674,6 @@ mGridView.postDelayed(() -> {
         tvDesc.setFocusable(!fullWindows);      //xuameng 内容简介
         tvPush.setFocusable(!fullWindows);    //xuameng 远程推送
         llPlayerFragmentContainerBlock.setFocusable(!fullWindows);
-}, 200);
-
-
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
