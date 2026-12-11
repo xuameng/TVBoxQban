@@ -884,8 +884,9 @@ public class DetailActivity extends BaseActivity {
             return;
         }
         mGridView.setSelection(i);
+		mGridView.requestFocus();
 
-	mGridView.requestFocus();
+
 mGridView.postDelayed(() -> {
 
     tvPlay.setFocusable(true);
@@ -896,8 +897,9 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
+		mGridView.requestFocus();
 
-}, 100);
+}, 200);
     }
 
     private void safeSelectMGridViewFlag(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
