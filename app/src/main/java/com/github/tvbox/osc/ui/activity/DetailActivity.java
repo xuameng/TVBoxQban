@@ -675,20 +675,6 @@ public class DetailActivity extends BaseActivity {
                 currentSeriesGroupView.isSelected();
             }
         });
-mGridView.setOnFocusChangeListener((v, hasFocus) -> {
-    if (hasFocus) {
-        tvPlay.setFocusable(true);
-        tvSort.setFocusable(true);
-        tvCollect.setFocusable(true);
-        tvQuickSearch.setFocusable(true);
-        tvDesc.setFocusable(true);
-        tvPush.setFocusable(true);
-        llPlayerFragmentContainerBlock.setFocusable(true);
-        ivThumb.setFocusable(true);
-        mGridViewFlag.setFocusable(false);
-        mSeriesGroupView.setFocusable(false);
-    }
-});
 
 
         setLoadSir(llLayout);
@@ -1692,7 +1678,8 @@ mGridView.setOnFocusChangeListener((v, hasFocus) -> {
         } else {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
         }
-
+        mGridView.requestFocus();              // 此刻没竞争者，焦点稳定落下
+        restoreFocusableSafely(200); 
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
@@ -1952,5 +1939,47 @@ mGridView.setOnFocusChangeListener((v, hasFocus) -> {
                 t.setPriority(Thread.NORM_PRIORITY - 1);
                 return t;
             });
+
+
+
+// 1. 关/开各收成一个方法，避免两处状态打架
+private void setBottomBarFocusable(boolean focusable) {
+    tvPlay.setFocusable(focusable);
+    tvSort.setFocusable(focusable);
+    tvCollect.setFocusable(focusable);
+    tvQuickSearch.setFocusable(focusable);
+    tvDesc.setFocusable(focusable);
+    tvPush.setFocusable(focusable);
+    llPlayerFragmentContainerBlock.setFocusable(focusable);
+    ivThumb.setFocusable(focusable);
+    mGridViewFlag.setFocusable(focusable);
+    mSeriesGroupView.setFocusable(focusable);
+}
+
+// 2. 守卫式恢复：焦点没真正落在网格上，就绝不开闸
+private final Handler mFocusHandler = new Handler(Looper.getMainLooper());
+private int mFocusRetry = 0;
+
+private final Runnable mRestoreFocusable = new Runnable() {
+    @Override
+    public void run() {
+        if (mGridView.getVisibility() != View.VISIBLE) return;   // 网格不可见就不开也不重试
+        if (!mGridView.hasFocus()) {
+            mGridView.requestFocus();
+            if (!mGridView.hasFocus() && mFocusRetry++ < 10) {   // 最多等约 300ms
+                mFocusHandler.postDelayed(this, 30);
+                return;
+            }
+        }
+        setBottomBarFocusable(true);   // 网格已持焦点，此刻开闸不会被顺手选走
+    }
+};
+
+private void restoreFocusableSafely(long delay) {
+    mFocusHandler.removeCallbacks(mRestoreFocusable);   // 去重，多次调用只留最后一个
+    mFocusRetry = 0;
+    mFocusHandler.postDelayed(mRestoreFocusable, delay);
+}
+
 
 }
