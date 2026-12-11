@@ -1035,6 +1035,7 @@ public class DetailActivity extends BaseActivity {
                         tvPlay.setVisibility(View.VISIBLE);
                         tvSort.setVisibility(View.VISIBLE);  //xuameng修复无播放数据倒序空指针
                         mEmptyPlayList.setVisibility(View.GONE);
+mGridView.requestFocus();
 
                         VodInfo vodInfoRecord = RoomDataManger.getVodInfo(sourceKey, vodId);
                         // xuameng读取历史记录：从摘要表读播放状态（不读大字段）
@@ -1086,7 +1087,7 @@ public class DetailActivity extends BaseActivity {
                         realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
-mGridView.setNextFocusForwardId(R.id.mGridView);
+
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                             @Override
@@ -1659,7 +1660,7 @@ mGridView.setNextFocusForwardId(R.id.mGridView);
         mGridView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mGridViewFlag.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mSeriesGroupView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
-
+mGridView.requestFocus();
         if (fullWindows){
             if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         } else {
