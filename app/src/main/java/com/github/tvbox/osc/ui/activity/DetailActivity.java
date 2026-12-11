@@ -1087,41 +1087,26 @@ public class DetailActivity extends BaseActivity {
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
 
-                    tvPlay.setFocusable(false);
-                    tvSort.setFocusable(false);
-                    tvCollect.setFocusable(false);
-                    tvQuickSearch.setFocusable(false);
-                    tvDesc.setFocusable(false); 
-                    tvPush.setFocusable(false);
-                    llPlayerFragmentContainerBlock.setFocusable(false);
-                    ivThumb.setFocusable(false);
-                    mGridViewFlag.setFocusable(false);
-
-                        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
-                        mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                            @Override
-                            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                                super.onScrollStateChanged(recyclerView, newState);
-                                if (newState == mGridView.SCROLL_STATE_IDLE) {   //xuameng剧集滚动完成后焦点选择为剧集
-                                    // 滚动已经停止，执行你需要的操作
-                                    //	mGridView.requestFocus();
-                                    safeSelectMGridView(vodInfo.playIndex);
-                                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
-                                }
-                            }
-                        });
-                        safeSelectMGridView(vodInfo.playIndex);
-
-                    tvPlay.setFocusable(true);
-                    tvSort.setFocusable(true);
-                    tvCollect.setFocusable(true);
-                    tvQuickSearch.setFocusable(true);
-                    tvDesc.setFocusable(true); 
-                    tvPush.setFocusable(true);
-                    llPlayerFragmentContainerBlock.setFocusable(true);
-                    ivThumb.setFocusable(true);
-                    mGridViewFlag.setFocusable(true);
-
+// 开始前：临时屏蔽按钮焦点
+tvPlay.setFocusable(false);
+tvSort.setFocusable(false);
+tvCollect.setFocusable(false);
+tvQuickSearch.setFocusable(false);
+tvDesc.setFocusable(false);
+tvPush.setFocusable(false);
+llPlayerFragmentContainerBlock.setFocusable(false);
+safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
+selectAndFocusSeries(vodInfo.playIndex);   //xuameng 选中并立即聚焦目标剧集
+// selectAndFocusSeries 成功 requestFocus 后恢复
+mGridView.postDelayed(() -> {
+    tvPlay.setFocusable(true);
+    tvSort.setFocusable(true);
+    tvCollect.setFocusable(true);
+    tvQuickSearch.setFocusable(true);
+    tvDesc.setFocusable(true);
+    tvPush.setFocusable(true);
+    llPlayerFragmentContainerBlock.setFocusable(true);
+}, 100);
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1590,7 +1575,7 @@ public class DetailActivity extends BaseActivity {
         if (fullWindows) {
             if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
             exitFullPreview();
-
+            switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
             return;
         }
         else if (seriesSelect) {
@@ -1599,7 +1584,6 @@ public class DetailActivity extends BaseActivity {
                 switchTomGridViewFlag();  //xuameng 自动滚动到当前播放源
                 return;
             }else {
-                tvPlay.setFocusable(true);
                 tvPlay.requestFocus();        //xuameng修复播放退出到小窗口后再按返回键直接退出的问题，跳转到播放
                 return;
             }
@@ -1687,7 +1671,7 @@ public class DetailActivity extends BaseActivity {
         } else {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
         }
-            switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+
         //全屏下禁用详情页几个按键的焦点 防止上键跑过来
         tvPlay.setFocusable(!fullWindows);
         tvSort.setFocusable(!fullWindows);
@@ -1696,7 +1680,7 @@ public class DetailActivity extends BaseActivity {
         tvDesc.setFocusable(!fullWindows);      //xuameng 内容简介
         tvPush.setFocusable(!fullWindows);    //xuameng 远程推送
         llPlayerFragmentContainerBlock.setFocusable(!fullWindows);
-        if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果显示小窗口播放就释放视频，修复退出还显示暂停图标等图标的BUG
+        if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
                 isPushUrl = false;
@@ -1818,25 +1802,31 @@ public class DetailActivity extends BaseActivity {
                 }
             }
         }
-    
-        // 2. 刷新列表显示
-        safeRefreshList(); 
-    
-        // 3. 确保即使不滚动也能执行选择操作
-        // 添加滚动监听器确保在任何情况下都能执行选择
-        mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                if (newState == mGridView.SCROLL_STATE_IDLE) {
-                    safeSelectMGridView(vodInfo.playIndex);
-                    mGridView.removeOnScrollListener(this);
-                }
-            }
-        });
-    
-        // 4. 立即检查是否需要直接执行选择（避免滚动不触发）
-        safeSelectMGridView(vodInfo.playIndex); 
+
+// 开始前：临时屏蔽按钮焦点
+tvPlay.setFocusable(false);
+tvSort.setFocusable(false);
+tvCollect.setFocusable(false);
+tvQuickSearch.setFocusable(false);
+tvDesc.setFocusable(false);
+tvPush.setFocusable(false);
+llPlayerFragmentContainerBlock.setFocusable(false);	
+// 2. 刷新列表显示
+safeRefreshList();
+// 3. 选中并聚焦目标剧集（不再等滚动结束）
+selectAndFocusSeries(vodInfo.playIndex);
+
+// selectAndFocusSeries 成功 requestFocus 后恢复
+mGridView.postDelayed(() -> {
+    tvPlay.setFocusable(true);
+    tvSort.setFocusable(true);
+    tvCollect.setFocusable(true);
+    tvQuickSearch.setFocusable(true);
+    tvDesc.setFocusable(true);
+    tvPush.setFocusable(true);
+    llPlayerFragmentContainerBlock.setFocusable(true);
+}, 100);
+
     }
 
     private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
@@ -1955,5 +1945,24 @@ public class DetailActivity extends BaseActivity {
                 t.setPriority(Thread.NORM_PRIORITY - 1);
                 return t;
             });
+
+
+
+// xuameng 选中并立即聚焦目标剧集，避免焦点先在播放/全屏按钮上闪一下
+private void selectAndFocusSeries(int index) {
+    if (mGridView == null) return;
+    final int target = Math.max(0, index);
+    // 全屏时列表是 GONE，无法聚焦，等退出全屏后再聚焦
+    if (mGridView.getVisibility() != View.VISIBLE) return;
+    mGridView.post(new Runnable() {
+        @Override
+        public void run() {
+            if (mGridView == null) return;
+            mGridView.setSelection(target);   // 选中目标剧集（库会滚动到该项）
+            mGridView.requestFocus();         // 立刻把焦点收回列表，按钮就不会再抢到焦点
+        }
+    });
+}
+
 
 }
