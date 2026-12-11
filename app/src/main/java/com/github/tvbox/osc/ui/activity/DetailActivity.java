@@ -1600,6 +1600,8 @@ mGridView.postDelayed(() -> {
         mSeriesGroupView.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+
+	mGridView.requestFocus();
 mGridView.postDelayed(() -> {
 
     tvPlay.setFocusable(true);
@@ -1610,9 +1612,9 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
-        mGridViewFlag.setFocusable(false);
-        mSeriesGroupView.setFocusable(false);
-	mGridView.requestFocus();
+        mGridViewFlag.setFocusable(true);
+        mSeriesGroupView.setFocusable(true);
+
 }, 500);
             return;
         }
