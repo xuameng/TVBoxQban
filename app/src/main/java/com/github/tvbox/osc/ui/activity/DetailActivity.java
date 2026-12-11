@@ -1110,7 +1110,7 @@ public class DetailActivity extends BaseActivity {
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
-
+mGridView.postDelayed(() -> {
     tvPlay.setFocusable(true);
     tvSort.setFocusable(true);
     tvCollect.setFocusable(true);
@@ -1121,7 +1121,7 @@ public class DetailActivity extends BaseActivity {
     ivThumb.setFocusable(true);
         mGridViewFlag.setFocusable(false);
         mSeriesGroupView.setFocusable(false);
-
+}, 100);
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
                         tvSort.setNextFocusUpId(R.id.mGridView); 
@@ -1600,6 +1600,7 @@ public class DetailActivity extends BaseActivity {
         mSeriesGroupView.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+mGridView.postDelayed(() -> {
 
     tvPlay.setFocusable(true);
     tvSort.setFocusable(true);
@@ -1612,6 +1613,7 @@ public class DetailActivity extends BaseActivity {
         mGridViewFlag.setFocusable(false);
         mSeriesGroupView.setFocusable(false);
 	mGridView.requestFocus();
+}, 500);
             return;
         }
         else if (seriesSelect) {
