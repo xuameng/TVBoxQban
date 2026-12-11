@@ -1093,6 +1093,8 @@ public class DetailActivity extends BaseActivity {
                     tvDesc.setFocusable(false); 
                     tvPush.setFocusable(false);
                     llPlayerFragmentContainerBlock.setFocusable(false);
+        mGridViewFlag.setFocusable(false);
+        mSeriesGroupView.setFocusable(false);
                     ivThumb.setFocusable(false);
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -1108,7 +1110,7 @@ public class DetailActivity extends BaseActivity {
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
-mGridView.postDelayed(() -> {
+
     tvPlay.setFocusable(true);
     tvSort.setFocusable(true);
     tvCollect.setFocusable(true);
@@ -1117,7 +1119,9 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
-}, 100);
+        mGridViewFlag.setFocusable(false);
+        mSeriesGroupView.setFocusable(false);
+
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
                         tvSort.setNextFocusUpId(R.id.mGridView); 
@@ -1592,10 +1596,11 @@ mGridView.postDelayed(() -> {
                     tvPush.setFocusable(false);
                     llPlayerFragmentContainerBlock.setFocusable(false);
                     ivThumb.setFocusable(false);
+        mGridViewFlag.setFocusable(false);
+        mSeriesGroupView.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
-mGridView.postDelayed(() -> {
-	mGridView.requestFocus();
+
     tvPlay.setFocusable(true);
     tvSort.setFocusable(true);
     tvCollect.setFocusable(true);
@@ -1604,7 +1609,9 @@ mGridView.postDelayed(() -> {
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
     ivThumb.setFocusable(true);
-}, 100);
+        mGridViewFlag.setFocusable(false);
+        mSeriesGroupView.setFocusable(false);
+	mGridView.requestFocus();
             return;
         }
         else if (seriesSelect) {
