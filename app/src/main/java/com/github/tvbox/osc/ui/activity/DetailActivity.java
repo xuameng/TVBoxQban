@@ -1116,7 +1116,7 @@ mGridView.postDelayed(() -> {
     tvDesc.setFocusable(true);
     tvPush.setFocusable(true);
     llPlayerFragmentContainerBlock.setFocusable(true);
-    ivThumb.setFocusable(false);
+    ivThumb.setFocusable(true);
 }, 100);
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1584,8 +1584,27 @@ mGridView.postDelayed(() -> {
     public void onBackPressed() {
         if (fullWindows) {
             if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
+                    tvPlay.setFocusable(false);
+                    tvSort.setFocusable(false);
+                    tvCollect.setFocusable(false);
+                    tvQuickSearch.setFocusable(false);
+                    tvDesc.setFocusable(false); 
+                    tvPush.setFocusable(false);
+                    llPlayerFragmentContainerBlock.setFocusable(false);
+                    ivThumb.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+mGridView.postDelayed(() -> {
+	mGridView.requestFocus();
+    tvPlay.setFocusable(true);
+    tvSort.setFocusable(true);
+    tvCollect.setFocusable(true);
+    tvQuickSearch.setFocusable(true);
+    tvDesc.setFocusable(true);
+    tvPush.setFocusable(true);
+    llPlayerFragmentContainerBlock.setFocusable(true);
+    ivThumb.setFocusable(true);
+}, 100);
             return;
         }
         else if (seriesSelect) {
