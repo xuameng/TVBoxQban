@@ -1035,7 +1035,6 @@ public class DetailActivity extends BaseActivity {
                         tvPlay.setVisibility(View.VISIBLE);
                         tvSort.setVisibility(View.VISIBLE);  //xuameng修复无播放数据倒序空指针
                         mEmptyPlayList.setVisibility(View.GONE);
-mGridView.requestFocus();
 
                         VodInfo vodInfoRecord = RoomDataManger.getVodInfo(sourceKey, vodId);
                         // xuameng读取历史记录：从摘要表读播放状态（不读大字段）
@@ -1087,7 +1086,14 @@ mGridView.requestFocus();
                         realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
-
+                    tvPlay.setFocusable(false);
+                    tvSort.setFocusable(false);
+                    tvCollect.setFocusable(false);
+                    tvQuickSearch.setFocusable(false);
+                    tvDesc.setFocusable(false); 
+                    tvPush.setFocusable(false);
+                    llPlayerFragmentContainerBlock.setFocusable(false);
+                    ivThumb.setFocusable(false);
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                             @Override
@@ -1102,7 +1108,16 @@ mGridView.requestFocus();
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
-
+mGridView.postDelayed(() -> {
+    tvPlay.setFocusable(true);
+    tvSort.setFocusable(true);
+    tvCollect.setFocusable(true);
+    tvQuickSearch.setFocusable(true);
+    tvDesc.setFocusable(true);
+    tvPush.setFocusable(true);
+    llPlayerFragmentContainerBlock.setFocusable(true);
+    ivThumb.setFocusable(false);
+}, 100);
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
                         tvSort.setNextFocusUpId(R.id.mGridView); 
@@ -1660,21 +1675,13 @@ mGridView.requestFocus();
         mGridView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mGridViewFlag.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mSeriesGroupView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
-mGridView.requestFocus();
+
         if (fullWindows){
             if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         } else {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
         }
 
-        //全屏下禁用详情页几个按键的焦点 防止上键跑过来
-        tvPlay.setFocusable(!fullWindows);
-        tvSort.setFocusable(!fullWindows);
-        tvCollect.setFocusable(!fullWindows);
-        tvQuickSearch.setFocusable(!fullWindows);
-        tvDesc.setFocusable(!fullWindows);      //xuameng 内容简介
-        tvPush.setFocusable(!fullWindows);    //xuameng 远程推送
-        llPlayerFragmentContainerBlock.setFocusable(!fullWindows);
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
