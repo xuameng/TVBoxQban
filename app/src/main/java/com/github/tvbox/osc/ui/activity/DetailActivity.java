@@ -303,16 +303,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvSort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-	        public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvSort);
         //xuameng : end
         ivThumb.setOnClickListener(new View.OnClickListener() {         //xuameng播放窗口点击图片播放视频
             @Override
@@ -331,16 +322,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-       tvPush.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvPush);
         //xuameng : end
 
         tvPlay.setOnClickListener(new View.OnClickListener() {
@@ -381,16 +363,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvPlay.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvPlay);
         //xuameng : end
 
         tvQuickSearch.setOnClickListener(new View.OnClickListener() {
@@ -426,16 +399,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvQuickSearch.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvQuickSearch);
         //xuameng : end
 
         tvCollect.setOnClickListener(new View.OnClickListener() {
@@ -455,16 +419,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvCollect.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvCollect);
         //xuameng : end
 
         tvPlayUrl.setOnClickListener(new View.OnClickListener() {
@@ -495,16 +450,8 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvDesc.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
+        bindBottomButtonFocus(tvDesc);
+        bindThumbFocusGuard(ivThumb);
         //xuameng : end
 
         tvDesc.setOnLongClickListener(new View.OnLongClickListener() {  //xuameng内容简介长按复制
@@ -733,9 +680,11 @@ public class DetailActivity extends BaseActivity {
 
     private boolean mGridFocusHolding = false;   // 是否正处于“把焦点锁回选集网格”的过程中
     private int mGridFocusHoldRetry = 0;
+    private int mGridFocusHoldStable = 0;
 
-    private static final int FOCUS_HOLD_MAX_RETRY = 100;    // 最长约 2 秒
+    private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
     private static final long FOCUS_HOLD_INTERVAL = 20L;
+    private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
 
     /** 详情页底部按键统一开关焦点（对应原先 setFullPreview 里那一批 setFocusable） */
     private void setDetailButtonsFocusable(boolean focusable) {
@@ -745,6 +694,7 @@ public class DetailActivity extends BaseActivity {
         if (tvQuickSearch != null) tvQuickSearch.setFocusable(focusable);
         if (tvDesc != null) tvDesc.setFocusable(focusable);
         if (tvPush != null) tvPush.setFocusable(focusable);
+        if (ivThumb != null) ivThumb.setFocusable(focusable);
         if (llPlayerFragmentContainerBlock != null) {
             //与 onGridViewFocusChange 的规则保持一致：网格不持焦且播放区可见时才可聚焦
             llPlayerFragmentContainerBlock.setFocusable(focusable
@@ -753,10 +703,46 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
+    /**
+     * 底部按键的焦点监听：保留原来的放大动画，同时在“把焦点锁回选集网格”的守护期间，
+     * 把误落到底部按键上的焦点同步（同一帧内）交还给选集网格；
+     * 因为是同步纠正，用户不会看到“闪到 tvPlay 再回到 mGridView”。
+     */
+    private void bindBottomButtonFocus(final View v) {
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) {
+                if (mGridFocusHolding && mGridView != null
+                        && mGridView.getVisibility() == View.VISIBLE
+                        && mGridView.isFocusable()) {
+                    //同步纠正：不播动画、不等待，直接在同一帧把焦点交回选集网格
+                    mGridView.requestFocus();
+                    return;
+                }
+                view.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
+            } else {
+                view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
+            }
+        });
+    }
+
+    /** 缩略图同样不能在守护期间抢走焦点 */
+    private void bindThumbFocusGuard(final View v) {
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus && mGridFocusHolding && mGridView != null
+                    && mGridView.getVisibility() == View.VISIBLE
+                    && mGridView.isFocusable()) {
+                mGridView.requestFocus();
+            }
+        });
+    }
+
     /** 把焦点锁回选集网格：网格拿到焦点、且列表不再滚动/布局之后，才给底部按键开闸 */
     private void holdFocusOnGrid() {
         mGridFocusHolding = true;
         mGridFocusHoldRetry = 0;
+        mGridFocusHoldStable = 0;
         mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
         mFocusHandler.post(mGridFocusHoldRunnable);
     }
@@ -767,32 +753,51 @@ public class DetailActivity extends BaseActivity {
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) {
                 //网格不可见（例如仍然处于全屏）：解除锁定，并且绝不开闸
                 mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
                 return;
             }
             if (isActivityDestroyed || isFinishing()) {
                 mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
                 return;
             }
             if (!mGridView.hasFocus()) {
                 mGridView.requestFocus();
             }
-            boolean idle = mGridView.hasFocus()
+            //关键：不能只判断“此刻没在滚动”。safeRefreshList() 之后的平滑滚动是
+            //customSeriesScrollPos() 里延迟 50ms 才启动的；只判断“此刻”会在滚动启动
+            //之前误判为空闲而提前开闸，等滚动真的跑起来回收了 item，焦点一丢，
+            //系统就会把焦点补给树里第一个可聚焦控件（tvPlay）。
+            //所以这里要求：网格已持焦 + 不在滚动 + 不在计算布局 + 列表已有子项，
+            //并且连续多帧都成立（跨过“滚动尚未启动”的那段空档）之后才开闸。
+            boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
-                    && !mGridView.isScrolling();
-            if (idle) {
-                //网格焦点已经稳定，此刻窗口里有焦点，开闸不会触发系统补焦
-                mGridFocusHolding = false;
-                setDetailButtonsFocusable(true);
-            } else if (mGridFocusHoldRetry++ < FOCUS_HOLD_MAX_RETRY) {
+                    && !mGridView.isScrolling()
+                    && mGridView.getChildCount() > 0;
+            if (stableNow) {
+                mGridFocusHoldStable++;
+                if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
+                    //网格焦点已经稳定，此刻窗口里有焦点，开闸不会触发系统补焦
+                    mGridFocusHolding = false;
+                    mGridFocusHoldStable = 0;
+                    setDetailButtonsFocusable(true);
+                    return;
+                }
+            } else {
+                mGridFocusHoldStable = 0;
+            }
+            if (mGridFocusHoldRetry++ < FOCUS_HOLD_MAX_RETRY) {
                 mFocusHandler.removeCallbacks(this);
                 mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
             } else {
-                //兜底：始终拿不到网格焦点时，只要窗口里已经有焦点（getCurrentFocus 不为空）
-                //就开闸，此时不会触发系统补焦；若窗口也没有焦点则保持关闸，等用户按键时再打开。
+                //兜底：等太久还没稳定（例如列表本身就是空的），先把焦点安置好再开闸，
+                //确保“窗口里已经有焦点”这一条成立，避免开闸瞬间系统把焦点补给底部按键。
                 mGridFocusHolding = false;
-                if (getCurrentFocus() != null) {
-                    setDetailButtonsFocusable(true);
+                mGridFocusHoldStable = 0;
+                if (getCurrentFocus() == null) {
+                    mGridView.requestFocus();
                 }
+                setDetailButtonsFocusable(true);
             }
         }
     };
