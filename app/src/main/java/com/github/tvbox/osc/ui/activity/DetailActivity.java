@@ -362,6 +362,7 @@ public class DetailActivity extends BaseActivity {
                 FastClickCheckUtil.check(v);
                 // 调用提取的方法
                 switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
+                App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
                 return true;
             }
         });
@@ -1086,6 +1087,15 @@ public class DetailActivity extends BaseActivity {
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
 
+                    tvPlay.setFocusable(false);
+                    tvSort.setFocusable(false);
+                    tvCollect.setFocusable(false);
+                    tvQuickSearch.setFocusable(false);
+                    tvDesc.setFocusable(false); 
+                    tvPush.setFocusable(false);
+                    llPlayerFragmentContainerBlock.setFocusable(false);
+                    ivThumb.setFocusable(false);
+
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                             @Override
@@ -1100,6 +1110,16 @@ public class DetailActivity extends BaseActivity {
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
+
+                    tvPlay.setFocusable(true);
+                    tvSort.setFocusable(true);
+                    tvCollect.setFocusable(true);
+                    tvQuickSearch.setFocusable(true);
+                    tvDesc.setFocusable(true); 
+                    tvPush.setFocusable(true);
+                    llPlayerFragmentContainerBlock.setFocusable(true);
+                    ivThumb.setFocusable(true);
+
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1567,8 +1587,8 @@ public class DetailActivity extends BaseActivity {
     public void onBackPressed() {
         if (fullWindows) {
             if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
-            exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+            exitFullPreview();
             return;
         }
         else if (seriesSelect) {
@@ -1814,7 +1834,6 @@ public class DetailActivity extends BaseActivity {
     
         // 4. 立即检查是否需要直接执行选择（避免滚动不触发）
         safeSelectMGridView(vodInfo.playIndex); 
-        App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
     }
 
     private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
