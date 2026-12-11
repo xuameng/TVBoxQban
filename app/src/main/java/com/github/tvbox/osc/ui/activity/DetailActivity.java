@@ -884,6 +884,20 @@ public class DetailActivity extends BaseActivity {
             return;
         }
         mGridView.setSelection(i);
+
+	mGridView.requestFocus();
+mGridView.postDelayed(() -> {
+
+    tvPlay.setFocusable(true);
+    tvSort.setFocusable(true);
+    tvCollect.setFocusable(true);
+    tvQuickSearch.setFocusable(true);
+    tvDesc.setFocusable(true);
+    tvPush.setFocusable(true);
+    llPlayerFragmentContainerBlock.setFocusable(true);
+    ivThumb.setFocusable(true);
+
+}, 100);
     }
 
     private void safeSelectMGridViewFlag(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
@@ -1598,24 +1612,6 @@ mGridView.postDelayed(() -> {
                     ivThumb.setFocusable(false);
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
-
-	mGridView.requestFocus();
-                    new Handler().postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-    tvPlay.setFocusable(true);
-    tvSort.setFocusable(true);
-    tvCollect.setFocusable(true);
-    tvQuickSearch.setFocusable(true);
-    tvDesc.setFocusable(true);
-    tvPush.setFocusable(true);
-    llPlayerFragmentContainerBlock.setFocusable(true);
-    ivThumb.setFocusable(true);
-                        }
-                    }, 500);
-
-
-
             return;
         }
         else if (seriesSelect) {
