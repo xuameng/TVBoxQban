@@ -667,6 +667,12 @@ public class DetailActivity extends BaseActivity {
 
     private void onGridViewFocusChange(View view, boolean hasFocus) {
         if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
+        if (mGridFocusHolding) {
+            //锁定期间不允许播放区容器变成可聚焦，避免选集网格短暂失焦时它被系统补焦。
+            //锁定结束时网格已持焦，此时的稳态值本来就应是 false，与本行结果一致，不会留下副作用。
+            llPlayerFragmentContainerBlock.setFocusable(false);
+            return;
+        }
         llPlayerFragmentContainerBlock.setFocusable(!hasFocus);
     }
 
@@ -738,11 +744,31 @@ public class DetailActivity extends BaseActivity {
         });
     }
 
-    /** 把焦点锁回选集网格：网格拿到焦点、且列表不再滚动/布局之后，才给底部按键开闸 */
+    /**
+     * 源列表 / 分组列表的焦点开关。
+     * 【本次修复的关键】mGridViewFlag、mSeriesGroupView 与选集网格是同级控件，
+     * 只要它们是可聚焦的，在“窗口暂时没有焦点”的那几帧同样会被系统补上焦点。
+     * 早先能正常工作的版本，在刷新 / 退全屏前会先把它们关掉，这一版漏掉了，
+     * 于是锁定期间焦点被补到 mGridViewFlag，守护再把焦点拉回 mGridView，
+     * 刷新重排又丢一次焦点……来回就成了“mGridView 与 mGridViewFlag 之间反复跳”。
+     */
+    private void setSideListsFocusable(boolean focusable) {
+        if (mGridViewFlag != null) mGridViewFlag.setFocusable(focusable);
+        if (mSeriesGroupView != null) mSeriesGroupView.setFocusable(focusable);
+    }
+
+    /**
+     * 把焦点锁回选集网格：锁定期间让底部按键和两个侧边列表都不可聚焦，
+     * 使窗口里唯一能聚焦的只有选集网格；等网格真正持焦、且列表不再滚动 / 布局之后，
+     * 再统一开闸。这样无论哪一帧短暂失去焦点，系统都只有一个候选可补，不会来回跳。
+     */
     private void holdFocusOnGrid() {
         mGridFocusHolding = true;
         mGridFocusHoldRetry = 0;
         mGridFocusHoldStable = 0;
+        if (mGridView != null) mGridView.setFocusable(true);
+        setDetailButtonsFocusable(false);
+        setSideListsFocusable(false);
         mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
         mFocusHandler.post(mGridFocusHoldRunnable);
     }
@@ -780,7 +806,9 @@ public class DetailActivity extends BaseActivity {
                     //网格焦点已经稳定，此刻窗口里有焦点，开闸不会触发系统补焦
                     mGridFocusHolding = false;
                     mGridFocusHoldStable = 0;
+                    if (!mGridView.hasFocus()) mGridView.requestFocus();
                     setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
                     return;
                 }
             } else {
@@ -798,6 +826,7 @@ public class DetailActivity extends BaseActivity {
                     mGridView.requestFocus();
                 }
                 setDetailButtonsFocusable(true);
+                setSideListsFocusable(true);
             }
         }
     };
@@ -1198,8 +1227,7 @@ public class DetailActivity extends BaseActivity {
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
 
-                        //xuameng 刷新前先关闸并把焦点锁回选集网格，避免刷新重排时焦点被系统补到 tvPlay
-                        setDetailButtonsFocusable(false);
+                        //xuameng 刷新前先把焦点锁回选集网格（底部按键、源列表、分组列表一起关闸），避免刷新重排时焦点被补到 tvPlay / mGridViewFlag
                         holdFocusOnGrid();
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -1740,6 +1768,7 @@ public class DetailActivity extends BaseActivity {
             mGridFocusHolding = false;
             mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
             setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
         }
         return super.onKeyDown(keyCode, event);
     }
@@ -1796,13 +1825,13 @@ public class DetailActivity extends BaseActivity {
         //随后选集网格再把焦点抢回来，就出现了“先闪到 tvPlay 再回到 mGridView”。
         //这里先关闸并把焦点锁回选集网格，等网格真正持焦、列表空闲之后，再延迟开闸。
         if (fullWindows) {
-            //全屏下禁用详情页几个按键的焦点 防止上键跑过来
+            //全屏下禁用详情页几个按键以及两个侧边列表的焦点 防止上键跑过来
             setDetailButtonsFocusable(false);
+            setSideListsFocusable(false);
         } else {
-            setDetailButtonsFocusable(false);
-            if (mGridView != null) {
-                mGridView.setFocusable(true);
-            }
+            //退全屏：统一交给 holdFocusOnGrid。
+            //它会先关掉底部按键与两个侧边列表、把焦点锁在选集网格上，
+            //等网格稳定后再统一开闸，避免焦点被系统补到 mGridViewFlag / tvPlay。
             holdFocusOnGrid();
         }
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
@@ -1929,8 +1958,7 @@ public class DetailActivity extends BaseActivity {
         }
     
         // 2. 刷新列表显示
-        //xuameng 刷新前先关闸并把焦点锁回选集网格，退回小窗口后不会闪到 tvPlay
-        setDetailButtonsFocusable(false);
+        //xuameng 刷新前先把焦点锁回选集网格（底部按键、源列表、分组列表一起关闸），退回小窗口后不会闪到 tvPlay / mGridViewFlag
         holdFocusOnGrid();
         safeRefreshList(); 
     
