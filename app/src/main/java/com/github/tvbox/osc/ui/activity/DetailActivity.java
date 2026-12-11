@@ -675,7 +675,19 @@ public class DetailActivity extends BaseActivity {
                 currentSeriesGroupView.isSelected();
             }
         });
-        mGridView.setOnFocusChangeListener((view, b) -> onGridViewFocusChange(view, b));
+mGridView.setOnFocusChangeListener((v, hasFocus) -> {
+    if (hasFocus) {
+        tvPlay.setFocusable(true);
+        tvSort.setFocusable(true);
+        tvCollect.setFocusable(true);
+        tvQuickSearch.setFocusable(true);
+        tvDesc.setFocusable(true);
+        tvPush.setFocusable(true);
+        llPlayerFragmentContainerBlock.setFocusable(true);
+        ivThumb.setFocusable(true);
+    }
+});
+
 
         setLoadSir(llLayout);
         if (fullWindows) {
@@ -707,10 +719,6 @@ public class DetailActivity extends BaseActivity {
         }, 50);
     }
 
-    private void onGridViewFocusChange(View view, boolean hasFocus) {
-        if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
-        llPlayerFragmentContainerBlock.setFocusable(!hasFocus);
-    }
 
     private void initCheckedSourcesForSearch() {
         mCheckSources = SearchHelper.getSourcesForSearch();
@@ -885,21 +893,6 @@ public class DetailActivity extends BaseActivity {
         }
         mGridView.setSelection(i);
 		mGridView.requestFocus();
-
-
-mGridView.postDelayed(() -> {
-
-    tvPlay.setFocusable(true);
-    tvSort.setFocusable(true);
-    tvCollect.setFocusable(true);
-    tvQuickSearch.setFocusable(true);
-    tvDesc.setFocusable(true);
-    tvPush.setFocusable(true);
-    llPlayerFragmentContainerBlock.setFocusable(true);
-    ivThumb.setFocusable(true);
-		mGridView.requestFocus();
-
-}, 200);
     }
 
     private void safeSelectMGridViewFlag(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
@@ -1109,8 +1102,6 @@ mGridView.postDelayed(() -> {
                     tvDesc.setFocusable(false); 
                     tvPush.setFocusable(false);
                     llPlayerFragmentContainerBlock.setFocusable(false);
-        mGridViewFlag.setFocusable(false);
-        mSeriesGroupView.setFocusable(false);
                     ivThumb.setFocusable(false);
                         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
                         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -1126,18 +1117,6 @@ mGridView.postDelayed(() -> {
                             }
                         });
                         safeSelectMGridView(vodInfo.playIndex);
-mGridView.postDelayed(() -> {
-    tvPlay.setFocusable(true);
-    tvSort.setFocusable(true);
-    tvCollect.setFocusable(true);
-    tvQuickSearch.setFocusable(true);
-    tvDesc.setFocusable(true);
-    tvPush.setFocusable(true);
-    llPlayerFragmentContainerBlock.setFocusable(true);
-    ivThumb.setFocusable(true);
-        mGridViewFlag.setFocusable(true);
-        mSeriesGroupView.setFocusable(true);
-}, 100);
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
                         tvSort.setNextFocusUpId(R.id.mGridView); 
