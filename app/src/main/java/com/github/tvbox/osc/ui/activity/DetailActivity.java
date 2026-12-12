@@ -883,13 +883,32 @@ public class DetailActivity extends BaseActivity {
 
     private List<Runnable> pauseRunnable = null;
 
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = vodInfo.playIndex;
+        if (i < 0 || i >= sl.size()) { i = vodInfo.playIndex = 0; }
+        return sl.get(i);
+    }
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries(String flag, int index) {
+        if (vodInfo == null || vodInfo.seriesMap == null || flag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(flag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = index;
+        if (i < 0 || i >= sl.size()) i = 0;
+        return sl.get(i);
+    }
+
     private void jumpToPlay() {
         if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
-            List<VodInfo.VodSeries> seriesList = vodInfo.seriesMap.get(vodInfo.playFlag);
-            if (seriesList != null && seriesList.size() > 0) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
                 preFlag = vodInfo.playFlag;
                 //更新播放地址
-                setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.playIndex).url);
+                setTextShow(tvPlayUrl, "播放地址：", seriesItem.url);
                 // 新增：记录当前播放的源和剧集索引
                 vodInfo.currentPlayFlag = vodInfo.playFlag;
                 vodInfo.currentPlayIndex = vodInfo.playIndex;
@@ -933,8 +952,8 @@ public class DetailActivity extends BaseActivity {
 
     private void isReverseXu() {       //xuameng 解决倒叙剧集播放错误问题
         if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
-            List<VodInfo.VodSeries> seriesList = vodInfo.seriesMap.get(vodInfo.playFlag);
-            if (seriesList != null && seriesList.size() > 0) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
                 preFlag = vodInfo.playFlag;
                 // 新增：记录当前播放的源和剧集索引
                 vodInfo.currentPlayFlag = vodInfo.playFlag;
@@ -1701,7 +1720,12 @@ public class DetailActivity extends BaseActivity {
                 playIndexForNote = vodInfo.playIndex;
             }
         
-            vodInfo.playNote = vodInfo.seriesMap.get(playFlagForNote).get(playIndexForNote).name;
+            VodInfo.VodSeries noteSeries = currentSeries(playFlagForNote, playIndexForNote);
+            if (noteSeries != null) {
+                vodInfo.playNote = noteSeries.name;
+            } else {
+                vodInfo.playNote = "";
+            }
         } catch (Throwable th) {
             vodInfo.playNote = "";
         }
