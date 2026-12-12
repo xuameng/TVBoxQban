@@ -1495,7 +1495,7 @@ public class DetailActivity extends BaseActivity {
                             holdFocusOnGrid();                    
                             // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
                             updateSeriesAdapterData();
-                    
+                    switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
                             // 8. 关键修复：保存历史记录时使用临时变量确保正确性
                             // 创建临时VodInfo副本，确保保存时使用正确的播放源信息
                             VodInfo saveVodInfo = new VodInfo();
