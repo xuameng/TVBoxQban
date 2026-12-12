@@ -1737,7 +1737,6 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
         isActivityDestroyed = true;
         try {
             if (searchExecutorService != null) {
@@ -1764,6 +1763,7 @@ public class DetailActivity extends BaseActivity {
         OkGo.getInstance().cancelTag("lrc_load");  //xuameng 歌词加载
         releasePlayFragment();
         EventBus.getDefault().unregister(this);
+        super.onDestroy();
     }
 
     @Override
