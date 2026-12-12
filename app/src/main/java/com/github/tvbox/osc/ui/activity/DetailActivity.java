@@ -266,7 +266,7 @@ public class DetailActivity extends BaseActivity {
         };
         mSeriesGroupView.setAdapter(seriesGroupAdapter);
 
-        //xuameng 记录两个侧边列表原始的焦点下降策略，供焦点锁定期间临时屏蔽子项、解锁后还原
+        //xuameng 记录节目源、节目组供焦点锁定期间临时屏蔽子项、解锁后还原
         mFlagDescendantFocusability = mGridViewFlag.getDescendantFocusability();
         mGroupDescendantFocusability = mSeriesGroupView.getDescendantFocusability();
 
@@ -307,8 +307,8 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvSort);
-        //xuameng : end
+        bindBottomButtonFocus(tvSort);  //xuameng 图标放大动画
+
         ivThumb.setOnClickListener(new View.OnClickListener() {         //xuameng播放窗口点击图片播放视频
             @Override
             public void onClick(View v) {
@@ -326,8 +326,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvPush);
-        //xuameng : end
+        bindBottomButtonFocus(tvPush); //xuameng 图标放大动画
 
         tvPlay.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -367,8 +366,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvPlay);
-        //xuameng : end
+        bindBottomButtonFocus(tvPlay);  //xuameng 图标放大动画
 
         tvQuickSearch.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -403,8 +401,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvQuickSearch);
-        //xuameng : end
+        bindBottomButtonFocus(tvQuickSearch); //xuameng 图标放大动画
 
         tvCollect.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -423,8 +420,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvCollect);
-        //xuameng : end
+        bindBottomButtonFocus(tvCollect);  //xuameng 图标放大动画
 
         tvPlayUrl.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -454,8 +450,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        bindBottomButtonFocus(tvDesc);
-        //xuameng : end
+        bindBottomButtonFocus(tvDesc); //xuameng 图标放大动画
 
         tvDesc.setOnLongClickListener(new View.OnLongClickListener() {  //xuameng内容简介长按复制
             @Override
@@ -632,12 +627,8 @@ public class DetailActivity extends BaseActivity {
             }
         });
         mGridView.setOnFocusChangeListener((view, b) -> onGridViewFocusChange(view, b));
-        //xuameng 锁定期兜底：焦点万一被系统补到网格外面，延迟一帧再拉回选集网格。
-        //【绝对不能在焦点变化回调里同步调用 clearFocus() / requestFocus()】
-        //一次焦点变化还没分发完就又发起一次新的焦点变化，会形成
-        //“清除→补焦→再清除”的无限嵌套，进页面即 StackOverflowError / OutOfMemoryError
-        //（上一版就是在监听里同步 clearFocus，导致一进页面就崩）。
-        //这里只放心跳式的延迟任务，配合去重与次数上限，最多拉回有限次，不构成递归。
+
+        //xuameng 焦点锁定期兜底
         mGridView.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
             if (!mGridFocusHolding) return;
             if (newFocus == null || isInGridView(newFocus)) return;
@@ -678,8 +669,6 @@ public class DetailActivity extends BaseActivity {
     private void onGridViewFocusChange(View view, boolean hasFocus) {
         if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
         if (mGridFocusHolding) {
-            //锁定期间不允许播放区容器变成可聚焦，避免选集网格短暂失焦时它被系统补焦。
-            //锁定结束时网格已持焦，此时的稳态值本来就应是 false，与本行结果一致，不会留下副作用。
             llPlayerFragmentContainerBlock.setFocusable(false);
             return;
         }
@@ -687,11 +676,6 @@ public class DetailActivity extends BaseActivity {
     }
 
     // ==================== xuameng 焦点防闪跳处理 ====================
-    // 原因：View 从“不可聚焦”变成“可聚焦”时，如果这一瞬间窗口里没有任何 View 持焦，
-    // 系统会把焦点直接补给这个刚变可聚焦的 View。退全屏时选集网格刚可见、还没拿到焦点，
-    // 此时若给底部按键开闸，排在第一个的 tvPlay 就会被补上焦点，网格随后再抢回来 → 闪跳。
-    // 解决：底部按键的开闸一律推迟到“网格已持焦点、且列表不滚动不布局”之后再执行。
-
     private final Handler mFocusHandler = new Handler(Looper.getMainLooper());
 
     private boolean mGridFocusHolding = false;   // 是否正处于“把焦点锁回选集网格”的过程中
@@ -699,16 +683,16 @@ public class DetailActivity extends BaseActivity {
     private int mPullFocusBackCount = 0;         //xuameng 兜底拉回次数上限
     private int mGridFocusHoldRetry = 0;
     private int mGridFocusHoldStable = 0;
-    //xuameng 源列表 / 分组列表原始的焦点下降策略；锁定焦点时临时改成 BLOCK_DESCENDANTS，
-    //解锁时按这里记录的值还原，避免破坏原有的方向键导航
-    private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
+
+    //详情页节目源、节目组焦点
+    private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;  
     private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
 
     private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
     private static final long FOCUS_HOLD_INTERVAL = 20L;
     private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
 
-    /** 详情页底部按键统一开关焦点（对应原先 setFullPreview 里那一批 setFocusable） */
+    //详情页按键统一开关焦点
     private void setDetailButtonsFocusable(boolean focusable) {
         if (tvPlay != null) tvPlay.setFocusable(focusable);
         if (tvSort != null) tvSort.setFocusable(focusable);
@@ -716,7 +700,6 @@ public class DetailActivity extends BaseActivity {
         if (tvQuickSearch != null) tvQuickSearch.setFocusable(focusable);
         if (tvDesc != null) tvDesc.setFocusable(focusable);
         if (tvPush != null) tvPush.setFocusable(focusable);
-        if (ivThumb != null) ivThumb.setFocusable(focusable);
         if (llPlayerFragmentContainerBlock != null) {
             //与 onGridViewFocusChange 的规则保持一致：网格不持焦且播放区可见时才可聚焦
             llPlayerFragmentContainerBlock.setFocusable(focusable
@@ -725,12 +708,7 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
-    /**
-     * 底部按键的焦点监听：只保留原来的放大动画。
-     * 【不要在这里抢焦点】锁定期间这些按键本身就被 setFocusable(false) 关掉了，
-     * 焦点根本落不上来；开闸之后落到这里属于用户正常导航，也不该被抢走。
-     * 在焦点变化回调里同步 requestFocus() 会引发新的焦点分发，是递归隐患，必须去掉。
-     */
+    //xuameng 图标放大动画
     private void bindBottomButtonFocus(final View v) {
         v.setOnFocusChangeListener((view, hasFocus) -> {
             if (hasFocus) {
@@ -743,20 +721,8 @@ public class DetailActivity extends BaseActivity {
         });
     }
 
-    /**
-     * 源列表 / 分组列表的焦点开关。
-     * 【本次修复的关键】mGridViewFlag、mSeriesGroupView 与选集网格是同级控件，
-     * 只要它们是可聚焦的，在“窗口暂时没有焦点”的那几帧同样会被系统补上焦点。
-     * 早先能正常工作的版本，在刷新 / 退全屏前会先把它们关掉，这一版漏掉了，
-     * 于是锁定期间焦点被补到 mGridViewFlag，守护再把焦点拉回 mGridView，
-     * 刷新重排又丢一次焦点……来回就成了“mGridView 与 mGridViewFlag 之间反复跳”。
-     */
+    //节目源、节目组焦点开关
     private void setSideListsFocusable(boolean focusable) {
-        //xuameng 【关键修复】只 setFocusable(false) 是关不住焦点的：
-        //RecyclerView 的 itemView 自身是可聚焦的，容器不可聚焦后，焦点仍会被系统补到它的子项上；
-        //源列表 item 一旦被选中就会回调 onItemSelected → safeRefreshList()，刷新又让选集网格丢焦，
-        //于是“误补焦点到源列表 → 刷新 → 选集网格丢焦 → 焦点再次被补到源列表”来回几十下。
-        //所以这里连同“子项可聚焦性”一起屏蔽，锁定期间焦点根本进不了这两个列表。
         if (mGridViewFlag != null) {
             mGridViewFlag.setFocusable(focusable);
             mGridViewFlag.setDescendantFocusability(focusable
@@ -771,11 +737,7 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
-    /**
-     * 把焦点锁回选集网格：锁定期间让底部按键和两个侧边列表都不可聚焦，
-     * 使窗口里唯一能聚焦的只有选集网格；等网格真正持焦、且列表不再滚动 / 布局之后，
-     * 再统一开闸。这样无论哪一帧短暂失去焦点，系统都只有一个候选可补，不会来回跳。
-     */
+    //xuameng焦点锁定控制
     private void holdFocusOnGrid() {
         mGridFocusHolding = true;
         mGridFocusHoldRetry = 0;
@@ -783,14 +745,10 @@ public class DetailActivity extends BaseActivity {
         mPullFocusBackCount = 0;
         if (mGridView != null) {
             mGridView.setFocusable(true);
-            //能拿到就先拿住（此刻窗口通常仍有焦点，这一步不会引发系统补焦）；
-            //万一网格还没布局完拿不到，交给下面的轮询任务继续尝试。
             if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
                 mGridView.requestFocus();
             }
         }
-        //锁定期间底部按键和两个侧边列表一律不可聚焦：窗口里只剩选集网格一个候选，
-        //系统即使遇到短暂无焦点也无处可补，不会闪到 tvPlay / mGridViewFlag。
         setDetailButtonsFocusable(false);
         setSideListsFocusable(false);
         mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
@@ -815,12 +773,6 @@ public class DetailActivity extends BaseActivity {
             if (!mGridView.hasFocus()) {
                 mGridView.requestFocus();
             }
-            //关键：不能只判断“此刻没在滚动”。safeRefreshList() 之后的平滑滚动是
-            //customSeriesScrollPos() 里延迟 50ms 才启动的；只判断“此刻”会在滚动启动
-            //之前误判为空闲而提前开闸，等滚动真的跑起来回收了 item，焦点一丢，
-            //系统就会把焦点补给树里第一个可聚焦控件（tvPlay）。
-            //所以这里要求：网格已持焦 + 不在滚动 + 不在计算布局 + 列表已有子项，
-            //并且连续多帧都成立（跨过“滚动尚未启动”的那段空档）之后才开闸。
             boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
                     && !mGridView.isScrolling()
@@ -828,7 +780,6 @@ public class DetailActivity extends BaseActivity {
             if (stableNow) {
                 mGridFocusHoldStable++;
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
-                    //网格焦点已经稳定，此刻窗口里有焦点，开闸不会触发系统补焦
                     mGridFocusHolding = false;
                     mGridFocusHoldStable = 0;
                     if (!mGridView.hasFocus()) mGridView.requestFocus();
@@ -843,8 +794,6 @@ public class DetailActivity extends BaseActivity {
                 mFocusHandler.removeCallbacks(this);
                 mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
             } else {
-                //兜底：等太久还没稳定（例如列表本身就是空的），先把焦点安置好再开闸，
-                //确保“窗口里已经有焦点”这一条成立，避免开闸瞬间系统把焦点补给底部按键。
                 mGridFocusHolding = false;
                 mGridFocusHoldStable = 0;
                 if (getCurrentFocus() == null) {
@@ -856,11 +805,7 @@ public class DetailActivity extends BaseActivity {
         }
     };
 
-    /**
-     * 锁定期把焦点拉回选集网格的兜底任务。
-     * 【重点】这里只做“下一帧 requestFocus”，绝不做 clearFocus：
-     * 在焦点变化回调里同步 clearFocus 会再次触发焦点变化，形成无限嵌套并崩溃。
-     */
+    //锁定期把焦点拉回选集网格的兜底任务
     private final Runnable mPullFocusBackRunnable = new Runnable() {
         @Override
         public void run() {
@@ -872,7 +817,7 @@ public class DetailActivity extends BaseActivity {
         }
     };
 
-    /** 是否是方向键 / 确定键 */
+    //是否是方向键 / 确定键
     private boolean isDpadKey(int keyCode) {
         return keyCode == KeyEvent.KEYCODE_DPAD_UP
                 || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
@@ -882,7 +827,7 @@ public class DetailActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_ENTER;
     }
 
-    /** 判断某个 View 是否位于选集网格这棵子树里 */
+    //判断某个 View 是否位于选集网格这棵子树里
     private boolean isInGridView(View v) {
         View cur = v;
         while (cur != null) {
@@ -892,6 +837,7 @@ public class DetailActivity extends BaseActivity {
         }
         return false;
     }
+    // ==================== xuameng 焦点防闪跳处理 END ====================
 
     private void initCheckedSourcesForSearch() {
         mCheckSources = SearchHelper.getSourcesForSearch();
@@ -1266,26 +1212,11 @@ public class DetailActivity extends BaseActivity {
                         setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url);
                         realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
 
-                        //xuameng 刷新前先把焦点锁回选集网格（底部按键、源列表、分组列表一起关闸），
-                        //并且一定要早于源列表 setNewData：源列表重建瞬间同样会出现“无焦点”空档，
-                        //提前锁定后焦点进不了源列表 item，就不会触发 onItemSelected → 再次刷新
+                        //xuameng焦点锁定控制
                         holdFocusOnGrid();
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
-                        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
-                        mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                            @Override
-                            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                                super.onScrollStateChanged(recyclerView, newState);
-                                if (newState == mGridView.SCROLL_STATE_IDLE) {   //xuameng剧集滚动完成后焦点选择为剧集
-                                    // 滚动已经停止，执行你需要的操作
-                                    //	mGridView.requestFocus();
-                                    safeSelectMGridView(vodInfo.playIndex);
-                                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
-                                }
-                            }
-                        });
-                        safeSelectMGridView(vodInfo.playIndex);
+                        safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1492,10 +1423,9 @@ public class DetailActivity extends BaseActivity {
                                     }
                                 }
                             }
-                            holdFocusOnGrid();                    
+							
                             // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
                             updateSeriesAdapterData();
-                    switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
                             // 8. 关键修复：保存历史记录时使用临时变量确保正确性
                             // 创建临时VodInfo副本，确保保存时使用正确的播放源信息
                             VodInfo saveVodInfo = new VodInfo();
@@ -1755,10 +1685,8 @@ public class DetailActivity extends BaseActivity {
     @Override
     public void onBackPressed() {
         if (fullWindows) {
-            if (playFragment != null && playFragment.onBackPressed()) {
-                //xuameng 即使返回键交给播放器 Fragment 处理，也要先把详情页这一侧的焦点候选关掉。
-                //否则退全屏那一瞬间底部按键仍可聚焦，网格刚可见又没拿到焦点，焦点会被系统补到 tvPlay。
-                //若此刻网格仍处于全屏不可见，holdFocusOnGrid 的轮询会自行结束且不会误开闸，无副作用。
+            if (playFragment != null && playFragment.onBackPressed()) {  //xuameng上一级交给VODController控制
+                //xuameng焦点锁定控制
                 holdFocusOnGrid();
                 return;
             }
@@ -1810,9 +1738,7 @@ public class DetailActivity extends BaseActivity {
                 return true;
             }
         }
-        //xuameng 用户主动按方向键/确定键时，解除焦点锁定并打开底部按键焦点。
-        //此刻窗口必定已有焦点（getCurrentFocus 不为空），此时开闸不会触发系统补焦，因此不会闪跳；
-        //它同时是“网格长时间拿不到焦点”时的兜底，保证底部按键始终可用。
+        //xuameng 拿不到焦点时的兜底，保证底部按键始终可用。
         if (!fullWindows && isDpadKey(keyCode) && getCurrentFocus() != null) {
             mGridFocusHolding = false;
             mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
@@ -1865,24 +1791,15 @@ public class DetailActivity extends BaseActivity {
 
         if (fullWindows){
             if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
-        } else {
-	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
-        }
-
-        //xuameng 焦点防闪跳：退全屏时不能在“窗口还没有焦点”的状态下给底部按键开闸，
-        //否则系统会把焦点补给第一个由不可聚焦变为可聚焦的控件（即 tvPlay），
-        //随后选集网格再把焦点抢回来，就出现了“先闪到 tvPlay 再回到 mGridView”。
-        //这里先关闸并把焦点锁回选集网格，等网格真正持焦、列表空闲之后，再延迟开闸。
-        if (fullWindows) {
-            //全屏下禁用详情页几个按键以及两个侧边列表的焦点 防止上键跑过来
+            //xuameng全屏下禁用详情页所有焦点
             setDetailButtonsFocusable(false);
             setSideListsFocusable(false);
         } else {
-            //退全屏：统一交给 holdFocusOnGrid。
-            //它会先关掉底部按键与两个侧边列表、把焦点锁在选集网格上，
-            //等网格稳定后再统一开闸，避免焦点被系统补到 mGridViewFlag / tvPlay。
+	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+            //xuameng焦点锁定控制
             holdFocusOnGrid();
         }
+
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
@@ -1957,12 +1874,14 @@ public class DetailActivity extends BaseActivity {
             }, 100); // 延迟100ms重试
             return;
         }
-    
+		
         // 确保在主线程中执行
         if (vodInfo != null && vodInfo.playFlag != null) {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+                holdFocusOnGrid(); //xuameng焦点锁定控制
                 seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
@@ -2006,26 +1925,27 @@ public class DetailActivity extends BaseActivity {
             }
         }
     
-        // 2. 刷新列表显示
-        //xuameng 刷新前先把焦点锁回选集网格（底部按键、源列表、分组列表一起关闸），退回小窗口后不会闪到 tvPlay / mGridViewFlag
+        // 2. xuameng焦点锁定控制
         holdFocusOnGrid();
-        safeRefreshList(); 
     
-        // 3. 确保即使不滚动也能执行选择操作
-        // 添加滚动监听器确保在任何情况下都能执行选择
+        // 3. 自动滚动与选择播放剧集
+        safeRefreshListAndsafeSelectMGridView(); 
+    }
+
+    private void safeRefreshListAndsafeSelectMGridView() {      //xuameng 自动滚动与选择播放剧集
+        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 super.onScrollStateChanged(recyclerView, newState);
-                if (newState == mGridView.SCROLL_STATE_IDLE) {
+                if (newState == mGridView.SCROLL_STATE_IDLE) {  
+                    // mGridView.requestFocus();
                     safeSelectMGridView(vodInfo.playIndex);
-                    mGridView.removeOnScrollListener(this);
+                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
                 }
             }
         });
-    
-        // 4. 立即检查是否需要直接执行选择（避免滚动不触发）
-        safeSelectMGridView(vodInfo.playIndex); 
+        safeSelectMGridView(vodInfo.playIndex); //xuameng立即检查是否需要直接执行选择（避免滚动不触发）
     }
 
     private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
