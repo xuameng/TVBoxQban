@@ -821,8 +821,7 @@ public class DetailActivity extends BaseActivity {
             //系统就会把焦点补给树里第一个可聚焦控件（tvPlay）。
             //所以这里要求：网格已持焦 + 不在滚动 + 不在计算布局 + 列表已有子项，
             //并且连续多帧都成立（跨过“滚动尚未启动”的那段空档）之后才开闸。
-            boolean stableNow = mGridView.hasWindowFocus()
-                    && mGridView.hasFocus()
+            boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
                     && !mGridView.isScrolling()
                     && mGridView.getChildCount() > 0;
@@ -844,23 +843,15 @@ public class DetailActivity extends BaseActivity {
                 mFocusHandler.removeCallbacks(this);
                 mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
             } else {
-                //兜底：等太久还没稳定（例如列表本身就是空的）。
-                //【关键】只有窗口确实持有焦点时才允许开闸：窗口没有焦点时开闸，
-                //系统会把焦点补给树里第一个可聚焦控件（tvPlay），这正是要避免的闪跳。
-                //窗口此刻没有焦点（例如正被重试框压着、或退到了后台）就保持关闸，
-                //等 onWindowFocusChanged 重新拿到焦点后，再由 holdFocusOnGrid 统一开闸。
+                //兜底：等太久还没稳定（例如列表本身就是空的），先把焦点安置好再开闸，
+                //确保“窗口里已经有焦点”这一条成立，避免开闸瞬间系统把焦点补给底部按键。
                 mGridFocusHolding = false;
                 mGridFocusHoldStable = 0;
-                if (!mGridView.hasWindowFocus()) {
-                    setDetailButtonsFocusable(false);
-                    setSideListsFocusable(false);
-                } else {
-                    if (getCurrentFocus() == null) {
-                        mGridView.requestFocus();
-                    }
-                    setDetailButtonsFocusable(true);
-                    setSideListsFocusable(true);
+                if (getCurrentFocus() == null) {
+                    mGridView.requestFocus();
                 }
+                setDetailButtonsFocusable(true);
+                setSideListsFocusable(true);
             }
         }
     };
@@ -875,7 +866,6 @@ public class DetailActivity extends BaseActivity {
         public void run() {
             if (!mGridFocusHolding) return;
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) return;
-            if (!mGridView.hasWindowFocus()) return;   //窗口没有焦点时拉回没有意义，等窗口获焦后由 holdFocusOnGrid 处理
             if (mGridView.hasFocus()) return;
             if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
             mGridView.requestFocus();
@@ -1148,24 +1138,6 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void initViewModel() {
-        //xuameng 【重试防闪跳·关键】数据刷新入口先关闸并锁定选集网格。
-        //第一次进入页面时窗口还没取得焦点，所以刷新途中的空档不会触发补焦，看不到闪跳；
-        //而播放失败“重试”是在已有焦点的小窗口里再次走这里，刷新途中（setVisibility /
-        //setNewData / setSpanCount / 平滑滚动）一旦出现“窗口暂无焦点”，底部按键又正好可聚焦，
-        //系统就会把焦点补给排在最前的 tvPlay，随后选集网格再把它抢回来 → “重试后闪一下”。
-        //因此每次数据刷新前都先锁定，等网格真正持焦、列表空闲后再统一开闸。
-        if (mGridView != null && mGridView.getVisibility() == View.VISIBLE) {
-            holdFocusOnGrid();
-        } else {
-            //网格此刻还不可见：只关闸，不进入锁定（否则列表为空时会把锁定状态一直挂着）。
-            mGridFocusHolding = false;
-            mGridFocusHoldStable = 0;
-            mGridFocusHoldRetry = 0;
-            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
-            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
-            setDetailButtonsFocusable(false);
-            setSideListsFocusable(false);
-        }
         sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
         sourceViewModel.detailResult.observe(this, new Observer<AbsXml>() {
             @Override
@@ -1239,10 +1211,6 @@ public class DetailActivity extends BaseActivity {
                     }
 
                     if (vodInfo.seriesMap != null && vodInfo.seriesMap.size() > 0) {
-                        //xuameng 重试场景下窗口已经有焦点：先把焦点锁回选集网格再改可见性，
-                        //否则这几次 setVisibility / setNewData 会造成“窗口暂无焦点 + 底部按键可聚焦”的空档，
-                        //系统会把焦点补给排在最前的 tvPlay，随后选集网格再抢回来 → 先闪 tvPlay 再回网格
-                        holdFocusOnGrid();
                         mGridViewFlag.setVisibility(View.VISIBLE);
                         mGridView.setVisibility(View.VISIBLE);
                         tvPlay.setVisibility(View.VISIBLE);
@@ -1782,39 +1750,6 @@ public class DetailActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle outState) {
         outState.putBoolean(STATE_FULL_WINDOWS, fullWindows);
         super.onSaveInstanceState(outState);
-    }
-
-    /**
-     * xuameng 【焦点防闪跳·关键】窗口焦点变化处理。
-     * 第一次进入页面时窗口还没取得焦点，所以看不到闪跳；
-     * 而播放失败“重试”是在已经稳定的小窗口里再次走一次 initViewModel，
-     * 这个过程（弹重试框、监听回调、setVisibility / setNewData 刷新）会让窗口短暂失去焦点，
-     * 窗口重新获得焦点的那一刻，系统会把焦点补给树里第一个可聚焦控件（正好是排在最前的 tvPlay），
-     * 随后选集网格再把它抢回来 → 这就是“重试后先闪到 tvPlay 再跳回 mGridView”的来源。
-     * 因此：失去焦点时立刻关闸，重新获得焦点时先把焦点锁回选集网格、稳定后再统一开闸。
-     */
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (isActivityDestroyed) return;
-        if (mGridView == null) return;
-        if (hasFocus) {
-            //重新获得焦点：锁定选集网格，等网格真正持焦、列表空闲后再开闸，
-            //这样系统补焦时窗口里只有选集网格一个候选，不会闪到 tvPlay
-            if (!fullWindows && mGridView.getVisibility() == View.VISIBLE) {
-                holdFocusOnGrid();
-            }
-        } else {
-            //失去焦点（弹出重试框 / 对话框 / 退到后台）：立刻关闸。
-            //否则窗口重新获焦那一刻，焦点会被系统补给 tvPlay。
-            mGridFocusHolding = true;
-            mGridFocusHoldStable = 0;
-            mGridFocusHoldRetry = 0;
-            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
-            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
-            setDetailButtonsFocusable(false);
-            setSideListsFocusable(false);
-        }
     }
 
     @Override
