@@ -1172,9 +1172,8 @@ public class DetailActivity extends BaseActivity {
                     }
                     mVideo = absXml.movie.videoList.get(0);
                     mVideo.id = vodId;
-
-                    if (mVideo.sourceKey.contains("配置中心") 
-                        || mVideo.sourceKey.toLowerCase().contains("config")) {  //xuameng 配置中心判断如是就返回
+                    //xuameng 配置中心判断如是就返回
+                    if (mVideo.sourceKey != null && (mVideo.sourceKey.contains("配置中心") || mVideo.sourceKey.toLowerCase().contains("config"))) { 
                         showConfig();
                         return;
                     }
@@ -1446,10 +1445,11 @@ public class DetailActivity extends BaseActivity {
                             String originalDisplayFlag = vodInfo.playFlag;
                     
                             // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
-                            if (vodInfo.currentPlayFlag == null) {
-                                vodInfo.currentPlayFlag = vodInfo.playFlag;
-                            }
-                    
+                            if (vodInfo.currentPlayFlag == null) { 
+                                vodInfo.currentPlayFlag = vodInfo.playFlag; 
+                                if (vodInfo.currentPlayFlag == null) return; 
+                            }   
+							
                             // 3. 更新当前播放源的索引
                             vodInfo.currentPlayIndex = newIndex;
                     
