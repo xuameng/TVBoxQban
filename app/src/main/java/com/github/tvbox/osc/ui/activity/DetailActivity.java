@@ -492,8 +492,7 @@ public class DetailActivity extends BaseActivity {
                 if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
-                //xuameng 焦点锁定期间，源列表这边只是被系统误补了焦点，并不是用户主动选择；
-                //此时绝不能刷新，否则会形成“误补焦点→刷新→重排丢焦→再次误补”的死循环
+                //xuameng 焦点锁定期间不能刷新防止死循环
                 if (mGridFocusHolding) {
                     return;
                 }
@@ -592,7 +591,7 @@ public class DetailActivity extends BaseActivity {
 
             @Override
             public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-                if (mGridFocusHolding) return;   //xuameng 锁定期间误补上来的焦点不算用户选择，避免触发刷新
+                if (mGridFocusHolding) return;   //xuameng 锁定期间避免触发刷新
                 TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
                 txtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
                 if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
@@ -668,6 +667,7 @@ public class DetailActivity extends BaseActivity {
 
     private void onGridViewFocusChange(View view, boolean hasFocus) {
         if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
+        //xuameng 锁定期间避免获取焦点
         if (mGridFocusHolding) {
             llPlayerFragmentContainerBlock.setFocusable(false);
             return;
@@ -678,7 +678,7 @@ public class DetailActivity extends BaseActivity {
     // ==================== xuameng 焦点防闪跳处理 ====================
     private final Handler mFocusHandler = new Handler(Looper.getMainLooper());
 
-    private boolean mGridFocusHolding = false;   // 是否正处于“把焦点锁回选集网格”的过程中
+    private boolean mGridFocusHolding = false;   // 是否正处于焦点锁定状态中
 
     private int mPullFocusBackCount = 0;         //xuameng 兜底拉回次数上限
     private int mGridFocusHoldRetry = 0;
@@ -689,7 +689,7 @@ public class DetailActivity extends BaseActivity {
     private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
 
     private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
-    private static final long FOCUS_HOLD_INTERVAL = 20L;
+    private static final long FOCUS_HOLD_INTERVAL = 20L;    // 重试间隔
     private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
 
     //详情页按键统一开关焦点
@@ -760,9 +760,13 @@ public class DetailActivity extends BaseActivity {
         @Override
         public void run() {
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) {
-                //网格不可见（例如仍然处于全屏）：解除锁定，并且绝不开闸
+                //网格不可见解除锁定，并且绝不开闸
                 mGridFocusHolding = false;
                 mGridFocusHoldStable = 0;
+                if (!fullWindows) {                   // 小窗口下网格不可见属异常，直接把闸开回来
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
+                }
                 return;
             }
             if (isActivityDestroyed || isFinishing()) {
@@ -827,7 +831,7 @@ public class DetailActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_ENTER;
     }
 
-    //判断某个 View 是否位于选集网格这棵子树里
+    //判断子 View 是否位于选集网格这棵子树里
     private boolean isInGridView(View v) {
         View cur = v;
         while (cur != null) {
@@ -1426,6 +1430,7 @@ public class DetailActivity extends BaseActivity {
 							
                             // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
                             updateSeriesAdapterData();
+
                             // 8. 关键修复：保存历史记录时使用临时变量确保正确性
                             // 创建临时VodInfo副本，确保保存时使用正确的播放源信息
                             VodInfo saveVodInfo = new VodInfo();
@@ -1738,10 +1743,24 @@ public class DetailActivity extends BaseActivity {
                 return true;
             }
         }
-        //xuameng 拿不到焦点时的兜底，保证底部按键始终可用。
+        //xuameng 拿不到焦点时的兜底：只在锁定卡住、且列表已静止时才开闸
         if (!fullWindows && isDpadKey(keyCode) && getCurrentFocus() != null) {
+                && mGridFocusHolding                    // 只在锁定未结束时兜底
+                && mGridView != null
+                && mGridView.getVisibility() == View.VISIBLE
+                && !mGridView.isComputingLayout()
+                && !mGridView.isScrolling()             // 静止时才开，避免在重排空档开闸
+                && mGridView.hasFocus()) {              // 焦点已在网格上才开，杜绝无焦点开闸
             mGridFocusHolding = false;
             mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
+        } else if (!fullWindows && isDpadKey(keyCode) && tvPlay != null //xuameng 兜底 B：网格不可见（空列表/被隐藏）时，方向键本来没有落点，给底部按键一条出路
+                && tvPlay.getVisibility() == View.VISIBLE
+                && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
+            mGridFocusHolding = false;
+            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
             setDetailButtonsFocusable(true);
             setSideListsFocusable(true);
         }
