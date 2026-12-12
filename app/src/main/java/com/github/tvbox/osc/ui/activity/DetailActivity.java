@@ -1492,7 +1492,7 @@ public class DetailActivity extends BaseActivity {
                                     }
                                 }
                             }
-                    
+                            holdFocusOnGrid();                    
                             // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
                             updateSeriesAdapterData();
                     
