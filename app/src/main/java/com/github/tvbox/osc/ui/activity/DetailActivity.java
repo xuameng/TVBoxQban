@@ -1049,6 +1049,13 @@ public class DetailActivity extends BaseActivity {
             }, 20);
             return;
         }
+        //xuameng 统一收口：刷新选集列表一定会 setNewData 重建 item，重建瞬间网格必丢焦点。
+        //只要此刻底部按键 / 两个侧边列表还是可聚焦的，系统就会把焦点补给排在最前的 tvPlay。
+        //所以刷新前先锁一次焦点（已经在锁定期内就不要重复触发，避免不断重置等待计时）。
+        if (!mGridFocusHolding && !fullWindows
+                && mGridView != null && mGridView.getVisibility() == View.VISIBLE) {
+            holdFocusOnGrid();
+        }
         refreshList(); 
     }
 
@@ -1753,6 +1760,20 @@ public class DetailActivity extends BaseActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        //xuameng 【小窗口下重试那一下闪 tvPlay 的第二条来路】
+        //播放失败重试时窗口会短暂失去焦点（错误提示 / 播放器菜单收起），
+        //重新拿到窗口焦点时系统会把焦点补给树里第一个可聚焦控件，也就是 tvPlay。
+        //这里在小窗口状态下重新锁一次选集网格：锁定期只剩选集网格可聚焦，
+        //稳定之后再统一开闸，底部按键不受影响（用户一按方向键就会立即解除锁定）。
+        if (hasFocus && !fullWindows && mGridView != null
+                && mGridView.getVisibility() == View.VISIBLE && vodInfo != null) {
+            holdFocusOnGrid();
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (fullWindows) {
             if (playFragment != null && playFragment.onBackPressed()) {
@@ -1941,14 +1962,30 @@ public class DetailActivity extends BaseActivity {
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+            //xuameng 【小窗口下“播放失败重试”闪一下 tvPlay 的根因就在这里】
+            //replay 之后 PlayFragment 会 post RefreshEvent(TYPE_REFRESH, playIndex)，
+            //详情页收到后只走这一条分支：没有任何锁焦点动作，直接 seriesAdapter.setNewData() 重建选集列表。
+            //重建过程中持焦的剧集 item 被回收，选集网格当场丢失焦点；而此刻底部按键仍是可聚焦的，
+            //系统就把焦点补给树里第一个可聚焦控件（tvPlay），随后网格才把焦点拉回来 → “先闪 tvPlay 再回网格”。
+            //把焦点先锁回选集网格：底部按键、源列表、分组列表一起关闸，重建期间窗口里只剩选集网格一个候选，
+            //系统无从补焦，就不会再闪。
+            if (!fullWindows && mGridView != null && mGridView.getVisibility() == View.VISIBLE) {
+                holdFocusOnGrid();
+            }
             // 使用递归重试机制确保安全执行
             postDelayedWithRetry();
         }
     }
 
+    private int mSeriesDataRetryCount = 0;   //xuameng 重建选集列表的有限重试计数，避免 LayoutManager 始终为空时无限 post
+
     private void postDelayedWithRetry() {
         if (mGridViewLayoutMgr == null || mGridView == null) {
-            // 如果LayoutManager或GridView为空，延迟重试
+            // 如果LayoutManager或GridView为空，延迟重试（加次数上限，异常情况下不再无限递归）
+            if (mGridView == null || mSeriesDataRetryCount++ >= 20) {
+                mSeriesDataRetryCount = 0;
+                return;
+            }
             mGridView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
@@ -1957,12 +1994,25 @@ public class DetailActivity extends BaseActivity {
             }, 100); // 延迟100ms重试
             return;
         }
+        mSeriesDataRetryCount = 0;
     
         // 确保在主线程中执行
         if (vodInfo != null && vodInfo.playFlag != null) {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
                 seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                //xuameng 重建后把选集网格的选中项落回“正在播放的剧集”。
+                //否则列表重建完之后没有持焦 item，防闪跳轮询会一直等不到稳定焦点，
+                //一直到 4 秒兜底才开闸，底部按键会有一段按不动。
+                final int index = vodInfo.playIndex;
+                mGridView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (vodInfo == null || mGridView == null) return;
+                        customSeriesScrollPos(index);
+                        safeSelectMGridView(index);
+                    }
+                });
             }
         }
     }
