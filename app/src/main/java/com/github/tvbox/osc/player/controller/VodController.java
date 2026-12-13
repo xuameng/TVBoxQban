@@ -425,7 +425,7 @@ public class VodController extends BaseController {
         public void run() {
             String width = Integer.toString(mControlWrapper.getVideoSize()[0]);
             String height = Integer.toString(mControlWrapper.getVideoSize()[1]);
-            keepBottomFocus();
+            keepBottomFocus(); //xuameng 防止底栏焦点丢失
             if(isInPlaybackState()) { //xuameng 重新选择解析视频大小不刷新
                 mVideoSize.setText("[ " + width + " X " + height + " ]");
             }else{
@@ -2964,12 +2964,10 @@ public class VodController extends BaseController {
         }
     }
 
-
-private void keepBottomFocus() {
-    if (!isBottomVisible()) return;
-    if (mBottomRoot.findFocus() != null) return;   // 底栏已有焦点，不要打断用户
-    if (mxuPlay.isShown() && mxuPlay.isFocusable()) mxuPlay.requestFocus();
-}
-
+    private void keepBottomFocus() {  //xuameng 防止底栏焦点丢失
+        if (!isBottomVisible()) return;
+        if (mBottomRoot.findFocus() != null) return;   // 底栏已有焦点，不要打断用户
+        if (mxuPlay.isShown() && mxuPlay.isFocusable()) mxuPlay.requestFocus();
+    }
 
 }
