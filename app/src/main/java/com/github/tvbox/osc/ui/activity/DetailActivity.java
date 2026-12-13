@@ -1767,6 +1767,7 @@ public class DetailActivity extends BaseActivity {
         OkGo.getInstance().cancelTag("quick_search");
         OkGo.getInstance().cancelTag("pushVod");      //XUAMENG远程推送
         OkGo.getInstance().cancelTag("lrc_load");  //xuameng 歌词加载
+        playFragment.mVideoView.release();
         releasePlayFragment();
         EventBus.getDefault().unregister(this);
         super.onDestroy();
@@ -1802,7 +1803,6 @@ public class DetailActivity extends BaseActivity {
             try {
                 playFragment.setPlayTitle(false);
                 playFragment.setExitingPreview(true);
-                //playFragment.mVideoView.release();
             } catch (Throwable th) {
                 th.printStackTrace();
             }
