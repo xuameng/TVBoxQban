@@ -157,7 +157,6 @@ public class PlayFragment extends BaseLazyFragment {
     private boolean fullPreview  = false;  //xuameng 非小窗口模式返回后播放BUG
     boolean showPreview = Hawk.get(HawkConfig.SHOW_PREVIEW, true);  //xuameng true是显示小窗口,false是不显示小窗口
     private boolean subtitleOffsetLayoutBound = false;  //xuameng 字幕位移的布局监听只绑一次，避免多次播放重复叠加
-    private boolean parseLoadingSuppressed = false;  //xuameng 已开始播放后抑制“正在嗅探/解析播放地址”提示
 
     private boolean audioPlayback;  //xuameng音乐小窗口
     private boolean switchingPlayback;  //xuameng音乐小窗口
@@ -298,10 +297,6 @@ public class PlayFragment extends BaseLazyFragment {
         mVideoView.addOnStateChangeListener(new VideoView.SimpleOnStateChangeListener() {
             @Override
             public void onPlayStateChanged(int playState) {
-                if (isStartedPlayState(playState)) {   //xuameng 只要已开始播放，立即隐藏并抑制“正在嗅探/解析播放地址”与loading
-                    parseLoadingSuppressed = true;
-                    hideTip();
-                }
                 startDanmuIfReady();
                 if (reLoadDanmu){
                     setDanmuViewSettings(true);
@@ -922,10 +917,6 @@ public class PlayFragment extends BaseLazyFragment {
 
     void setTip(String msg, boolean loading, boolean err) {
         if (!isAdded()) return;
-        if (parseLoadingSuppressed && loading && !err) {   //xuameng 已有播放内容，不再弹出“正在嗅探/解析播放地址”这类提示
-            hideTip();
-            return;
-        }
         requireActivity().runOnUiThread(new Runnable() { //影魔
             @Override
             public void run() {
@@ -938,7 +929,6 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     void hideTip() {
-        parseLoadingSuppressed = true;   //xuameng 只要进入播放/已有播放内容，就抑制后续嗅探/解析提示
         mPlayLoadTip.setVisibility(View.GONE);
         mPlayLoading.setVisibility(View.GONE);
         mPlayLoadErr.setVisibility(View.GONE);
@@ -1852,7 +1842,9 @@ public class PlayFragment extends BaseLazyFragment {
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (hidden) {
-            stopAllPlayback();   //xuameng 退出/隐藏时停掉全部播放，原先只pause()会让嗅探WebView继续出声
+            if (mVideoView != null) {
+                mVideoView.pause();
+            }
         } else {
             if (mVideoView != null) {
                 mVideoView.resume();
@@ -1870,20 +1862,22 @@ public class PlayFragment extends BaseLazyFragment {
             sourceViewModel.playResult.removeObserver(playResultObserver);
             playResultObserver = null;
         }
-        stopAllPlayback();   //xuameng 退出立即停掉全部播放，且须在super.onDestroyView()之前，否则isAdded()为false会导致WebView销毁不生效
-        super.onDestroyView();
-        ApiConfig.get().setCurrentPlaySourceKey("");
-        EventBus.getDefault().unregister(this);
         if (danmuLoadController != null) { //xuameng 弹幕
             danmuLoadController.destroy();
             danmuLoadController = null;
         }
+        ApiConfig.get().setCurrentPlaySourceKey("");
+        stopParse();
+        stopLoadWebView(true);
         if (mVideoView != null) {
             mVideoView.release();
             mVideoView = null;
         }
         ClearOtherCache();
         mController.stopOther();
+        EventBus.getDefault().unregister(this);
+        super.onDestroyView();
+
     }
 
     private VodInfo mVodInfo;
@@ -2153,7 +2147,6 @@ public class PlayFragment extends BaseLazyFragment {
 
     public void play(boolean reset) {
         if(mVodInfo==null)return;
-        parseLoadingSuppressed = false;  //xuameng 重新开始播放，允许重新显示提示
         switchingPlayback = true;  //xuameng音乐小窗口
         audioPlayback = false;  //xuameng音乐小窗口
         playArtwork = "";  //xuameng音乐小窗口
@@ -2368,7 +2361,16 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     public void pauseForHidden() {
-        stopAllPlayback();   //xuameng 退出立即不播放任何内容（含嗅探WebView）
+        stopParse();
+        if (mVideoView != null) {
+            mVideoView.pause();
+            mVideoView.release();
+        }
+        mController.stopOther();
+        resetDanmuState();
+        webPlayUrl = null;
+        webHeaderMap = null;
+        initParseLoadFound();
     }
 
     void stopParse() {
@@ -2387,41 +2389,11 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
-    private void stopAllPlayback() {   //xuameng 退出/隐藏时一次性停掉嗅探WebView、播放器、音乐服务与第三方解析，确保立即无声
-        mHandler.removeCallbacksAndMessages(null);
-        SuperParse.stopJsonJx();
-        OkGo.getInstance().cancelTag("play");
-        OkGo.getInstance().cancelTag("json_jx");
-        OkGo.getInstance().cancelTag("lrc_load");
-        if (parseThreadPool != null) {
-            try {
-                parseThreadPool.shutdownNow();
-            } catch (Throwable th) {
-                th.printStackTrace();
-            }
-            parseThreadPool = null;
-        }
-        stopLoadWebView(true);            //关键：销毁嗅探WebView，否则退出后WebView仍在出声，mVideoView.release管不到
-        if (mVideoView != null) {
-            mVideoView.pause();
-            mVideoView.release();
-        }
-        mController.stopOther();
-        MusicPlaybackService.stop(getContext(), this);
-        switchingPlayback = false;
-        audioPlayback = false;
-        webPlayUrl = null;
-        webHeaderMap = null;
-        initParseLoadFound();
-        resetDanmuState();
-    }
-
     ExecutorService parseThreadPool;
 
     private void doParse(ParseBean pb) {
         if(mVideoView!= null) mVideoView.release();  //XUAMENG修复嗅探换源闪退
         stopParse();
-        parseLoadingSuppressed = false;  //xuameng 重新解析，允许重新显示提示
         initParseLoadFound();           
         if (pb.getType() == 4) {
             parseMix(pb,true);
@@ -2783,11 +2755,9 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     void stopLoadWebView(boolean destroy) {
-        final Activity act = (mActivity != null) ? mActivity
-                : (isAdded() ? requireActivity()
-                : (mContext instanceof Activity ? (Activity) mContext : null));
-        if (act == null) return;
-        act.runOnUiThread(new Runnable() {
+        if (mActivity == null) return;
+        if(!isAdded())return;
+        requireActivity().runOnUiThread(new Runnable() {
             @Override
             public void run() {
 
@@ -2795,7 +2765,6 @@ public class PlayFragment extends BaseLazyFragment {
                     mXwalkWebView.stopLoading();
                     mXwalkWebView.loadUrl("about:blank");
                     if (destroy) {
-                        //xuameng 该版本XWalkView没有onPause()方法，直接走onDestroy()释放并静音
                         mXwalkWebView.clearCache(true);
                         mXwalkWebView.removeAllViews();
                         mXwalkWebView.onDestroy();
@@ -2806,7 +2775,6 @@ public class PlayFragment extends BaseLazyFragment {
                     mSysWebView.stopLoading();
                     mSysWebView.loadUrl("about:blank");
                     if (destroy) {
-                        mSysWebView.onPause();
                         mSysWebView.clearCache(true);
                         mSysWebView.removeAllViews();
                         mSysWebView.destroy();
@@ -2830,20 +2798,6 @@ public class PlayFragment extends BaseLazyFragment {
             }
             return VideoParseRuler.checkIsVideoForParse(webUrl, url);
         }catch (Exception e){
-            return false;
-        }
-    }
-
-    boolean checkAudioFormat(String url) {   //xuameng 嗅探到音频流时同样要清提示并可接管，避免WebView自动播放音频让提示一直挂着
-        try {
-            if (TextUtils.isEmpty(url)) return false;
-            String u = url.toLowerCase();
-            int q = u.indexOf('?');
-            if (q > 0) u = u.substring(0, q);
-            return u.endsWith(".mp3") || u.endsWith(".m4a") || u.endsWith(".aac")
-                    || u.endsWith(".flac") || u.endsWith(".wav")
-                    || u.endsWith(".ogg") || u.endsWith(".opus") || u.endsWith(".mka");
-        } catch (Exception e) {
             return false;
         }
     }
@@ -3016,19 +2970,13 @@ public class PlayFragment extends BaseLazyFragment {
             }
 
             if (!ad) {
-                if (checkVideoFormat(url) || checkAudioFormat(url)) {
+                if (checkVideoFormat(url)) {
                     loadFoundVideoUrls.add(url);
                     loadFoundVideoUrlsHeader.put(url, headers);
                     LOG.i("echo-loadFoundVideoUrl:" + url );
                     if (loadFoundCount.incrementAndGet() == 1) {
                         stopLoadWebView(false);
                         SuperParse.stopJsonJx();
-                        mHandler.post(new Runnable() {   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading（切回主线程）
-                            @Override
-                            public void run() {
-                                hideTip();
-                            }
-                        });
                         url = loadFoundVideoUrls.poll();
                         mHandler.removeMessages(100);
                         String cookie = CookieManager.getInstance().getCookie(url);
@@ -3202,7 +3150,7 @@ public class PlayFragment extends BaseLazyFragment {
             }
             if (!ad ) {
 
-                if (checkVideoFormat(url) || checkAudioFormat(url)) {
+                if (checkVideoFormat(url)) {
                     HashMap<String, String> webHeaders = new HashMap<>();
                     Map<String, String> hds = request.getRequestHeaders();
                     if (hds != null && hds.keySet().size() > 0) {
@@ -3220,12 +3168,6 @@ public class PlayFragment extends BaseLazyFragment {
                     if (loadFoundCount.incrementAndGet() == 1) {
                         stopLoadWebView(false);
                         SuperParse.stopJsonJx();
-                        mHandler.post(new Runnable() {   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading（切回主线程）
-                            @Override
-                            public void run() {
-                                hideTip();
-                            }
-                        });
                         mHandler.removeMessages(100);
                         url = loadFoundVideoUrls.poll();
                         String cookie = CookieManager.getInstance().getCookie(url);
