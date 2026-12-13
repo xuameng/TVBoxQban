@@ -1798,11 +1798,11 @@ public class DetailActivity extends BaseActivity {
                 return;
             }
         }
-        else if (showPreview && playFragment != null) {    //xuameng如果显示小窗口播放就释放视频，修复退出还显示暂停图标等图标的BUG
+        else if (showPreview && playFragment != null) { 
             try {
                 playFragment.setPlayTitle(false);
                 playFragment.setExitingPreview(true);
-                playFragment.mVideoView.release();
+                //playFragment.mVideoView.release();
             } catch (Throwable th) {
                 th.printStackTrace();
             }
