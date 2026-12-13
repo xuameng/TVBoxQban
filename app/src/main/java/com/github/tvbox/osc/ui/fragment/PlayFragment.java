@@ -1866,18 +1866,17 @@ public class PlayFragment extends BaseLazyFragment {
             danmuLoadController.destroy();
             danmuLoadController = null;
         }
-        ApiConfig.get().setCurrentPlaySourceKey("");
         stopParse();
         stopLoadWebView(true);
         if (mVideoView != null) {
             mVideoView.release();
             mVideoView = null;
         }
+        ApiConfig.get().setCurrentPlaySourceKey("");
         ClearOtherCache();
         mController.stopOther();
         EventBus.getDefault().unregister(this);
         super.onDestroyView();
-
     }
 
     private VodInfo mVodInfo;
