@@ -1,1926 +1,1157 @@
-package com.github.tvbox.osc.ui.fragment;
+package com.github.tvbox.osc.ui.activity;
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
-import android.app.Activity;
-import android.content.Context;
-import android.content.pm.ActivityInfo;
-import android.graphics.Bitmap;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Color;
-import android.net.http.SslError;
-import android.os.Build;
-import android.text.Html;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Message;
+import android.os.Looper;
+import android.os.Build;
+import android.text.Html;
 import android.text.TextUtils;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.ConsoleMessage;
-import android.webkit.CookieManager;
-import android.webkit.JsPromptResult;
-import android.webkit.JsResult;
-import android.webkit.SslErrorHandler;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.FrameLayout;  //xuameng 音柱全屏与小窗口时大小变化
-import android.widget.FrameLayout.LayoutParams; //xuameng 音柱全屏与小窗口时大小变化
-import android.util.TypedValue;  //xuameng EXO调整字幕大小
-import com.github.tvbox.osc.util.parser.SuperParse;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import android.view.animation.BounceInterpolator;   //xuameng动画
+import android.graphics.PointF;
+import android.util.DisplayMetrics;
+import androidx.recyclerview.widget.LinearSmoothScroller;
+
+import androidx.fragment.app.FragmentContainerView;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.DiffUtil;
 
-import com.github.catvod.crawler.Spider;
-import com.google.gson.JsonObject;
+import com.chad.library.adapter.base.BaseQuickAdapter;
+import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.base.App;
-import com.github.tvbox.osc.base.BaseLazyFragment;
-import com.github.tvbox.osc.bean.ParseBean;
+import com.github.tvbox.osc.base.BaseActivity;
+import com.github.tvbox.osc.bean.AbsXml;
+import com.github.tvbox.osc.bean.Movie;
 import com.github.tvbox.osc.bean.SourceBean;
-import com.github.tvbox.osc.bean.Subtitle;
 import com.github.tvbox.osc.bean.VodInfo;
-import com.github.tvbox.osc.cache.CacheManager;
-import com.github.tvbox.osc.dlna.CastVideo;
+import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.event.RefreshEvent;
-import com.github.tvbox.osc.player.IjkMediaPlayer;
-import com.github.tvbox.osc.player.EXOmPlayer;
-import com.github.tvbox.osc.player.MyVideoView;
-import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
-import com.github.tvbox.osc.player.TrackInfo;
-import com.github.tvbox.osc.player.TrackInfoBean;
-import com.github.tvbox.osc.player.controller.VodController;
-import com.github.tvbox.osc.server.ControlManager;
-import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
-import com.github.tvbox.osc.ui.dialog.CastDeviceDialog;
-import com.github.tvbox.osc.ui.dialog.SearchSubtitleDialog;
-import com.github.tvbox.osc.ui.dialog.SelectDialog;
-import com.github.tvbox.osc.ui.dialog.SubtitleDialog;
-import com.github.tvbox.osc.util.AdBlocker;
+import com.github.tvbox.osc.picasso.RoundTransformation;
+import com.github.tvbox.osc.ui.adapter.SeriesAdapter;
+import com.github.tvbox.osc.ui.adapter.SeriesFlagAdapter;
+import com.github.tvbox.osc.ui.dialog.QuickSearchDialog;
+import com.github.tvbox.osc.ui.fragment.PlayFragment;
 import com.github.tvbox.osc.util.DefaultConfig;
-import com.github.tvbox.osc.util.FileUtils;
+import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.MD5;
-import com.github.tvbox.osc.util.PlayerHelper;
-import com.github.tvbox.osc.util.VideoParseRuler;
-import com.github.tvbox.osc.util.XWalkUtils;
-import com.github.tvbox.osc.util.thunder.Jianpian;
-import com.github.tvbox.osc.util.thunder.Thunder;
+import com.github.tvbox.osc.util.SearchHelper;
+import com.github.tvbox.osc.util.SubtitleHelper;
+import com.github.tvbox.osc.ui.dialog.DescDialog;     //xuameng 内容简介
+import com.github.tvbox.osc.ui.dialog.PushDialog;    //xuameng远程推送
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
+
+import com.github.tvbox.osc.cache.VodRecordSummary;
+import com.github.tvbox.osc.data.AppDataManager;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.lzy.okgo.OkGo;
 import com.lzy.okgo.callback.AbsCallback;
-import com.lzy.okgo.model.HttpHeaders;
 import com.lzy.okgo.model.Response;
-import com.obsez.android.lib.filechooser.ChooserDialog;
 import com.orhanobut.hawk.Hawk;
-
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.text.Cue;
-import com.github.tvbox.osc.bean.IJKCode;  //xuamengIJK切换用
+import com.owen.tvrecyclerview.widget.TvRecyclerView;
+import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
+import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
+import com.squareup.picasso.Picasso;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
-import org.jetbrains.annotations.NotNull;
-import org.json.JSONException;
 import org.json.JSONObject;
-import org.json.JSONArray;  //xuameng 修复B站base64视频解析URL为 JSON的情况
-import org.xwalk.core.XWalkJavascriptResult;
-import org.xwalk.core.XWalkResourceClient;
-import org.xwalk.core.XWalkSettings;
-import org.xwalk.core.XWalkUIClient;
-import org.xwalk.core.XWalkView;
-import org.xwalk.core.XWalkWebResourceRequest;
-import org.xwalk.core.XWalkWebResourceResponse;
 
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.FileOutputStream;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.net.URLEncoder;
-import me.jessyan.autosize.utils.AutoSizeUtils;  //xuameng 音柱全屏与小窗口时大小变化
-import me.jessyan.autosize.AutoSize;
-import tv.danmaku.ijk.media.player.IMediaPlayer;
-import tv.danmaku.ijk.media.player.IjkTimedText;
-import xyz.doikki.videoplayer.player.AbstractPlayer;
-import xyz.doikki.videoplayer.player.ProgressManager;
-import xyz.doikki.videoplayer.player.VideoView;
 
-import com.github.tvbox.osc.util.SubtitleHelper;  //xuameng 保存字幕颜色信息用
+import me.jessyan.autosize.utils.AutoSizeUtils;
 
-import com.github.tvbox.osc.ui.dialog.DanmuSettingDialog;  //xuameng 弹幕
-import com.github.tvbox.osc.ui.dialog.EpisodeDialog;  //xuameng 剧集列表
-import com.github.tvbox.osc.player.danmu.DanmuLoadController; //xuameng 弹幕
-import com.github.tvbox.osc.api.DanmakuApi; //xuameng 弹幕
-import com.github.tvbox.osc.ui.dialog.SearchDanmuDialog;  //xuameng 弹幕
-import master.flame.danmaku.ui.widget.DanmakuView; //xuameng弹幕
+import android.graphics.Paint;
+import android.text.TextPaint;
+import androidx.annotation.NonNull;
+import android.graphics.Typeface;
+import androidx.recyclerview.widget.RecyclerView;
+import com.github.tvbox.osc.util.ImgUtilDetail;   //xuameng base64图片
+/**
+ * @author xuameng
+ * @date :2025/06/01 配置中心判断  推送判断
+ * @description:
+ */
 
-public class PlayFragment extends BaseLazyFragment {
-    public MyVideoView mVideoView;  //xuameng 改成public以便被调用
-    private TextView mPlayLoadTip;
-    private ImageView mPlayLoadErr;
-    private ProgressBar mPlayLoading;
-    private VodController mController;
+public class DetailActivity extends BaseActivity {
+    private static final String STATE_FULL_WINDOWS = "detail_full_windows";
+    private LinearLayout llLayout;
+    private FragmentContainerView llPlayerFragmentContainer;
+    private View llPlayerFragmentContainerBlock;
+    private View llPlayerPlace;
+    private PlayFragment playFragment = null;
+    private ImageView ivThumb;
+    private TextView tvName;
+    private TextView tvYear;
+    private TextView tvSite;
+    private TextView tvArea;
+    private TextView tvLang;
+    private TextView tvType;
+    private TextView tvActor;
+    private TextView tvDirector;
+    private TextView tvPlayUrl;
+    private TextView tvDes;
+    private TextView tvDesc;  //xuameng 内容简介
+    private TextView tvPush;   //xuameng 远程推送
+    private TextView tvPlay;
+    private TextView tvSort;
+    private TextView tvQuickSearch;
+    private TextView tvCollect;
+    private TvRecyclerView mGridViewFlag;    //选源
+    private TvRecyclerView mGridView;            //选集
+    private TvRecyclerView mSeriesGroupView;      //xuameng多集组
+    private LinearLayout mEmptyPlayList;
     private SourceViewModel sourceViewModel;
-    private Observer<JSONObject> playResultObserver;
-    private Handler mHandler;
-    private boolean isJianpian = false;  //xuameng判断视频是否为荐片
-    private boolean selectExoTrack = false;  //xuameng判断exo选择音轨
-    private int mRetryCountExo = 0;  //xuameng播放出错计数器
-    private int mRetryCountIjk = 0;  //xuameng播放出错计数器
-    private int mRetryCountJP = 0;  //xuameng播放出错计数器
-    private static final int MAX_RETRIES = 2;  //xuameng播放出错切换2次
-    private int currentSubtitleStyle = 0; // xuameng当前字幕颜色索引
-    private boolean exitingPreview = false;  //xuameng是否彻底退出页面
-    private boolean fullPreview  = false;  //xuameng 非小窗口模式返回后播放BUG
+    private Movie.Video mVideo;
+    private VodInfo vodInfo;
+    private SeriesFlagAdapter seriesFlagAdapter;
+    private BaseQuickAdapter<String, BaseViewHolder> seriesGroupAdapter;
+    private SeriesAdapter seriesAdapter;  //选集列表
+    private LinearSmoothScroller smoothScroller;   //xuameng 滚动
+    public String vodId;
+    public String sourceKey;
+    public String firstsourceKey;
+    boolean seriesSelect = false;
+    boolean isPushUrl = false;   //xuameng 判断推送内容
+    boolean isShowConfig = false;  //xuameng 配置中心判断
+    private View seriesFlagFocus = null;
+    private String preFlag="";
+    private String realUrl="";
+    private V7GridLayoutManager mGridViewLayoutMgr = null;
+
+    // xuameng 各处 postDelayed 递归重试的次数上限计数
+    private static final int MAX_POST_RETRY = 50;  //重试的次数上限计数
+    private int mPostRetryCount = 0;        // postDelayedWithRetry
+    private int mScrollRetryCount = 0;      // customSeriesScrollPos
+    private int mRefreshListRetryCount = 0; // safeRefreshList
+    private int mSelectRetryCount = 0;      // safeSelectMGridView
+    private int mSelectFlagRetryCount = 0;  // safeSelectMGridViewFlag
+    private HashMap<String, String> mCheckSources = null;
+    private final ArrayList<String> seriesGroupOptions = new ArrayList<>();
+    private View currentSeriesGroupView;
+    private int GroupCount;
+    private android.view.ViewTreeObserver.OnGlobalFocusChangeListener mGlobalFocusChangeListener;  //xuameng 焦点锁定期兜底
+    private Handler mHandler = new Handler();  //xuameng 新增推送
+    private volatile boolean isActivityDestroyed = false;  //xuameng判断页面是否已关闭
     boolean showPreview = Hawk.get(HawkConfig.SHOW_PREVIEW, true);  //xuameng true是显示小窗口,false是不显示小窗口
-    private boolean subtitleOffsetLayoutBound = false;  //xuameng 字幕位移的布局监听只绑一次，避免多次播放重复叠加
-
-    private boolean audioPlayback;  //xuameng音乐小窗口
-    private boolean switchingPlayback;  //xuameng音乐小窗口
-    private String playArtwork;  //xuameng音乐小窗口
-
-    private DanmakuView mDanmuView; //xuameng 弹幕
-    private DanmuLoadController danmuLoadController; //xuameng 弹幕
-    private boolean reLoadDanmu  = false;  //xuameng 如果是解析嗅探地址重新下载弹幕
 
     @Override
     protected int getLayoutResID() {
-        return R.layout.activity_play;
+        return R.layout.activity_detail;
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void refresh(RefreshEvent event) {
-        if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
-            int size = (int) event.obj;
-            mController.mSubtitleView.setTextSize(size);
-            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
-            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-            applySubtitleOffset(SubtitleHelper.getTextOffset()); //xuameng 全屏/小窗切换后按新尺寸重算字幕上下偏移
-            mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
-            mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
-        } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
-            mController.mPauseIngXu();   //xuameng 全屏时如果是暂停状态就显示暂停图标
-        } else if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) { //xuameng 弹幕
-            setDanmuViewSettings(event.obj instanceof Boolean && (Boolean) event.obj);
-        } else if (event.type == RefreshEvent.TYPE_DANMU_REFRESH) { //xuameng 弹幕
-            checkDanmu(event.obj instanceof String ? (String) event.obj : "");
-        }else if (event.type == RefreshEvent.TYPE_PLAY_PUSH_ERROR) {  //xuameng远程推送解析数据为空判断
-            pauseForHidden();
-            mController.imageHide();  //xuameng隐藏图片
-            errorWithRetry("接收到推送数据错误", false);
-        } 
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        if (savedInstanceState != null) {
+            fullWindows = savedInstanceState.getBoolean(STATE_FULL_WINDOWS, false);
+        }
+        super.onCreate(savedInstanceState);
     }
 
     @Override
     protected void init() {
         EventBus.getDefault().register(this);
+        HawkConfig.intVod = true;  //xuameng判断进入播放
+        HawkConfig.saveHistory = false;  //xuameng判断存储历史记录
         initView();
-        initDanmuView(); //xuameng 弹幕
         initViewModel();
         initData();
-        Hawk.put(HawkConfig.PLAYER_IS_LIVE,false);  //xuameng新增
-        HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-    }
-
-    private void initDanmuView() { //xuameng 弹幕
-        mDanmuView = mController.getDanmuView();
-        danmuLoadController = new DanmuLoadController(mVideoView, mController, mDanmuView);
-    }
-
-    private void setDanmuViewSettings(boolean reload) { //xuameng 弹幕
-        if (danmuLoadController != null) danmuLoadController.applySettings(reload);
-    }
-
-    private void checkDanmu(String danmu) {  //xuameng 弹幕
-        checkDanmu(danmu, null);
-    }
-
-    private void checkDanmu(String danmu, DanmuLoadController.LoadCallback callback) {  //xuameng 弹幕
-        if (danmuLoadController != null) {
-            VodInfo.VodSeries series = mVodInfo == null ? null : getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-            danmuLoadController.check(danmu, mVodInfo == null ? "" : mVodInfo.name, series == null ? "" : series.name, callback);
-        }
-    }
-
-    private void startDanmuIfReady() {  //xuameng 弹幕
-        if (danmuLoadController != null) danmuLoadController.startIfReady();
-    }
-
-    private void resetDanmuState() {  //xuameng 弹幕
-        if (danmuLoadController != null) danmuLoadController.reset();
-    }
-
-    public long getSavedProgress(String url) {
-        int st = 0;
-        try {
-            st = mVodPlayerCfg.getInt("st");
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-        long skip = st * 1000L;
-        Object theCache=CacheManager.getCache(MD5.string2MD5(url));
-        if (theCache == null) {
-            return skip;
-        }
-        long rec = 0;
-        if (theCache instanceof Long) {
-            rec = (Long) theCache;
-        } else if (theCache instanceof String) {
-            try {
-                rec = Long.parseLong((String) theCache);
-            } catch (NumberFormatException e) {
-                LOG.i("echo-String value is not a valid long.");
-            }
-        } else {
-            LOG.i("echo-Value cannot be converted to long.");
-        }
-        return Math.max(rec, skip);
     }
 
     private void initView() {
-        mHandler = new Handler(new Handler.Callback() {
-            @Override
-            public boolean handleMessage(@NonNull Message msg) {
-                switch (msg.what) {
-                    case 100:
-                        stopParse();
-                        errorWithRetry("嗅探此源错误", false);
-                        break;
-                }
-                return false;
-            }
-        });
-        mVideoView = findViewById(R.id.mVideoView);
-        mPlayLoadTip = findViewById(R.id.play_load_tip);
-        mPlayLoading = findViewById(R.id.play_loading);
-        mPlayLoadErr = findViewById(R.id.play_load_error);
-        mController = new VodController(requireContext());
-        mController.setCanChangePosition(true);
-        mController.setEnableInNormal(true);
-        mController.setGestureEnabled(true);
-        ProgressManager progressManager = new ProgressManager() {
-            @Override
-            public void saveProgress(String url, long progress) {
-                if (progress == 0) return;    //xuameng 不save
-                CacheManager.save(MD5.string2MD5(url), progress);
-            }
+        llLayout = findViewById(R.id.llLayout);
+        llPlayerPlace = findViewById(R.id.previewPlayerPlace);
+        llPlayerFragmentContainer = findViewById(R.id.previewPlayer);
+        llPlayerFragmentContainerBlock = findViewById(R.id.previewPlayerBlock);
+        ivThumb = findViewById(R.id.ivThumb);
+        llPlayerPlace.setVisibility(showPreview ? View.VISIBLE : View.GONE);
+        ivThumb.setVisibility(!showPreview ? View.VISIBLE : View.GONE);
+        tvName = findViewById(R.id.tvName);
+        tvYear = findViewById(R.id.tvYear);
+        tvSite = findViewById(R.id.tvSite);
+        tvArea = findViewById(R.id.tvArea);
+        tvLang = findViewById(R.id.tvLang);
+        tvType = findViewById(R.id.tvType);
+        tvActor = findViewById(R.id.tvActor);
+        tvDirector = findViewById(R.id.tvDirector);
+        tvPlayUrl = findViewById(R.id.tvPlayUrl);
+        tvDes = findViewById(R.id.tvDes);
+        tvDesc = findViewById(R.id.tvDesc);  //xuameng 内容简介
+        tvPush = findViewById(R.id.tvPush);   //xuameng 远程推送
+        tvPlay = findViewById(R.id.tvPlay);
+        tvSort = findViewById(R.id.tvSort);
+        tvCollect = findViewById(R.id.tvCollect);
+        tvQuickSearch = findViewById(R.id.tvQuickSearch);
+        mEmptyPlayList = findViewById(R.id.mEmptyPlaylist);
+        mGridView = findViewById(R.id.mGridView);
+    //    mGridView.setHasFixedSize(true);  //xuameng固定大小用
+        mGridView.setHasFixedSize(false);
+        this.mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 6);
+        mGridView.setLayoutManager(this.mGridViewLayoutMgr);
+//        mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
 
+        smoothScroller = new LinearSmoothScroller(mContext) {
+             @Override
+             protected float calculateSpeedPerPixel(DisplayMetrics displayMetrics) {
+                 return 100f / displayMetrics.densityDpi;
+             }
+             @Override
+             public PointF computeScrollVectorForPosition(int targetPosition) {
+                 return mGridViewLayoutMgr.computeScrollVectorForPosition(targetPosition);
+             }
+         };
+
+        seriesAdapter = new SeriesAdapter(this.mGridViewLayoutMgr);
+        mGridView.setAdapter(seriesAdapter);
+        mGridViewFlag = findViewById(R.id.mGridViewFlag);
+        mGridViewFlag.setHasFixedSize(true);
+        mGridViewFlag.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        seriesFlagAdapter = new SeriesFlagAdapter();
+        mGridViewFlag.setAdapter(seriesFlagAdapter);
+        preFlag = "";
+        if (showPreview) {
+            ensurePlayFragment();
+            tvPlay.setText("全屏");
+        }
+
+        mSeriesGroupView = findViewById(R.id.mSeriesGroupView);
+        mSeriesGroupView.setHasFixedSize(true);
+        mSeriesGroupView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        seriesGroupAdapter = new BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_series_group, seriesGroupOptions) {
             @Override
-            public long getSavedProgress(String url) {
-                return PlayFragment.this.getSavedProgress(url);
+            protected void convert(BaseViewHolder helper, String item) {
+                TextView tvSeries = helper.getView(R.id.tvSeriesGroup);
+                tvSeries.setText(item);
+        //        if (helper.getLayoutPosition() == getData().size() - 1) {   //xuameng 选集分组
+        //            helper.itemView.setNextFocusRightId(R.id.tvPlay);
+        //        }
+                if (helper.getLayoutPosition() == getData().size() - 1) {
+                    helper.itemView.setId(View.generateViewId());
+                    helper.itemView.setNextFocusRightId(helper.itemView.getId()); 
+                }else {
+                    helper.itemView.setNextFocusRightId(View.NO_ID);   //xuameng不超出item
+                }
+                if(mGridViewFlag != null && mGridViewFlag.getVisibility() == View.VISIBLE) {
+                    helper.itemView.setNextFocusUpId(R.id.mGridViewFlag);
+                }else{
+                    helper.itemView.setNextFocusUpId(R.id.tvPlay);
+                }
+                if(mGridView != null && mGridView.getVisibility() == View.VISIBLE) {
+                    helper.itemView.setNextFocusDownId(R.id.mGridView);
+                }else{
+                    helper.itemView.setNextFocusDownId(R.id.tvPlay);
+                }
+
             }
         };
-        mVideoView.setProgressManager(progressManager);
-        mVideoView.addOnStateChangeListener(new VideoView.SimpleOnStateChangeListener() {
-            @Override
-            public void onPlayStateChanged(int playState) {
-                startDanmuIfReady();
-                if (reLoadDanmu){
-                    setDanmuViewSettings(true);
-				}
+        mSeriesGroupView.setAdapter(seriesGroupAdapter);
 
-                if (switchingPlayback) {  //xuameng音乐小窗口
-                    if (playState == VideoView.STATE_PLAYBACK_COMPLETED) {
-                        LOG.i("echo-music keep session while resolving next episode");
+        //xuameng 记录节目源、节目组供焦点锁定期间临时屏蔽子项、解锁后还原
+        mFlagDescendantFocusability = mGridViewFlag.getDescendantFocusability();
+        mGroupDescendantFocusability = mSeriesGroupView.getDescendantFocusability();
+
+        //禁用播放地址焦点
+        tvPlayUrl.setFocusable(false);
+
+        llPlayerFragmentContainerBlock.setOnClickListener(v -> {
+            enterFullPreview();
+        });
+
+        tvSort.setOnClickListener(new View.OnClickListener() {
+            @SuppressLint("NotifyDataSetChanged")
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                if (vodInfo != null && vodInfo.seriesMap.size() > 0) {
+                    // xuameng检查当前选中的源是否是正在播放的源
+                    if (vodInfo.currentPlayFlag != null && !vodInfo.playFlag.equals(vodInfo.currentPlayFlag)) {
+                        // xuameng当前选中的源不是正在播放的源，禁止倒序操作
+                        App.showToastShort(DetailActivity.this, "倒叙操作只可在当前正在播放的节目所在的列表中操作");
                         return;
-                    } else if (playState == VideoView.STATE_ERROR) {
-                        switchingPlayback = false;
-                        audioPlayback = false;
-                    } else if (isStartedPlayState(playState)) {
-                        Boolean audioOnly = getAudioOnlyPlayback();
-                        if (audioOnly != null) {
-                            switchingPlayback = false;
-                            audioPlayback = audioOnly;
-                        }
                     }
+
+                    vodInfo.reverseSort = !vodInfo.reverseSort;
+                    if (vodInfo.reverseSort){    //XUAMENG读取记录后显示BUG
+                        tvSort.setText("正序");
+                    }else{
+                        tvSort.setText("倒序");
+                    }
+
+                    vodInfo.reverse();
+                    List<VodInfo.VodSeries> sortList = vodInfo.seriesMap.get(vodInfo.playFlag);
+                    if (sortList != null) {
+                        vodInfo.playIndex = (sortList.size() - 1) - vodInfo.playIndex;
+                        if (vodInfo.playIndex < 0) vodInfo.playIndex = 0;
+                        if (vodInfo.playIndex >= sortList.size()) vodInfo.playIndex = sortList.size() - 1;
+                    }
+			   
+                    setSeriesGroupOptions();
+                    seriesAdapter.notifyDataSetChanged();
+                    isReverseXu();
                 }
-                if (!switchingPlayback) updateMusicSession();
             }
         });
-        mController.setListener(new VodController.VodControlListener() {
+
+        bindBottomButtonFocus(tvSort);  //xuameng 图标放大动画
+
+        ivThumb.setOnClickListener(new View.OnClickListener() {         //xuameng播放窗口点击图片播放视频
             @Override
-            public void showDanmuSetting() {   //xuameng 弹幕设置
-                DanmuSettingDialog dialog = new DanmuSettingDialog(requireContext(), mDanmuView);
-                dialog.setDanmuSearchListener(new DanmuSettingDialog.DanmuSearchListener() {
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                jumpToPlay();
+            }
+        });
+		
+        tvPush.setOnClickListener(new View.OnClickListener() {  //xuameng播放窗口中的远程推送
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                PushDialog pushDialog = new PushDialog(mContext);
+                pushDialog.show();
+            }
+        });
+
+        bindBottomButtonFocus(tvPush); //xuameng 图标放大动画
+
+        tvPlay.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                if (showPreview) {
+                    enterFullPreview();
+                } else {
+                    jumpToPlay();
+                }
+            }
+        });
+
+        //xuameng : 长按播放滚动
+        tvPlay.setOnLongClickListener(new View.OnLongClickListener() {       //xuameng长按播放滚动
+            @Override
+            public boolean onLongClick(View v) {
+                FastClickCheckUtil.check(v);
+                // 调用提取的方法
+                switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
+                App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
+                return true;
+            }
+        });
+
+        //xuameng长按推送复制播放地址
+        tvPush.setOnLongClickListener(new View.OnLongClickListener() {  
+            @Override
+            public boolean onLongClick(View v) {
+                FastClickCheckUtil.check(v);
+                //获取剪切板管理器
+                ClipboardManager cm = (ClipboardManager)getSystemService(mContext.CLIPBOARD_SERVICE);
+                //设置内容到剪切板
+                cm.setPrimaryClip(ClipData.newPlainText(null, tvPlayUrl.getText().toString().replace("播放地址：","")));
+                App.showToastShort(DetailActivity.this, "播放地址已复制！");
+                return true;
+            }
+        });
+
+        bindBottomButtonFocus(tvPlay);  //xuameng 图标放大动画
+
+        tvQuickSearch.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                startQuickSearch();
+                QuickSearchDialog quickSearchDialog = new QuickSearchDialog(DetailActivity.this);
+                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH, quickSearchData));
+                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD, quickSearchWord));
+                quickSearchDialog.show();
+                if (pauseRunnable != null && pauseRunnable.size() > 0) {
+                    searchExecutorService = Executors.newFixedThreadPool(5);
+                    for (Runnable runnable : pauseRunnable) {
+                        searchExecutorService.execute(runnable);
+                    }
+                    pauseRunnable.clear();
+                    pauseRunnable = null;
+                }
+                quickSearchDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
                     @Override
-                    public void openSearchDanmuDialog() {
-                        SearchDanmuDialog searchDanmuDialog = new SearchDanmuDialog(requireContext());
-                        searchDanmuDialog.setDanmuLoader(new SearchDanmuDialog.DanmuLoader() {
-                            @Override
-                            public void loadDanmu(String danmu) {
-                                if (!isAdded()) return;
-                                checkDanmu(danmu);
-                            }
-                        });
-                        VodInfo.VodSeries series = mVodInfo == null ? null : getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-                        searchDanmuDialog.setEpisode(series == null ? "" : series.name);
-                        searchDanmuDialog.setSearchWord(mVodInfo == null ? "" : mVodInfo.name);
-                        searchDanmuDialog.show();
-                    }
-                });
-                dialog.show();
-            }
-
-            @Override
-            public boolean toggleDanmu() {
-                return danmuLoadController != null && danmuLoadController.toggle();
-            }
-
-            @Override
-            public void searchDanmuUi(boolean longClick) {  //xuameng 弹幕搜索
-                VodInfo.VodSeries series = mVodInfo == null ? null : getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-                ApiConfig.get().searchDanmuUi(mVodInfo == null ? "" : mVodInfo.name, series == null ? "" : series.name, longClick);
-            }
-
-            @Override
-            public void playNext(boolean rmProgress) {
-                String preProgressKey = progressKey;
-                PlayFragment.this.playNext(rmProgress);
-                if (rmProgress && preProgressKey != null)
-                    CacheManager.delete(MD5.string2MD5(preProgressKey), 0);
-            }
-
-            @Override
-            public void playPre() {
-                PlayFragment.this.playPrevious();
-            }
-
-            @Override
-            public void showEpisodeDialog() {
-                PlayFragment.this.showEpisodeDialog();
-            }
-
-            @Override
-            public void changeParse(ParseBean pb) {
-                autoRetryCount = 0;
-                mRetryCountExo = 0;  //xuameng播放出错计数器重置
-                mRetryCountIjk = 0;
-                mRetryCountJP = 0;
-                reLoadDanmu  = true;  //xuameng 如果是解析嗅探地址重新下载弹幕
-                doParse(pb);
-            }
-
-            @Override
-            public void updatePlayerCfg() {
-                mVodInfo.playerCfg = mVodPlayerCfg.toString();
-                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, mVodPlayerCfg));
-            }
-
-            @Override
-            public void replay(boolean replay) {
-                autoRetryCount = 0;
-                mRetryCountExo = 0;  //xuameng播放出错计数器重置
-                mRetryCountIjk = 0;
-                mRetryCountJP = 0;
-                if(replay){  //xuameng新增
-                    play(true);
-                }else {
-                    play(false);
-                }  //xuameng新增完
-            }
-
-            @Override
-            public void errReplay() {
-                errorWithRetry("播放此源错误", false);
-            }
-
-            public void hideTipXu() {        //xuameng隐藏错误信息
-               if (mPlayLoadTip.getVisibility() == View.VISIBLE){
-                   mPlayLoadTip.setVisibility(View.GONE);
-               }
-               if (mPlayLoading.getVisibility() == View.VISIBLE){
-                   mPlayLoading.setVisibility(View.GONE);
-               }
-               if (mPlayLoadErr.getVisibility() == View.VISIBLE){
-                   mPlayLoadErr.setVisibility(View.GONE);
-               }
-            }
-
-            @Override
-            public void selectSubtitle() {
-                try {
-                    selectMySubtitle();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void selectAudioTrack() {
-                selectMyAudioTrack();
-            }
-
-            @Override
-            public void selectVideoTrack() {
-                selectMyVideoTrack();
-            }
-
-            @Override
-            public void prepared() {
-                initSubtitleView();
-                initAudioView();
-                if (mVideoView != null) mVideoView.prepared();
-                startDanmuIfReady(); //xuameng 弹幕
-                if (reLoadDanmu){
-                    setDanmuViewSettings(true);
-                }
-            }
-
-            @Override
-            public void startPlayUrl(String url, HashMap<String, String> headers) {  //xuameng广告过滤
-                if (!TextUtils.isEmpty(m3u8SourceUrl) && !isM3u8ProxyUrl(url)) clearM3u8ProxyUrl();
-                goPlayUrl(url, headers);
-            }
-
-            @Override
-            public void onM3u8ProxyUrl(String proxyUrl, String sourceUrl) {  //xuameng广告过滤
-                m3u8ProxyUrl = proxyUrl;
-                m3u8SourceUrl = sourceUrl;
-            }
-
-            @Override
-            public void clickCast() {   //xuameng 投屏
-                showCastDialog();
-            }
-        });
-        mVideoView.setVideoController(mController);
-    }
-
-    private void showCastDialog() {
-        if (TextUtils.isEmpty(webPlayUrl)) {
-            App.showToastShort(mContext, "播放地址为空！无法投屏！");
-            return;
-        }
-        HashMap<String, String> headers = webHeaderMap == null ? null : new HashMap<>(webHeaderMap);
-        CastVideo video = new CastVideo(getCastUrl(webPlayUrl), getCastTitle(), headers, getCastPosition());
-        CastDeviceDialog dialog = new CastDeviceDialog(requireActivity(), video);
-        dialog.setOnCastListener(new CastDeviceDialog.OnCastListener() {
-            @Override
-            public void onCastSuccess() {
-                if (mVideoView != null) mVideoView.pause();
-            }
-
-            @Override
-            public void onCastFailed() {
-            }
-        });
-        dialog.show();
-    }
-
-    private String getCastTitle() {
-        if (mVodInfo == null) return "聚汇影视";
-        try {
-            VodInfo.VodSeries series = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex);
-            return mVodInfo.name + " " + series.name;
-        } catch (Exception e) {
-            return TextUtils.isEmpty(mVodInfo.name) ? "聚汇影视" : mVodInfo.name;
-        }
-    }
-
-    private long getCastPosition() {
-        try {
-            return mVideoView == null ? 0 : mVideoView.getCurrentPosition();
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    private String getCastUrl(String url) {
-        if (TextUtils.isEmpty(url)) return url;
-        if (isM3u8ProxyUrl(url) && !TextUtils.isEmpty(m3u8SourceUrl)) return m3u8SourceUrl;
-        String local = ControlManager.get().getAddress(true);
-        String server = ControlManager.get().getAddress(false);
-        if (!TextUtils.isEmpty(local) && !TextUtils.isEmpty(server) && url.startsWith(local)) {
-            return server + url.substring(local.length());
-        }
-        return url;
-    }
-
-    private boolean isM3u8ProxyUrl(String url) {
-        return !TextUtils.isEmpty(m3u8ProxyUrl) && url.equals(m3u8ProxyUrl);
-    }
-
-    private void clearM3u8ProxyUrl() {
-        m3u8ProxyUrl = null;
-        m3u8SourceUrl = null;
-    }
-
-    //设置字幕
-    void setSubtitle(String path) {
-        if (path != null && path .length() > 0) {
-            // 设置字幕
-            mController.mSubtitleView.setVisibility(View.GONE);
-            mController.mSubtitleView.setSubtitlePath(path);
-            mController.mSubtitleView.setVisibility(View.VISIBLE);
-        }
-    }
-
-    void selectMySubtitle() throws Exception {
-        SubtitleDialog subtitleDialog = new SubtitleDialog(getActivity());
-        int playerType = mVodPlayerCfg.getInt("pl");
-        if (mController.mSubtitleView.hasInternal && playerType == 1 ||mController.mSubtitleView.hasInternal && playerType == 2) {
-            subtitleDialog.selectInternal.setVisibility(View.VISIBLE);
-        } else {
-            subtitleDialog.selectInternal.setVisibility(View.GONE);
-        }
-
-        // xuameng 读取保存的字幕颜色信息
-        currentSubtitleStyle = SubtitleHelper.getTextStyle();
-        // xuameng初始化对话框时传递当前样式和颜色数组
-        if (subtitleDialog != null) {
-            subtitleDialog.updateStyleButtons(currentSubtitleStyle, subtitleColors);
-        }
-
-        subtitleDialog.setSubtitleViewListener(new SubtitleDialog.SubtitleViewListener() {
-            @Override
-            public void setTextSize(int size) {
-                mController.mSubtitleView.setTextSize(size);
-                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
-                applyExoPgsScale(size);  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
-                mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
-                mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
-            }
-            @Override
-            public void setSubtitleDelay(int milliseconds) {
-                mController.mSubtitleView.setSubtitleDelay(milliseconds);
-            }
-            @Override
-            public void selectInternalSubtitle() {
-                selectMyInternalSubtitle();
-            }
-            @Override
-            public void setTextStyle(int style) {
-                setSubtitleViewTextStyle(style);
-                if (subtitleDialog != null) {
-                    subtitleDialog.updateStyleButtons(style, subtitleColors);  // xuameng 更新字幕颜色信息
-                }
-            }
-
-            @Override
-            //xuameng 字幕位移
-            public void setSubtitleOffset(int offset) {
-                SubtitleHelper.setTextOffset(offset);
-                applySubtitleOffset(offset);
-            }
-
-
-        });
-        subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
-            @Override
-            public void openSearchSubtitleDialog() {
-                SearchSubtitleDialog searchSubtitleDialog = new SearchSubtitleDialog(getActivity());
-                searchSubtitleDialog.setSubtitleLoader(new SearchSubtitleDialog.SubtitleLoader() {
-                    @Override
-                    public void loadSubtitle(Subtitle subtitle) {
-                        if (!isAdded()) return;
-                        requireActivity().runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                String zimuUrl = subtitle.getUrl();
-                                LOG.i("echo-Remote Subtitle Url: " + zimuUrl);
-                                mController.mSubtitleView.destroy();
-                                mController.mSubtitleView.clearSubtitleCache();
-                                mController.mSubtitleView.isInternal = true;
-                                setSubtitle(zimuUrl);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
-                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕 
-                                if (searchSubtitleDialog != null) {
-                                    searchSubtitleDialog.dismiss();
-                                }
-                            }
-                        });
-                    }
-                });
-                if(mVodInfo.playFlag.contains("Ali")||mVodInfo.playFlag.contains("parse")){
-                    searchSubtitleDialog.setSearchWord(mVodInfo.playNote);
-                }else {
-                    searchSubtitleDialog.setSearchWord(mVodInfo.name);
-                }
-                searchSubtitleDialog.show();
-            }
-        });
-        subtitleDialog.setLocalFileChooserListener(new SubtitleDialog.LocalFileChooserListener() {
-            @Override
-            public void openLocalFileChooserDialog() {
-                new ChooserDialog(getActivity(),R.style.FileChooserXu)   //xuameng本地字幕风格
-                        .withResources(R.string.title_choose_file, R.string.title_choose, R.string.dialog_cancel)  //xuameng本地字幕风格
-                        .withFilter(false, false, "srt", "ass", "scc", "stl", "ttml")
-                        .withStartFile("/storage/emulated/0/Download")
-                        .withChosenListener(new ChooserDialog.Result() {
-                            @Override
-                            public void onChoosePath(String path, File pathFile) {
-                                LOG.i("echo-Local Subtitle Path: " + path);
-                                mController.mSubtitleView.destroy();
-                                mController.mSubtitleView.clearSubtitleCache();
-                                mController.mSubtitleView.isInternal = true;
-                                setSubtitle(path);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
-                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                            }
-                        })
-                        .build()
-                        .show();
-            }
-        });
-        subtitleDialog.show();
-    }
-
-    @SuppressLint("UseCompatLoadingForColorStateLists")
-    void setSubtitleViewTextStyle(int style) {   //xuameng 设置字幕颜色
-        if (style >= 0 && style < subtitleColors.length) {
-            // xuameng保存当前样式
-            currentSubtitleStyle = style;
-            SubtitleHelper.setTextStyle(style); // xuameng持久化存储
-            // xuameng设置字幕颜色
-            mController.mSubtitleView.setTextColor(subtitleColors[style]);
-            mController.mLrcView.setHighlightColor(subtitleColors[style]);  //xuameng LRC歌词字幕 高亮颜色
-            // xuameng更新按钮颜色        
-        }
-    }
-
-
-    void selectMyAudioTrack() {
-        if (mVideoView == null) return;
-        AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
-
-        TrackInfo trackInfo = null;
-        if (mediaPlayer instanceof IjkMediaPlayer) {
-            trackInfo = ((IjkMediaPlayer) mediaPlayer).getTrackInfo();
-        }
-        if (mediaPlayer instanceof EXOmPlayer) {
-            trackInfo = ((EXOmPlayer) mediaPlayer).getTrackInfo();
-        }
-        if (trackInfo == null) {
-            App.showToastShort(mContext, "没有音轨！");
-            return;
-        }
-        List<TrackInfoBean> bean = trackInfo.getAudio();
-        if (bean.size() < 1){
-            App.showToastShort(mContext, "没有内置音轨！");
-            return;
-        }
-
-        final int selectedId = trackInfo.getAudioSelected(false);   //xuameng判断音轨选择
-        SelectDialog<TrackInfoBean> dialog = new SelectDialog<>(getActivity());
-        dialog.setTip("切换音轨");
-        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<TrackInfoBean>() {
-            @Override
-            public void click(TrackInfoBean value, int pos) {
-                try {
-                    for (TrackInfoBean audio : bean) {
-                        audio.selected = isSameTrack(audio, value);
-                    }
-                    long progress = mediaPlayer.getCurrentPosition() - 3000L;//XUAMENG保存当前进度，//XUAMENG保存当前进度，回退3秒
-                    if (mediaPlayer instanceof IjkMediaPlayer) {
-                        ((IjkMediaPlayer)mediaPlayer).setTrack(value.trackId,progressKey);
-                    }
-                    if (mediaPlayer instanceof EXOmPlayer) {
-                        ((EXOmPlayer) mediaPlayer).selectExoTrackAudio(value,progressKey);
-                        selectExoTrack = true;  //xuameng 选择音轨
-                    }
-                    new Handler().postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            mediaPlayer.seekTo(progress);
-                            mController.initialVisualizer();  //xuameng切换音轨必须重载音柱，因为AudioSessionId会变
-                        }
-                    }, 200);
-                    dialog.dismiss();
-                } catch (Exception e) {
-                    LOG.e("切换音轨出错");
-                }
-            }
-
-            @Override
-            public String getDisplay(TrackInfoBean val) {
-                String name = val.name.replace("AUDIO,", "");
-                name = name.replace("N/A,", "");
-                name = name.replace(" ", "");
-                return name;
-            }
-        }, new DiffUtil.ItemCallback<TrackInfoBean>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-        }, bean, trackInfo.getAudioSelected(false));
-        dialog.show();
-    }
-
-    private boolean isSameTrack(TrackInfoBean left, TrackInfoBean right) {
-        return left.renderId == right.renderId
-                && left.trackGroupId == right.trackGroupId
-                && left.trackId == right.trackId;
-    }
-
-    void selectMyVideoTrack() {    //xuameng切换视轨
-        if (mVideoView == null) return;
-        AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
-        TrackInfo trackInfo = null;
-        if (mediaPlayer instanceof IjkMediaPlayer) {
-            trackInfo = ((IjkMediaPlayer) mediaPlayer).getTrackInfo();
-        } else if (mediaPlayer instanceof EXOmPlayer) {
-            trackInfo = ((EXOmPlayer) mediaPlayer).getTrackInfo();
-        }
-        if (trackInfo == null || trackInfo.getVideo().isEmpty()) {
-            App.showToastShort(mContext, "没有视轨");
-            return;
-        }
-        List<TrackInfoBean> tracks = trackInfo.getVideo();
-        SelectDialog<TrackInfoBean> dialog = new SelectDialog<>(getActivity());
-        dialog.setTip("切换视轨");
-        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<TrackInfoBean>() {
-            @Override
-            public void click(TrackInfoBean value, int pos) {
-                try {
-                    for (TrackInfoBean track : tracks) {
-                        track.selected = isSameTrack(track, value);
-                    }
-                    long progress = mediaPlayer.getCurrentPosition() - 3000L;//XUAMENG保存当前进度，//XUAMENG保存当前进度，回退3秒
-                    if (mediaPlayer instanceof IjkMediaPlayer) {
-                        ((IjkMediaPlayer) mediaPlayer).setTrack(value.trackId);
-                    } else if (mediaPlayer instanceof EXOmPlayer) {
-                        ((EXOmPlayer) mediaPlayer).selectExoTrackVideo(value);
-                    }
-                    new Handler().postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            mediaPlayer.seekTo(progress);
-                        }
-                    }, 200);
-                    dialog.dismiss();
-                } catch (Exception e) {
-                    LOG.e("echo-switch-video-track-error:" + e.getMessage());
-                }
-            }
-
-            @Override
-            public String getDisplay(TrackInfoBean val) {
-                String name = val.name.replace("VIDEO,", "");
-                name = name.replace("N/A,", "");
-                name = name.replace(" ", "");
-                return name;
-            }
-        }, new DiffUtil.ItemCallback<TrackInfoBean>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-        }, tracks, trackInfo.getVideoSelected(false));
-        dialog.show();
-    }
-
-    void selectMyInternalSubtitle() {
-        if (mVideoView == null) return;
-        AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
-
-        TrackInfo trackInfo = null;
-        if (mediaPlayer instanceof EXOmPlayer) {
-            trackInfo = ((EXOmPlayer)mediaPlayer).getTrackInfo();
-        }
-        if (mediaPlayer instanceof IjkMediaPlayer) {
-            trackInfo = ((IjkMediaPlayer)mediaPlayer).getTrackInfo();
-        }
-        if (trackInfo == null) {
-            App.showToastShort(mContext, "没有内置字幕！");
-            return;
-        }
-        List<TrackInfoBean> bean = trackInfo.getSubtitle();
-        if (bean.size() < 1) {
-            App.showToastShort(mContext, "没有内置字幕！");
-            return;
-        }
-        SelectDialog<TrackInfoBean> dialog = new SelectDialog<>(mActivity);
-        dialog.setTip("切换内置字幕");
-        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<TrackInfoBean>() {
-            @Override
-            public void click(TrackInfoBean value, int pos) {
-                mController.mSubtitleView.setVisibility(View.VISIBLE);
-                try {
-                    for (TrackInfoBean subtitle : bean) {
-                        subtitle.selected = isSameTrack(subtitle, value);
-                    }
-                    long progress = mediaPlayer.getCurrentPosition() - 3000L;//XUAMENG保存当前进度，回退3秒
-                    if (mediaPlayer instanceof IjkMediaPlayer) {
-                        mController.mSubtitleView.destroy();
-                        mController.mSubtitleView.clearSubtitleCache();
-                        mController.mSubtitleView.isInternal = true;
-                        ((IjkMediaPlayer)mediaPlayer).setTrack(value.trackId);
-                        new Handler().postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                mediaPlayer.seekTo(progress);
-                            }
-                        }, 200);
-                    }
-
-                    // xuameng判断选中的字幕是否为 PGS 格式 或图形字幕
-                    boolean isPgsSubtitle = value.name != null 
-                        && (value.name.toLowerCase().contains("pgs")
-                        || value.name.toLowerCase().contains("vobsub")
-                        || value.name.toLowerCase().contains("ass")
-                        || value.name.toLowerCase().contains("ssa")
-                        || value.name.toLowerCase().contains("dvb"));
-                    if (mediaPlayer instanceof EXOmPlayer) {
-                        // xuameng先注册mExoSubtitleView，再切可见性
-                        ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
-                        if (isPgsSubtitle) {
-                            // xuameng选中的是 PGS 字幕：使用 ExoPlayer 内置视图
-                            mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-                            mController.mSubtitleView.setVisibility(View.GONE);
-                            mController.mSubtitleView.destroy();
-                            mController.mSubtitleView.clearSubtitleCache();
-                            mController.mSubtitleView.onSubtitleChanged(null);
-                            mController.mSubtitleView.isInternal = true; // 外部视图处理
-                            HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                        } else {
-                            // xuameng选中的是其他字幕：使用外部视图
-                            mController.mExoSubtitleView.setVisibility(View.GONE);
-                            mController.mSubtitleView.setVisibility(View.VISIBLE);
-                            mController.mSubtitleView.destroy();
-                            mController.mSubtitleView.clearSubtitleCache();
-                            mController.mSubtitleView.isInternal = true; // 外部视图处理
-                            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                        }
-
-                        ((EXOmPlayer)mediaPlayer).selectExoTrack(value);
-                        new Handler().postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                mediaPlayer.seekTo(progress);
-                            }
-                        }, 200);
-                    }
-                    dialog.dismiss();
-                } catch (Exception e) {
-                    LOG.e("切换内置字幕出错");
-                }
-            }
-
-            @Override
-            public String getDisplay(TrackInfoBean val) {
-                String name = val.name;
-                name = name.replace("N/A,", "");
-                name = name.replace(" ", "");
-                return name;
-            }
-        }, new DiffUtil.ItemCallback<TrackInfoBean>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return isSameTrack(oldItem, newItem);
-            }
-        }, bean, trackInfo.getSubtitleSelected(false));
-        dialog.show();
-    }
-
-    void setTip(String msg, boolean loading, boolean err) {
-        if (!isAdded()) return;
-        requireActivity().runOnUiThread(new Runnable() { //影魔
-            @Override
-            public void run() {
-                mPlayLoadTip.setText(msg);
-                mPlayLoadTip.setVisibility(View.VISIBLE);
-                mPlayLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
-                mPlayLoadErr.setVisibility(err ? View.VISIBLE : View.GONE);
-            }
-        });
-    }
-
-    void hideTip() {
-        mPlayLoadTip.setVisibility(View.GONE);
-        mPlayLoading.setVisibility(View.GONE);
-        mPlayLoadErr.setVisibility(View.GONE);
-    }
-
-    void errorWithRetry(String err, boolean finish) {
-        if (mVodPlayerCfg == null || mVodInfo == null) {
-            LOG.i("errorWithRetry skipped: not initialized");
-            return;
-        }
-        if (!autoRetry()) {
-            stopMusicSessionForFailedPlayback();
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    if (finish) {
-                        setTip(err, false, true);
-                        App.showToastShort(mContext, err);
-                    } else {
-                        setTip(err, false, true);
-                    }
-                }
-            });
-        }
-    }
-
-    private void stopMusicSessionForFailedPlayback() {
-        switchingPlayback = false;
-        audioPlayback = false;
-        MusicPlaybackService.stop(getContext(), this);
-    }
-
-    void playUrl(String url, HashMap<String, String> headers) {
-        url = attachProxySiteKey(url);
-        if(!url.startsWith("data:application"))EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, url));//更新播放地址
-        if (!Hawk.get(HawkConfig.M3U8_PURIFY, false)) {       //xuameng广告过滤
-            goPlayUrl(url,headers);
-            return;
-        }
-        if (url.startsWith("http://127.0.0.1") || !url.contains(".m3u8")) {
-            goPlayUrl(url,headers);
-            return;
-        }
-        if(DefaultConfig.noAd(mVodInfo.playFlag)){
-            goPlayUrl(url,headers);
-            return;
-        }
-        LOG.i("echo-playM3u8:" + url);
-        mController.playM3u8(url,headers);
-    }
-
-    public void goPlayUrl(String url, HashMap<String, String> headers) {
-        LOG.i("echo-goPlayUrl:" + url);
-        if (mActivity == null) return;
-        if (!isAdded()) return;
-        if (TextUtils.isEmpty(url)) {   //xuameng 地址为空
-            pauseForHidden();
-            mController.imageHide();  //xuameng隐藏图片
-            handleResolvePlayUrlFailed("获取播放地址为空");
-            return;
-        }
-        webPlayUrl=url;
-        LOG.i("playUrl:" + url);
-        final String finalUrl = url;
-        requireActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                stopParse();
-                if (mVideoView != null) {
-                    mVideoView.release();
-                    if (finalUrl != null) {
-                        String url = finalUrl;
-                        if (url.startsWith("push://") && ApiConfig.get().getSource("push_agent") != null) {  //xuameng 如是推送链接直接返回由detailactivity重新解析
-                            return;
-                        }
+                    public void onDismiss(DialogInterface dialog) {
                         try {
-                            int playerType = mVodPlayerCfg.getInt("pl");
-                            if (playerType >= 10) {
-                                VodInfo.VodSeries vs = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex);
-                                String playTitle = mVodInfo.name + " " + vs.name;
-                                setTip("调用外部播放器" + PlayerHelper.getPlayerName(playerType) + "进行播放", true, false);
-                                boolean callResult = false;
-                                long progress = getSavedProgress(progressKey);
-                                callResult = PlayerHelper.runExternalPlayer(playerType, requireActivity(), url, playTitle, playSubtitle, headers, progress);
-                                setTip("调用外部播放器" + PlayerHelper.getPlayerName(playerType) + (callResult ? "成功" : "失败"), callResult, !callResult);
-                                return;
+                            if (searchExecutorService != null) {
+                                pauseRunnable = searchExecutorService.shutdownNow();
+                                searchExecutorService = null;
                             }
-                        } catch (JSONException e) {
-                            e.printStackTrace();
+                        } catch (Throwable th) {
+                            th.printStackTrace();
                         }
-                        hideTip();
-                        //xuameng 修复B站base64视频解析URL为 JSON的情况
-                        if (url.startsWith("[")){
-                            try {
-                                JSONArray array = new JSONArray(url);
-                                for (int i = 0; i < array.length(); i++) {
-                                    String s = array.optString(i);
-                                    if (s.contains("application/dash+xml;base64,")) {     //xuameng 一种写法
-                                        String base64 = s.substring(s.indexOf("base64,") + 7)
-                                                .replaceAll("\\s+", "");
-                                        App.getInstance().setDashData(base64);
-                                        url = ControlManager.get().getAddress(true) + "dash/proxy.mpd";
-                                        break;
-                                    } else if (s.startsWith("proxy://")) {   //xuameng 另一种写法
-                                        String base = ControlManager.get().getAddress(true);
-                                        url = base + "proxy?" + s.substring("proxy://".length());
-                                        break;
-                                    }
-                                }
-                            } catch (Exception ignored) {}
-                        }
-
-                        //xuameng 修复B站base64视频解析URL为 JSON的情况完
-                        if (url.startsWith("data:application/dash+xml;base64,")) {
-                            PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg, 2);
-                            App.getInstance().setDashData(url.split("base64,")[1]);
-                            url = ControlManager.get().getAddress(true) + "dash/proxy.mpd";
-                        } else if (url.contains(".mpd") || url.contains("type=mpd")) {
-                            PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg, 2);
-                        } else {
-                            PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg);
-                        }
-                        mVideoView.setProgressKey(progressKey);
-                        if (headers != null) {
-                            mVideoView.setUrl(url, headers);
-                        } else {
-                            mVideoView.setUrl(url);
-                        }
-                        if (!fullPreview && !showPreview){
-                            return;  //xuameng 非小窗口模式返回后播放BUG
-                        }
-                        mVideoView.start();
-                        mController.resetSpeed();
                     }
+                });
+            }
+        });
+
+        bindBottomButtonFocus(tvQuickSearch); //xuameng 图标放大动画
+
+        tvCollect.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                String text = tvCollect.getText().toString();
+                if ("☆收藏".equals(text)) {
+                    RoomDataManger.insertVodCollect(sourceKey, vodInfo);
+                    App.showToastShort(DetailActivity.this, "已加入收藏夹");
+                    tvCollect.setText("★收藏");
+                } else {
+                    RoomDataManger.deleteVodCollect(sourceKey, vodInfo);
+                    App.showToastShort(DetailActivity.this, "已移除收藏夹");
+                    tvCollect.setText("☆收藏");
                 }
             }
         });
-    }
 
-    private String attachProxySiteKey(String url) {
-        if (TextUtils.isEmpty(url) || TextUtils.isEmpty(sourceKey)) return url;
-        if (!url.startsWith(ControlManager.get().getAddress(true) + "proxy?")) return url;
-        if (url.contains("siteKey=")) return url;
-        try {
-            return url + (url.contains("?") ? "&" : "?") + "siteKey=" + URLEncoder.encode(sourceKey, "UTF-8");
-        } catch (Throwable th) {
-            return url + (url.contains("?") ? "&" : "?") + "siteKey=" + sourceKey;
-        }
-    }
+        bindBottomButtonFocus(tvCollect);  //xuameng 图标放大动画
 
-    private void initAudioView() {    //xuameng默认音轨
-        if (mVideoView == null) return;
-        AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
-
-        TrackInfo trackInfo = null;
-        if (mediaPlayer instanceof IjkMediaPlayer) {
-            trackInfo = ((IjkMediaPlayer) mediaPlayer).getTrackInfo();
-        }
-        if (mediaPlayer instanceof EXOmPlayer) {
-            trackInfo = ((EXOmPlayer) mediaPlayer).getTrackInfo();
-        }
-        if (trackInfo == null) {
-            return;
-        }
-        List<TrackInfoBean> bean = trackInfo.getAudio();
-        if (bean.size() < 1){
-            return;
-        }
-
-        if (mediaPlayer instanceof IjkMediaPlayer) {
-            //xuameng 选择默认音轨、选中上次记忆音轨
-            final int selectedIdIjk = trackInfo.getAudioSelected(false);  //xuameng判断选中的音轨
-            Hawk.put(HawkConfig.IJK_PROGRESS_KEY, progressKey);  //xuameng存储进程KEY
-            if (selectedIdIjk != 99999) { // xuameng99999表示未选中
-               ((IjkMediaPlayer)mediaPlayer).loadDefaultTrack(trackInfo,progressKey);      //xuameng记忆选择音轨  如果未选中音轨就不选择记忆音轨
+        tvPlayUrl.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                //获取剪切板管理器
+                ClipboardManager cm = (ClipboardManager)getSystemService(mContext.CLIPBOARD_SERVICE);
+                //设置内容到剪切板
+                cm.setPrimaryClip(ClipData.newPlainText(null, tvPlayUrl.getText().toString().replace("播放地址：","")));
+                App.showToastShort(DetailActivity.this, "播放地址已复制！");
             }
-        }
+        });
 
-        if (mediaPlayer instanceof EXOmPlayer) {
-            //xuameng 选中默认音轨、上次记忆音轨
-            final int selectedIdExo = trackInfo.getAudioSelected(false);  //xuameng判断选中的音轨
-            Hawk.put(HawkConfig.EXO_PROGRESS_KEY, progressKey);  //xuameng存储进程KEY
-            if (selectedIdExo != 99999) { // xuameng99999表示未选中
-               ((EXOmPlayer)mediaPlayer).loadDefaultTrack(progressKey);      //xuameng记忆选择音轨  如果未选中音轨就不选择记忆音轨
-            }
-        }
-    }
-
-    private void initSubtitleView() {  //xuameng默认字幕
-        if (mVideoView == null) return;
-        TrackInfo trackInfo = null;
-
-        // xuameng应用保存的字幕颜色
-        int savedStyle = SubtitleHelper.getTextStyle();
-        if (savedStyle >= 0 && savedStyle < subtitleColors.length) {
-            mController.mSubtitleView.setTextColor(subtitleColors[savedStyle]);
-            mController.mLrcView.setHighlightColor(subtitleColors[savedStyle]);
-            currentSubtitleStyle = savedStyle;
-        }
-
-        if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer) {
-            trackInfo = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).getTrackInfo();
-            if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
-                mController.mSubtitleView.hasInternal = true;
-            }else{
-                mController.mSubtitleView.hasInternal = false;   //xuameng修复切换播放器内置字幕不刷新
-            }
-
-            //xuameng 显示字幕
-            ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setOnTimedTextListener(new IMediaPlayer.OnTimedTextListener() {
-                @Override
-                public void onTimedText(IMediaPlayer mp, IjkTimedText text) {
-                    if(text==null)return;   //xuameng
-                    if (mController.mSubtitleView.isInternal) {
-                        com.github.tvbox.osc.subtitle.model.Subtitle subtitle = new com.github.tvbox.osc.subtitle.model.Subtitle();
-                        subtitle.content = text.getText();
-                        mController.mSubtitleView.onSubtitleChanged(subtitle);
+        tvDesc.setOnClickListener(new View.OnClickListener() {      //xuameng内容简介
+            @Override
+            public void onClick(View v) {
+                FastClickCheckUtil.check(v);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mVideo == null) return;
+                        DescDialog dialog = new DescDialog(mContext);
+                        //  dialog.setTip("内容简介");
+                        dialog.setDescribe(removeHtmlTag(mVideo.des));
+                        dialog.show();
                     }
+                });
+            }
+        });
+
+        bindBottomButtonFocus(tvDesc); //xuameng 图标放大动画
+
+        tvDesc.setOnLongClickListener(new View.OnLongClickListener() {  //xuameng内容简介长按复制
+            @Override
+            public boolean onLongClick(View v) {
+                FastClickCheckUtil.check(v);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        FastClickCheckUtil.check(v);
+                        if (mVideo == null) return;
+                        ClipboardManager clipprofile = (ClipboardManager)getSystemService(mContext.CLIPBOARD_SERVICE);
+                        String cpContent = removeHtmlTag(mVideo.des);
+                        ClipData clipData = ClipData.newPlainText(null, cpContent);
+                        clipprofile.setPrimaryClip(clipData);
+                        App.showToastShort(DetailActivity.this, "简介内容已复制：" + cpContent);
+                    }
+                });
+                return true;
+            }
+        });
+
+        mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
+            @Override
+            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                seriesSelect = false;
+            }
+
+            @Override
+            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                seriesSelect = true;
+            }
+
+            @Override
+            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+            }
+        });
+
+        mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
+            private void refresh(View itemView, int position) {
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+                    return;
                 }
-            });
-        }
-
-        if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
-            // xuameng先注册mExoSubtitleView，再切可见性
-            ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
-
-            // xuameng PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时，立刻按正确基准重算字幕位移
-            ((EXOmPlayer) mVideoView.getMediaPlayer()).setOnBitmapCueStateChangedListener(new Runnable() {
-                @Override
-                public void run() {
-                    applySubtitleOffset(SubtitleHelper.getTextOffset());
+                //xuameng 焦点锁定期间不能刷新防止死循环
+                if (mGridFocusHolding) {
+                    return;
                 }
-            });
-
-            trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
-
-            //xuameng 选择字幕
-            if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
-                mController.mSubtitleView.hasInternal = true;
-
-                // 获取当前选中的字幕轨道
-                TrackInfoBean selectedSubtitleTrack = null;
-                for (TrackInfoBean subtitleTrack : trackInfo.getSubtitle()) {
-                    if (subtitleTrack.selected) {
-                        selectedSubtitleTrack = subtitleTrack;
+                String newFlag = seriesFlagAdapter.getData().get(position).name;
+                // 保存旧的显示源
+                String oldFlag = vodInfo.playFlag;
+        
+                // 重要：只更新显示源，绝对不更新 currentPlayFlag
+                // currentPlayFlag 应该只在用户点击播放时更新（在 jumpToPlay() 中）
+                vodInfo.playFlag = newFlag;
+        
+                // 清除旧显示源的高亮状态
+                if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
+                    vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
+                }
+        
+                // 更新选中状态
+                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                    if (flag.name.equals(oldFlag)) {
+                        flag.selected = false;
+                        seriesFlagAdapter.notifyItemChanged(i);
                         break;
                     }
                 }
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
+                flag.selected = true;
+                seriesFlagAdapter.notifyItemChanged(position);
+        
+                // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
+                // 播放源的切换应该在 jumpToPlay() 中处理
+                // 刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
+                safeRefreshList(); 
 
-                // 判断当前选中的字幕是否为 PGS或图形字幕
-                boolean isPgsSelected = false;
-                if (selectedSubtitleTrack != null && selectedSubtitleTrack.name != null) {
-                    try {
-                        String name = selectedSubtitleTrack.name.toLowerCase();
-                        isPgsSelected = name.contains("pgs") || name.contains("vobsub") || name.contains("dvb") || name.contains("ass") || name.contains("ssa");
-                    } catch (Exception e) {
-                    // 处理可能的异常情况
-                        isPgsSelected = false;
-                    }
-                }
-
-                if (isPgsSelected) {
-                    // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
-                    ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                    applyExoPgsSubtitleSize(); // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                    mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-                    mController.mSubtitleView.setVisibility(View.GONE);
-                    HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                } else {
-                    // 当前选中的是其他格式字幕，使用外部视图
-                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                    mController.mSubtitleView.setVisibility(View.VISIBLE);
-                    HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                }
-            } else {
-                mController.mSubtitleView.hasInternal = false;
+                seriesFlagFocus = itemView;
             }
 
-            ((EXOmPlayer) (mVideoView.getMediaPlayer())).setOnTimedTextListener(new Player.Listener() {
-                @Override
-                public void onCues(@NonNull List<Cue> cues) {
-                    if (cues.size() > 0) {
-                        CharSequence ss = cues.get(0).text;
-                        if (ss != null && mController.mSubtitleView.isInternal) {
-                            com.github.tvbox.osc.subtitle.model.Subtitle subtitle = new com.github.tvbox.osc.subtitle.model.Subtitle();
-                            subtitle.content = ss.toString();
-                            mController.mSubtitleView.onSubtitleChanged(subtitle);
-                        }
-                    }else{
-                        com.github.tvbox.osc.subtitle.model.Subtitle subtitle = new com.github.tvbox.osc.subtitle.model.Subtitle();
-                        subtitle.content = "";
-                        mController.mSubtitleView.onSubtitleChanged(subtitle);
-                    }
-                }
-            });
-        }
-
-        mController.mSubtitleView.bindToMediaPlayer(mVideoView.getMediaPlayer());
-        mController.mSubtitleView.setPlaySubtitleCacheKey(subtitleCacheKey);
-        String subtitlePathCache = (String)CacheManager.getCache(MD5.string2MD5(subtitleCacheKey));
-        if (subtitlePathCache != null && !subtitlePathCache.isEmpty()) {
-            mController.mSubtitleView.setSubtitlePath(subtitlePathCache);
-        } else {
-            if (playSubtitle != null && playSubtitle.length() > 0) {
-                mController.mSubtitleView.setSubtitlePath(playSubtitle);
-            } else {
-                if (mController.mSubtitleView.hasInternal) {//有则使用内置字幕
-                    mController.mSubtitleView.isInternal = true;
-                    if (trackInfo != null && !trackInfo.getSubtitle().isEmpty()) {
-                        List<TrackInfoBean> subtitleTrackList = trackInfo.getSubtitle();
-                        int selectedIndex = trackInfo.getSubtitleSelected(true);
-                        boolean hasCh =false;
-                        for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
-                            if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
-                                hasCh=true;                               
-                                if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackInfoBean.trackId);
-                                    }
-                                }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
-                                        // xuameng 补充：自动选中时同步处理EXO字幕视图切换
-                                        boolean isPgsSelected = subtitleTrackInfoBean.name != null 
-                                                && (subtitleTrackInfoBean.name.toLowerCase().contains("pgs")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("vobsub")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ass")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ssa")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("dvb"));
-                                        if (isPgsSelected) {
-                                            // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
-                                            ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                                            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                                            mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-                                            mController.mSubtitleView.setVisibility(View.GONE);
-                                            HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                                        } else {
-                                           // 当前选中的是其他格式字幕，使用外部视图
-                                            mController.mExoSubtitleView.setVisibility(View.GONE);
-                                            mController.mSubtitleView.setVisibility(View.VISIBLE);
-                                            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                                        }
-                                    }
-                                }
-                                break;
-                            }
-                        }
-                        if(!hasCh){
-                            if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackList.get(0).trackId);
-                                }
-                            }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
-                                    // xuameng 补充：自动选中时同步处理EXO字幕视图切换
-                                    boolean isPgsSelected = subtitleTrackList.get(0) != null 
-                                            && (subtitleTrackList.get(0).name.toLowerCase().contains("pgs")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("vobsub")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ass")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ssa")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("dvb"));
-                                    if (isPgsSelected) {
-                                        // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
-                                        ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
-                                        applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                                        mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-                                        mController.mSubtitleView.setVisibility(View.GONE);
-                                        HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                                    } else {
-                                        // 当前选中的是其他格式字幕，使用外部视图
-                                        mController.mExoSubtitleView.setVisibility(View.GONE);
-                                        mController.mSubtitleView.setVisibility(View.VISIBLE);
-                                        HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        //xuameng 获取字幕位移的当前位置
-        applySubtitleOffset(SubtitleHelper.getTextOffset());
-        //xuameng 全屏/小窗切换导致播放区高度变化时，重算字幕位移，保证视觉位移一致（只绑一次）
-        if (!subtitleOffsetLayoutBound && mController != null && mController.mSubtitleView != null
-                && mController.mSubtitleView.getParent() instanceof View) {
-            subtitleOffsetLayoutBound = true;
-            final View subParent = (View) mController.mSubtitleView.getParent();
-            subParent.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int left, int top, int right, int bottom,
-                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                    if ((bottom - top) != (oldBottom - oldTop)) {
-                        applySubtitleOffset(SubtitleHelper.getTextOffset());
-                    }
-                }
-            });
-        }
-    }
-
-    public boolean isChineseSubtitle(TrackInfoBean subtitleTrackInfoBean) {   //xuameng判断中文字幕
-       if (subtitleTrackInfoBean == null || subtitleTrackInfoBean.name == null) {
-            return false;
-        }
-    
-        String lowerLang = subtitleTrackInfoBean.name.toLowerCase();
-    
-        // 检测顺序很重要，先检测更具体的标识
-        if (lowerLang.contains("中英")) {
-            return true;
-        }
-    
-        // 其他中文标识检测
-        if (lowerLang.contains("简体") || lowerLang.contains("中文") || 
-            lowerLang.contains("国语") || lowerLang.contains("国配") ||
-            lowerLang.contains("普通") || lowerLang.contains("粤语") || 
-            lowerLang.contains("双语") || lowerLang.contains("繁体") ||
-            lowerLang.contains("zh") || lowerLang.contains("ch")) {
-            return true;
-        }
-    
-        return false;
-    }
-
-    // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
-    private static final float EXO_PGS_BASE_SIZE  = 28f;    //28号字号为图形字幕的默认大小
-
-    private void applyExoPgsScale(int textSize) {
-        if (mVideoView == null) return;
-        AbstractPlayer mp = mVideoView.getMediaPlayer();
-        if (!(mp instanceof EXOmPlayer)) return;
-
-        float scale = textSize / EXO_PGS_BASE_SIZE;
-        if (scale < 0.3f) scale = 0.3f;
-        if (scale > 3.0f) scale = 3.0f;
-
-        ((EXOmPlayer) mp).setBitmapSubtitleScale(scale);
-    }
-
-
-    // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-    private void applyExoPgsSubtitleSize() {
-        if (mActivity != null){
-            // xuameng 获取当前设置的字号大小
-            int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
-            if (fullPreview){
-                applyExoPgsScale(subtitleTextSize);   
-            }else{
-                //xuameng小窗口时字号最大50
-				if (subtitleTextSize >= 50) subtitleTextSize = 50;
-                applyExoPgsScale(subtitleTextSize); 
-            } 
-        }
-    }
-
-    // xuameng 字幕位移 每档位移 = 播放区高度 × 比例；正=上移 负=下移
-    private static final float SUBTITLE_OFFSET_STEP_RATIO = 0.02f;
-
-    private void applySubtitleOffset(int offset) {
-        if (mController == null) return;
-        float dy = -offset * getSubtitleBaseHeight() * SUBTITLE_OFFSET_STEP_RATIO;
-        if (mController.mSubtitleView != null)    mController.mSubtitleView.setTranslationY(dy);
-        if (mController.mExoSubtitleView != null) mController.mExoSubtitleView.setTranslationY(dy);
-    }
-
-    // xuameng 字幕位移 取当前播放区高度作为位移基准，保证全屏/小窗每档位移的比例一致
-    private int getSubtitleBaseHeight() {
-        if (mController != null && mController.mSubtitleView != null) {
-            View parent = (View) mController.mSubtitleView.getParent();
-            if (parent != null && parent.getHeight() > 0) return parent.getHeight();
-        }
-        if (mVideoView != null && mVideoView.getHeight() > 0) return mVideoView.getHeight();
-        return getResources().getDisplayMetrics().heightPixels;
-    }
-
-    private void initViewModel() {
-        sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
-        playResultObserver = new Observer<JSONObject>() {
             @Override
-            public void onChanged(JSONObject info) {
-                if (info != null) {
-                    try {
-                        if (isStalePlayResult(info)) {
-                            LOG.i("echo-ignore stale play result");
-                            return;
-                        }
-                        webPlayUrl = null;
-                        progressKey = info.optString("proKey", null);
-                        boolean parse = info.optString("parse", "1").equals("1");
-                        boolean jx = info.optString("jx", "0").equals("1");
+            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+//                seriesSelect = false;
+            }
 
-                        // xuameng优先检查 lrc 字段（歌词字符串）
-                        if (info.has("lrc")) {
-                            String lrcContent = info.optString("lrc", "");
-                            if (!TextUtils.isEmpty(lrcContent) && lrcContent.length() > 10) {
-                                // 新增：判断 lrcContent 是否为 URL
-                                if (lrcContent.startsWith("http://") || lrcContent.startsWith("https://")) {
-                                    // 异步加载网络歌词
-                                    loadLrcFromUrl(lrcContent);
-                                } else {
-                                    // 直接使用歌词文本
-                                    mController.setLrcContent(lrcContent);
-                                    mController.mLrcView.setVisibility(View.VISIBLE);
-                                }
-                                playSubtitle = "";
-                            } else {
-                                playSubtitle = info.optString("subt", "");
-                                mController.mLrcView.setVisibility(View.GONE);
-                            }
-                        } else {
-                            playSubtitle = info.optString("subt", "");
-                            mController.mLrcView.setVisibility(View.GONE);
-                        }
-                        // 如果 playSubtitle 仍为空，且存在 subs 字段，则按原有逻辑处理字幕数组
-                        if(playSubtitle.isEmpty() && info.has("subs")) {
-                            try {
-                                JSONObject obj = info.getJSONArray("subs").optJSONObject(0);
-                                String url = obj.optString("url", "");
-                                if (url.contains("base64,")) {
-                                    url = resolveDataUriSubtitle(url);  //xuameng base64字幕转换并缓存
-                                    playSubtitle = url;
-                                }
-                                if (!TextUtils.isEmpty(url) && !FileUtils.hasExtension(url)) {
-                                    String format = obj.optString("format", "");
-                                    String name = obj.optString("name", "字幕");
-                                    String ext = ".srt";
-                                    switch (format) {
-                                        case "text/x-ssa":
-                                            ext = ".ass";
-                                            break;
-                                        case "text/vtt":
-                                            ext = ".vtt";
-                                            break;
-                                        case "application/x-subrip":
-                                            ext = ".srt";
-                                            break;
-                                        case "text/lrc":
-                                            ext = ".lrc";
-                                            break;
-                                    }
-                                    String filename = name + (name.toLowerCase().endsWith(ext) ? "" : ext);
-                                    url += "#" + mController.encodeUrl(filename);
-                                }
-                                 playSubtitle = url;
-                             } catch (Throwable th) {
-                                 // 异常处理
-                             }
-                        }
-                        subtitleCacheKey = info.optString("subtKey", null);
-                        String playUrl = info.optString("playUrl", "");
-                        String msg = info.optString("msg", "");
-                        if(!msg.isEmpty()){
-                            App.showToastShort(mContext, msg);
-                        }
-                        String flag = info.optString("flag");
-                        String url = info.getString("url");
-                        String danmaku = info.optString("danmaku", "").trim();  //xuameng弹幕
-                        final String danmuProgressKey = progressKey;
-                        if(url.startsWith("[")){
-                            url=mController.firstUrlByArray(url);
-                        }
-                        String artwork = info.optString("artwork", "");
-                        if (TextUtils.isEmpty(artwork) && mVodInfo != null) {
-                            artwork = mVodInfo.pic;
-                        }
-                        playArtwork = artwork;
-                        mController.setVideoPicUrl(playArtwork);  //xuameng 新增给vod显示旋转图片用   artwork 字段（歌手图片）
-                        HashMap<String, String> headers = null;
-                        webUserAgent = null;
-                        webHeaderMap = null;
-                        headers = getHeaders(info);
-                        if (headers != null) {
-                            webHeaderMap = headers;
-                            webUserAgent = getHeaderValue(headers, "user-agent");
-                            if (webUserAgent != null) webUserAgent = webUserAgent.trim();
-                        }
-                        if (parse || jx) {
-                            boolean userJxList = (playUrl.isEmpty() && ApiConfig.get().getVipParseFlags().contains(flag)) || jx;
-                            initParse(flag, userJxList, playUrl, url);
-                        } else {
-                            mController.showParse(false);
-                            playUrl(playUrl + url, headers);
-                        }
-                        if (TextUtils.isEmpty(danmaku)) {  //xuameng 弹幕
-                            checkDanmu("");
-                            searchDanmu("");
-                        } else {
-                            checkDanmu(danmaku, () -> {
-                                if (TextUtils.equals(danmuProgressKey, progressKey)) {
-                                    searchDanmu("");
-                                }
-                            });
-                        }
-                    } catch (Throwable th) {
-                        handleResolvePlayUrlFailed("获取播放信息错误");
+            @Override
+            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                refresh(itemView, position);
+            }
+
+            @Override
+            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+                refresh(itemView, position);
+            }
+        });
+        seriesAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                FastClickCheckUtil.check(view);
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                    boolean reload = false;
+                    int dataCount = seriesAdapter.getData().size();
+                    int loopCount = Math.min(vodInfo.seriesMap.get(vodInfo.playFlag).size(), dataCount); //xuameng 取adapter与seriesMap较小长度防越界
+                    for (int j = 0; j < loopCount; j++) {
+                        seriesAdapter.getData().get(j).selected = false;
+                        seriesAdapter.notifyItemChanged(j);
                     }
-                } else {
-                    //   获取播放信息错误后只需再重试一次
-                    handleResolvePlayUrlFailed("获取播放信息错误");
+                    //解决倒叙不刷新
+                    if (vodInfo.playIndex != position) {
+                        if (position >= 0 && position < dataCount) { //xuameng 切源瞬间adapter可能短于seriesMap，防越界
+                            seriesAdapter.getData().get(position).selected = true;
+                            seriesAdapter.notifyItemChanged(position);
+                        }
+                        vodInfo.playIndex = position;
+
+                        reload = true;
+                    }
+                    //解决当前集不刷新的BUG
+                    if (!TextUtils.isEmpty(preFlag) && !vodInfo.playFlag.equals(preFlag)) {
+                        reload = true;
+                    }
+
+                    if (vodInfo.playIndex >= 0 && vodInfo.playIndex < dataCount) { //xuameng 防止越界
+                        seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
+                        seriesAdapter.notifyItemChanged(vodInfo.playIndex);
+                    }
+                    //选集全屏 想选集不全屏的注释下面一行
+                    if (showPreview && !fullWindows){
+                        enterFullPreview();
+                    }
+                    if (!showPreview || reload) {
+                        jumpToPlay();
+                    }
                 }
             }
+        });
+
+        mSeriesGroupView.setOnItemListener(new TvRecyclerView.OnItemListener() {
+            @Override
+            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
+                txtView.setTextColor(Color.WHITE);
+//                currentSeriesGroupView = null;
+            }
+
+            @Override
+            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                if (mGridFocusHolding) return;   //xuameng 锁定期间避免触发刷新
+                TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
+                txtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                    int targetPos = position * GroupCount+1;
+                    customSeriesScrollPos(targetPos);
+                }
+                currentSeriesGroupView = itemView;
+                currentSeriesGroupView.isSelected();
+            }
+
+            @Override
+            public void onItemClick(TvRecyclerView parent, View itemView, int position) { }
+        });
+
+        seriesGroupAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                FastClickCheckUtil.check(view);
+                TextView newTxtView = view.findViewById(R.id.tvSeriesGroup);
+                newTxtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                    int targetPos =  position * GroupCount+1;
+//                    mGridView.scrollToPosition(targetPos);
+                    customSeriesScrollPos(targetPos);
+                }
+                if(currentSeriesGroupView != null) {
+                    TextView txtView = currentSeriesGroupView.findViewById(R.id.tvSeriesGroup);
+                    txtView.setTextColor(Color.WHITE);
+                }
+                currentSeriesGroupView = view;
+                currentSeriesGroupView.isSelected();
+            }
+        });
+        mGridView.setOnFocusChangeListener((view, b) -> onGridViewFocusChange(view, b));
+
+        //xuameng 焦点锁定期兜底
+        mGlobalFocusChangeListener = (oldFocus, newFocus) -> {
+            if (!mGridFocusHolding) return;
+            if (newFocus == null || isInGridView(newFocus)) return;
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            mFocusHandler.post(mPullFocusBackRunnable);
         };
-        sourceViewModel.playResult.observeForever(playResultObserver);
-    }
+        mGridView.getViewTreeObserver().addOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
 
-    void handleResolvePlayUrlFailed(String err) {
-        LOG.i("echo-resolvePlayUrl failed, try next line: " + err);
-        if (sourceViewModel != null) sourceViewModel.cancelPlayRequest();
-        stopParse();
-        stopMusicSessionForFailedPlayback();
-        setTip(err, false, true);
-    }
-
-    private String resolveDataUriSubtitle(String dataUri) {   //xuameng base64字幕转换并缓存
-        FileOutputStream fos = null;
-        try {
-
-            // 提取 base64
-            String base64 = dataUri.substring(dataUri.indexOf(",") + 1);
-            byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
-
-            // 缓存目录
-            File cacheDir = new File(FileUtils.getCachePath(), "subtitle");
-            if (!cacheDir.exists() && !cacheDir.mkdirs()) {
-                return dataUri;
-            }
-
-            // 后缀判断
-            String ext = ".srt";
-            if (dataUri.contains("x-ssa") || dataUri.contains("x-ass")) {
-                ext = ".ass";
-            } else if (dataUri.contains("vtt")) {
-                ext = ".vtt";
-            } else if (dataUri.contains("lrc")) {
-                ext = ".lrc";
-            }
-
-            // 生成缓存文件
-            File subFile = new File(cacheDir, MD5.string2MD5(dataUri) + ext);
-
-            // 写入文件（关键）
-            fos = new FileOutputStream(subFile);
-            fos.write(data);
-            fos.flush();
-
-            return subFile.getAbsolutePath();
-
-        } catch (Throwable e) {
-           e.printStackTrace();
-            return dataUri;
-        } finally {
-            if (fos != null) {
-                try {
-                    fos.close();
-                } catch (Exception ignored) {}
-            }
+        setLoadSir(llLayout);
+        if (fullWindows) {
+            setFullPreview(true);
         }
     }
 
-    private void searchDanmu(String danmaku) { //xuameng 弹幕
-        if (!TextUtils.isEmpty(danmaku) || !DanmakuApi.canSearch() || mVodInfo == null) return;
-        VodInfo.VodSeries series = getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-        String key = progressKey;
-        DanmakuApi.search(mVodInfo.name, series == null ? "" : series.name, new DanmakuApi.SearchCallback() {
-            @Override
-            public void onFound(String url) {
-                if (!TextUtils.equals(key, progressKey)) return;
-                checkDanmu(url);
+    //解决类似海贼王的超长动漫 焦点滚动失败的问题
+    void customSeriesScrollPos(int targetPos) {   //xuameng 确保一定滚动
+        // 如果 LayoutManager 为空，延迟重试
+        if (mGridView == null) return;
+        if (mGridViewLayoutMgr == null) {
+            if (mScrollRetryCount++ >= MAX_POST_RETRY) { mScrollRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
+            mGridView.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    customSeriesScrollPos(targetPos);
+                }
+            }, 20); // 延迟20ms重试
+            return;
+        }
+        mScrollRetryCount = 0;
+    
+        // 正常执行滚动逻辑
+        mGridViewLayoutMgr.scrollToPositionWithOffset(targetPos>10?targetPos - 10:0, 0);
+        mGridView.postDelayed(() -> {
+            if (mGridViewLayoutMgr != null && smoothScroller != null) {
+                smoothScroller.setTargetPosition(targetPos);
+                mGridViewLayoutMgr.startSmoothScroll(smoothScroller);
+                mGridView.smoothScrollToPosition(targetPos);
             }
+        }, 20);
+    }
 
-            @Override
-            public void onNotFound() {
-                if (!TextUtils.equals(key, progressKey)) return;
-                checkDanmu("");
+    private void onGridViewFocusChange(View view, boolean hasFocus) {
+        if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
+        //xuameng 锁定期间避免获取焦点
+        if (mGridFocusHolding) {
+            llPlayerFragmentContainerBlock.setFocusable(false);
+            return;
+        }
+        llPlayerFragmentContainerBlock.setFocusable(!hasFocus);
+    }
+
+    // ==================== xuameng 焦点防闪跳处理 ====================
+    private final Handler mFocusHandler = new Handler(Looper.getMainLooper());
+
+    private boolean mGridFocusHolding = false;   // 是否正处于焦点锁定状态中
+
+    private int mPullFocusBackCount = 0;         //xuameng 兜底拉回次数上限
+    private int mGridFocusHoldRetry = 0;
+    private int mGridFocusHoldStable = 0;
+
+    //详情页节目源、节目组焦点
+    private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;  
+    private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
+
+    private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
+    private static final long FOCUS_HOLD_INTERVAL = 20L;    // 重试间隔
+    private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
+
+    //详情页按键统一开关焦点
+    private void setDetailButtonsFocusable(boolean focusable) {
+        if (tvPlay != null) tvPlay.setFocusable(focusable);
+        if (tvSort != null) tvSort.setFocusable(focusable);
+        if (tvCollect != null) tvCollect.setFocusable(focusable);
+        if (tvQuickSearch != null) tvQuickSearch.setFocusable(focusable);
+        if (tvDesc != null) tvDesc.setFocusable(focusable);
+        if (tvPush != null) tvPush.setFocusable(focusable);
+        if (llPlayerFragmentContainerBlock != null) {
+            //与 onGridViewFocusChange 的规则保持一致：网格不持焦且播放区可见时才可聚焦
+            llPlayerFragmentContainerBlock.setFocusable(focusable
+                    && llPlayerFragmentContainerBlock.getVisibility() == View.VISIBLE
+                    && (mGridView == null || !mGridView.hasFocus()));
+        }
+    }
+
+    //xuameng 图标放大动画
+    private void bindBottomButtonFocus(final View v) {
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) {
+                view.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
+            } else {
+                view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
             }
         });
     }
 
-    boolean isStalePlayResult(JSONObject info) {
-        if (mVodInfo == null || mVodInfo.seriesMap == null || TextUtils.isEmpty(progressKey)) return false;
-        String resultKey = info.optString("proKey", "");
-        if (!TextUtils.isEmpty(resultKey) && !progressKey.equals(resultKey)) return true;
-        String resultFlag = info.optString("flag", "");
-        if (!TextUtils.isEmpty(resultFlag) && !resultFlag.equals(mVodInfo.playFlag)) return true;
-        String sourceUrl = info.optString("key", "");
-        if (!TextUtils.isEmpty(sourceUrl)) {
-            VodInfo.VodSeries vs = getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-            return vs != null && !sourceUrl.equals(vs.url);
+    //节目源、节目组焦点开关
+    private void setSideListsFocusable(boolean focusable) {
+        if (mGridViewFlag != null) {
+            mGridViewFlag.setFocusable(focusable);
+            mGridViewFlag.setDescendantFocusability(focusable
+                    ? mFlagDescendantFocusability
+                    : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
-        return false;
-    }
-
-    public void setData(Bundle bundle) {
-//        mVodInfo = (VodInfo) bundle.getSerializable("VodInfo");
-        mVodInfo = App.getInstance().getVodInfo();
-        sourceKey = bundle.getString("sourceKey");
-        sourceBean = ApiConfig.get().getSource(sourceKey);
-        ApiConfig.get().setCurrentPlaySourceKey(sourceKey);
-        initPlayerCfg();
-        play(false);
-    }
-
-    private void initData() {
-        /*Intent intent = getIntent();
-        if (intent != null && intent.getExtras() != null) {
-
-        }*/
-    }
-
-    void initPlayerCfg() {
-        try {
-            mVodPlayerCfg = new JSONObject(mVodInfo.playerCfg);
-        } catch (Throwable th) {
-            mVodPlayerCfg = new JSONObject();
-        }
-        try {
-            if (!mVodPlayerCfg.has("pl")) {
-                int pt = (sourceBean != null && sourceBean.getPlayerType() != -1)  //xuameng sourceBean判空防止内置push_agent源不存在默认播放器问题
-                        ? sourceBean.getPlayerType()
-                        : (int) Hawk.get(HawkConfig.PLAY_TYPE, 1);
-                mVodPlayerCfg.put("pl", pt);
-            }
-            if (!mVodPlayerCfg.has("pr")) {
-                mVodPlayerCfg.put("pr", Hawk.get(HawkConfig.PLAY_RENDER, 0));
-            }
-            if (!mVodPlayerCfg.has("music")) {    //xuameng音频柱状图
-                mVodPlayerCfg.put("music", Hawk.get(HawkConfig.VOD_MUSIC_ANIMATION, false));
-            }
-            if (!mVodPlayerCfg.has("exocode")) {    //xuameng exo解码
-                mVodPlayerCfg.put("exocode", 0);    //xuameng默认选择，大于0为选择
-                Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 0);  // 大于0为选择
-            }
-            if (!mVodPlayerCfg.has("ijk")) {
-                mVodPlayerCfg.put("ijk", Hawk.get(HawkConfig.IJK_CODEC, ""));
-            }
-            if (!mVodPlayerCfg.has("sc")) {
-                mVodPlayerCfg.put("sc", Hawk.get(HawkConfig.PLAY_SCALE, 0));
-            }
-            if (!mVodPlayerCfg.has("sp")) {
-                mVodPlayerCfg.put("sp", 1.0f);
-            }
-            if (!mVodPlayerCfg.has("st")) {
-                mVodPlayerCfg.put("st", 0);
-            }
-            if (!mVodPlayerCfg.has("et")) {
-                mVodPlayerCfg.put("et", 0);
-            }
-        } catch (Throwable th) {
-
-        }
-        mController.setPlayerConfig(mVodPlayerCfg);
-    }
-
-    public boolean onBackPressed() {
-        App.HideToast();
-        int requestedOrientation = requireActivity().getRequestedOrientation();
-        if (requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT) {
-            requireActivity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-            mController.mLandscapePortraitBtn.setText("竖屏");
-        }
-        if (mController.onBackPressed()) {
-            return true;
-        }
-        return false;
-    }
-
-    public void isFullPreview(boolean fullPreview) {  //xuameng 非小窗口模式返回后播放BUG
-        this.fullPreview = fullPreview;
-        if (mController != null) {
-            mController.setFullPreview(fullPreview);   //xuameng 判断当前是否全屏
+        if (mSeriesGroupView != null) {
+            mSeriesGroupView.setFocusable(focusable);
+            mSeriesGroupView.setDescendantFocusability(focusable
+                    ? mGroupDescendantFocusability
+                    : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
     }
 
-    public void setExitingPreview(boolean exitingPreview) {  //xuameng是否彻底退出页面
-        this.exitingPreview = exitingPreview;
-    }
-
-    boolean isStartedPlayState(int state) {  //xuameng音乐小窗口
-        return state == VideoView.STATE_PREPARED || state == VideoView.STATE_BUFFERED || state == VideoView.STATE_PLAYING;
-    }
-
-    private boolean hasAudioOnlyPlayback() {  //xuameng音乐小窗口
-        return Boolean.TRUE.equals(getAudioOnlyPlayback());
-    }
-
-    private Boolean getAudioOnlyPlayback() {  //xuameng音乐小窗口
-        if (mVideoView == null) return null;
-        try {
-            AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
-            TrackInfo trackInfo = null;
-            if (mediaPlayer instanceof IjkMediaPlayer) {
-                trackInfo = ((IjkMediaPlayer) mediaPlayer).getTrackInfo();
-            } else if (mediaPlayer instanceof EXOmPlayer) {
-                trackInfo = ((EXOmPlayer) mediaPlayer).getTrackInfo();
-            } else {
-                return mController.noHaveVideo;  //xuameng 系统播放器判断视频大小
-            }
-            if (trackInfo == null) return null;
-            return !trackInfo.getAudio().isEmpty() && trackInfo.getVideo().isEmpty();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private void updateMusicSession() {  //xuameng音乐小窗口
-        if (!MusicPlaybackService.isSupported(getContext())) return;
-        if (switchingPlayback) return;
-        Boolean audioOnly = getAudioOnlyPlayback();
-        audioPlayback = audioOnly;
-        if (mVodInfo == null || mVideoView == null || !audioPlayback
-                || mVideoView.getCurrentPlayState() == VideoView.STATE_ERROR
-                || mVideoView.getCurrentPlayState() == VideoView.STATE_PLAYBACK_COMPLETED) {
-            MusicPlaybackService.stop(getContext(), this);
-            audioPlayback = false;
-            return;
-        }
-        VodInfo.VodSeries currentSeries = getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-        String episode = currentSeries == null || TextUtils.isEmpty(currentSeries.name) ? "" : currentSeries.name;
-        MusicPlaybackService.update(getContext(), this,
-                TextUtils.isEmpty(mVodInfo.name) ? "聚汇影视" : mVodInfo.name,
-                episode, playArtwork, mVideoView.getCurrentPosition(),
-                mVideoView.getDuration(), mVideoView.isPlaying());
-    }
-
-    public void resumeFromMediaSession() {  //xuameng音乐小窗口
-        if (mVideoView != null) {
-            mVideoView.start();
-            updateMusicSession();
-        }
-    }
-
-    public void pauseFromMediaSession() {  //xuameng音乐小窗口
-        if (mVideoView != null) {
-            mVideoView.pause();
-            updateMusicSession();
-        }
-    }
-
-    public void stopFromMediaSession() {  //xuameng音乐小窗口
-        if (mVideoView != null) mVideoView.pause();
-        MusicPlaybackService.stop(getContext(), this);
-    }
-
-    public void seekFromMediaSession(long position) {  //xuameng音乐小窗口
-        if (mVideoView != null) {
-            mVideoView.seekTo(position);
-            updateMusicSession();
-        }
-    }
- 
-    public boolean hasNext() {  //xuameng音乐小窗口 是否是最后一集
-        if (mVodInfo == null || mVodInfo.seriesMap.get(mVodInfo.playFlag) == null) {
-            return false;
-        } else {
-            return mVodInfo.playIndex + 1 < mVodInfo.seriesMap.get(mVodInfo.playFlag).size();
-        }
-    }
-
-    public boolean hasPre() {  //xuameng音乐小窗口 是否是第一集
-        if (mVodInfo == null || mVodInfo.seriesMap.get(mVodInfo.playFlag) == null) {
-            return false;
-        } else {
-            return mVodInfo.playIndex - 1 >= 0;
-        }
-    }
-
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event != null) {
-            if (mController.onKeyEvent(event)) {
-                return true;
+    //xuameng焦点锁定控制
+    private void holdFocusOnGrid() {
+        mGridFocusHolding = true;
+        mGridFocusHoldRetry = 0;
+        mGridFocusHoldStable = 0;
+        mPullFocusBackCount = 0;
+        if (mGridView != null) {
+            mGridView.setFocusable(true);
+            if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
+                mGridView.requestFocus();
             }
         }
-        return false;
+        setDetailButtonsFocusable(false);
+        setSideListsFocusable(false);
+        mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+        mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+        mFocusHandler.post(mGridFocusHoldRunnable);
     }
 
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (event !=null) {
-            if (mController.onKeyDown(keyCode,event)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean onKeyUp(int keyCode, KeyEvent event) {
-        if (event !=null) {
-            if (mController.onKeyUp(keyCode,event)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (mVideoView != null && !exitingPreview && !hasAudioOnlyPlayback()) {
-            mVideoView.pause();
-        }
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        exitingPreview = false;
-        mVideoView.resume();
-    }
-
-    @Override
-    public void onHiddenChanged(boolean hidden) {
-        if (hidden) {
-            if (mVideoView != null) {
-                mVideoView.pause();
-            }
-        } else {
-            if (mVideoView != null) {
-                mVideoView.resume();
-            }
-        }
-        super.onHiddenChanged(hidden);
-    }
-
-    @Override
-    public void onDestroyView() {
-        audioPlayback = false;  //xuameng音乐小窗口
-        switchingPlayback = false;  //xuameng音乐小窗口
-        MusicPlaybackService.stop(getContext(), this);  //xuameng音乐小窗口
-        if (sourceViewModel != null && playResultObserver != null) {
-            sourceViewModel.playResult.removeObserver(playResultObserver);
-            playResultObserver = null;
-        }
-        if (danmuLoadController != null) { //xuameng 弹幕
-            danmuLoadController.destroy();
-            danmuLoadController = null;
-        }
-        stopParse();
-        stopLoadWebView(true);
-        webPlayUrl = null;
-        webHeaderMap = null;
-        initParseLoadFound();
-        if (mVideoView != null) {
-            mVideoView.release();
-            mVideoView = null;
-        }
-        ApiConfig.get().setCurrentPlaySourceKey("");
-        ClearOtherCache();
-        mController.stopOther();
-        EventBus.getDefault().unregister(this);
-        super.onDestroyView();
-    }
-
-    private VodInfo mVodInfo;
-    private JSONObject mVodPlayerCfg;
-    private String sourceKey;
-    private SourceBean sourceBean;
-
-    public void playNext(boolean isProgress) {
-        boolean hasNext;
-        if (mVodInfo == null || mVodInfo.seriesMap.get(mVodInfo.playFlag) == null) {
-            hasNext = false;
-        } else {
-            hasNext = mVodInfo.playIndex + 1 < mVodInfo.seriesMap.get(mVodInfo.playFlag).size();
-        }
-        if (!hasNext) {
-            if(isProgress && mVodInfo!= null){
-                mVodInfo.playIndex=0;
-                App.showToastShort(mContext, "已经是最后一集了！即将跳到第一集继续播放！");
-            }else {
-                App.showToastShort(mContext, "已经是最后一集了！");
+    private final Runnable mGridFocusHoldRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) {
+                //网格不可见解除锁定
+                mUnlockAllFocus();  //解锁全部焦点
                 return;
             }
-        }else {
-            mVodInfo.playIndex++;
+            if (isActivityDestroyed || isFinishing()) {
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                return;
+            }
+            if (!mGridView.hasFocus()) {
+                mGridView.requestFocus();
+            }
+            boolean stableNow = mGridView.hasFocus()
+                    && !mGridView.isComputingLayout()
+                    && !mGridView.isScrolling()
+                    && mGridView.getChildCount() > 0;
+            if (stableNow) {
+                mGridFocusHoldStable++;
+                if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
+                    mGridFocusHolding = false;
+                    mGridFocusHoldStable = 0;
+                    if (!mGridView.hasFocus()) mGridView.requestFocus();
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
+                    return;
+                }
+            } else {
+                mGridFocusHoldStable = 0;
+            }
+            if (mGridFocusHoldRetry++ < FOCUS_HOLD_MAX_RETRY) {
+                mFocusHandler.removeCallbacks(this);
+                mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
+            } else {
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                if (getCurrentFocus() == null) {
+                    mGridView.requestFocus();
+                }
+                setDetailButtonsFocusable(true);
+                setSideListsFocusable(true);
+            }
         }
-        play(false);
+    };
+
+    //锁定期把焦点拉回选集网格的兜底任务
+    private final Runnable mPullFocusBackRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mGridView == null || mGridView.getVisibility() != View.VISIBLE){
+                //网格不可见解除锁定
+                mUnlockAllFocus();  //解锁全部焦点
+				return;
+            }
+            if (!mGridFocusHolding) return;
+            if (mGridView.hasFocus()) return;
+            if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
+            mGridView.requestFocus();
+        }
+    };
+
+    //是否是方向键 / 确定键
+    private boolean isDpadKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_UP
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_BACK
+                || keyCode == KeyEvent.KEYCODE_ENTER;
     }
 
-    public void playPrevious() {
-        boolean hasPre = true;
-        if (mVodInfo == null || mVodInfo.seriesMap.get(mVodInfo.playFlag) == null) {
-            hasPre = false;
-        } else {
-            hasPre = mVodInfo.playIndex - 1 >= 0;
+    //判断子 View 是否位于选集网格这棵子树里
+    private boolean isInGridView(View v) {
+        View cur = v;
+        while (cur != null) {
+            if (cur == mGridView) return true;
+            android.view.ViewParent p = cur.getParent();
+            cur = (p instanceof View) ? (View) p : null;
         }
-        if (!hasPre) {
-            App.showToastShort(mContext, "已经是第一集了！");
+        return false;
+    }
+
+    //解锁全部焦点
+    private void mUnlockAllFocus() {
+        if (!fullWindows) {
+	        mGridFocusHolding = false;
+            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
+            mPullFocusBackCount = 0;        
+            mGridFocusHoldRetry = 0;
+            mGridFocusHoldStable = 0;
+        }
+    }
+    // ==================== xuameng 焦点防闪跳处理 END ====================
+
+    private void initCheckedSourcesForSearch() {
+        mCheckSources = SearchHelper.getSourcesForSearch();
+    }
+
+    private List<Runnable> pauseRunnable = null;
+
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = vodInfo.playIndex;
+        if (i < 0 || i >= sl.size()) { i = vodInfo.playIndex = 0; }
+        return sl.get(i);
+    }
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries(String flag, int index) {
+        if (vodInfo == null || vodInfo.seriesMap == null || flag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(flag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = index;
+        if (i < 0 || i >= sl.size()) i = 0;
+        return sl.get(i);
+    }
+
+    private void jumpToPlay() {
+        if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
+                preFlag = vodInfo.playFlag;
+                //更新播放地址
+                setTextShow(tvPlayUrl, "播放地址：", seriesItem.url);
+                // 新增：记录当前播放的源和剧集索引
+                vodInfo.currentPlayFlag = vodInfo.playFlag;
+                vodInfo.currentPlayIndex = vodInfo.playIndex;
+                Bundle bundle = new Bundle();
+                if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                    HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                }
+                bundle.putString("sourceKey", sourceKey);
+                bundle.putString("videoPic", mVideo.pic);   //xuameng 新增给vod显示旋转图片用
+                //bundle.putSerializable("VodInfo", vodInfo);
+                App.getInstance().setVodInfo(vodInfo);
+                if (showPreview) {
+                    ensurePlayFragment();
+                    updatePreviewVodInfo();
+                    App.getInstance().setVodInfo(previewVodInfo);
+                    if (playFragment != null) playFragment.setData(bundle);
+                } else {
+                    ensurePlayFragment();
+                    if (playFragment != null) playFragment.setData(bundle);
+                    enterFullPreview();
+                }
+            }
+        }
+    }
+
+    private void updatePreviewVodInfo() {
+        if (previewVodInfo == null) {
+            previewVodInfo = new VodInfo();
+        }
+        previewVodInfo.id = vodInfo.id;
+        previewVodInfo.name = vodInfo.name;
+        previewVodInfo.pic = vodInfo.pic;
+        previewVodInfo.sourceKey = vodInfo.sourceKey;
+        previewVodInfo.playNote = vodInfo.playNote;
+        previewVodInfo.seriesFlags = vodInfo.seriesFlags;
+        previewVodInfo.seriesMap = vodInfo.seriesMap;
+        previewVodInfo.playerCfg = vodInfo.playerCfg;
+        previewVodInfo.playFlag = vodInfo.playFlag;
+        previewVodInfo.playIndex = vodInfo.playIndex;
+    }
+
+    private void isReverseXu() {       //xuameng 解决倒叙剧集播放错误问题
+        if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
+                preFlag = vodInfo.playFlag;
+                // 新增：记录当前播放的源和剧集索引
+                vodInfo.currentPlayFlag = vodInfo.playFlag;
+                vodInfo.currentPlayIndex = vodInfo.playIndex;
+                Bundle bundle = new Bundle();
+                if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                    HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                }
+                bundle.putString("sourceKey", sourceKey);
+                App.getInstance().setVodInfo(vodInfo);
+                if (showPreview) {
+                    updatePreviewVodInfo();
+                    App.getInstance().setVodInfo(previewVodInfo); 
+                }
+                // xuameng刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
+                safeRefreshList(); 
+            }
+        }
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
-        mVodInfo.playIndex--;
-        play(false);
+
+        if (!TextUtils.isEmpty(realUrl) && realUrl.startsWith("push://") && ApiConfig.get().getSource("push_agent") != null) {
+            vodInfo.playIndex = 0;
+        }	
+
+        List<VodInfo.VodSeries> refreshList = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (refreshList == null) return;
+        if (refreshList.size() <= vodInfo.playIndex) {
+            vodInfo.playIndex = 0;
+        }
+
+        if (vodInfo.seriesMap.get(vodInfo.playFlag) != null) {
+            // 清除当前显示源的所有高亮状态
+            for (int j = 0; j < vodInfo.seriesMap.get(vodInfo.playFlag).size(); j++) {
+                vodInfo.seriesMap.get(vodInfo.playFlag).get(j).selected = false;
+            }
+    
+            // 判断当前显示源是否是正在播放的源
+            if (vodInfo.playFlag.equals(vodInfo.currentPlayFlag)) {
+                // 如果是正在播放的源，高亮当前播放索引
+                if (vodInfo.currentPlayIndex < vodInfo.seriesMap.get(vodInfo.playFlag).size()) {
+                    vodInfo.playIndex = vodInfo.currentPlayIndex;
+                    vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.playIndex).selected = true;
+                }
+            } else {
+                // 如果不是正在播放的源，检查是否有对应的剧集索引
+                // 简单实现：如果当前显示源有足够多的剧集，使用相同的索引
+                if (vodInfo.currentPlayIndex < vodInfo.seriesMap.get(vodInfo.playFlag).size()) {
+                    vodInfo.playIndex = vodInfo.currentPlayIndex;
+                    vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.playIndex).selected = true;
+                } else {
+                    // 如果没有对应的索引，不清除高亮（保持现状）
+                    vodInfo.playIndex = 0;
+                    // 修复：确保至少有一个剧集被高亮 第一集被高亮
+                    if (vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                        vodInfo.seriesMap.get(vodInfo.playFlag).get(0).selected = true;
+                    }
+                }
+            }
+        }
+
+        Paint pFont = new Paint();
+//        pFont.setTypeface(Typeface.DEFAULT );
+        Rect rect = new Rect();
+
+        List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        int listSize = list.size();
+        int w = 1;
+        for(int i =0; i < listSize; ++i){
+            String name = list.get(i).name;
+            pFont.getTextBounds(name, 0, name.length(), rect);
+            if(w < rect.width()){
+                w = rect.width();
+            }
+        }
+        w += 32;
+        int screenWidth = getWindowManager().getDefaultDisplay().getWidth()/3;
+        int offset = screenWidth/w;
+        if(offset <=2) offset =2;
+        if(offset > 6) offset =6;
+        mGridViewLayoutMgr.setSpanCount(offset);
+        seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+
+        setSeriesGroupOptions();
+
+        customSeriesScrollPos(vodInfo.playIndex);  //xuameng 直接滚动
+    }
+
+    private void safeRefreshList() {     //xuameng 修复我的收藏滚动闪退   频道高亮
+        // 检查 RecyclerView 是否处于安全状态
+        if (mGridView.isComputingLayout() || mGridView.isScrolling()) {
+            if (mRefreshListRetryCount++ >= MAX_POST_RETRY) { mRefreshListRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
+            // 延迟执行，避免在布局计算或滚动过程中操作
+            mFocusHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (isActivityDestroyed) { mRefreshListRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
+                    safeRefreshList(); 
+                }
+            }, 20);
+            return;
+        }
+        mRefreshListRetryCount = 0;
+        refreshList(); 
+    }
+
+    private void safeSelectMGridView(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
+        // 检查 RecyclerView 是否处于安全状态
+        if (mGridView.isComputingLayout() || mGridView.isScrolling()) {
+            if (mSelectRetryCount++ >= MAX_POST_RETRY) { mSelectRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
+            // 延迟执行，避免在布局计算或滚动过程中操作
+            mFocusHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (isActivityDestroyed) { mSelectRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
+                    safeSelectMGridView(i); 
+                }
+            }, 20);
+            return;
+        }
+        mSelectRetryCount = 0;
+        mGridView.setSelection(i);
+    }
+
+    private void safeSelectMGridViewFlag(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
+        // 检查 RecyclerView 是否处于安全状态
+        if (mGridViewFlag.isComputingLayout() || mGridViewFlag.isScrolling()) {
+            if (mSelectFlagRetryCount++ >= MAX_POST_RETRY) { mSelectFlagRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
+            // 延迟执行，避免在布局计算或滚动过程中操作
+            mFocusHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (isActivityDestroyed) { mSelectFlagRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
+                    safeSelectMGridViewFlag(i); 
+                }
+            }, 20);
+            return;
+        }
+        mSelectFlagRetryCount = 0;
+        mGridViewFlag.setSelection(i);
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private void setSeriesGroupOptions(){
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return;
+        List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null) return;
+        int listSize = list.size();
+        int offset = mGridViewLayoutMgr.getSpanCount();
+        seriesGroupOptions.clear();
+        GroupCount=(offset==3 || offset==6)?30:20;
+        if(listSize>100 && listSize<=400)GroupCount=60;
+        if(listSize>400)GroupCount=120;
+        if(listSize > GroupCount) {
+            mSeriesGroupView.setVisibility(View.VISIBLE);
+            int remainedOptionSize = listSize % GroupCount;
+            int optionSize = listSize / GroupCount;
+
+            for(int i = 0; i < optionSize; i++) {
+                if(vodInfo.reverseSort)
+//                    seriesGroupOptions.add(String.format("%d - %d", i * GroupCount + GroupCount, i * GroupCount + 1));
+                    seriesGroupOptions.add(String.format("%d - %d", listSize - (i * GroupCount + 1)+1, listSize - (i * GroupCount + GroupCount)+1));
+                else
+                    seriesGroupOptions.add(String.format("%d - %d", i * GroupCount + 1, i * GroupCount + GroupCount));
+            }
+            if(remainedOptionSize > 0) {
+                if(vodInfo.reverseSort)
+//                    seriesGroupOptions.add(String.format("%d - %d", optionSize * GroupCount + remainedOptionSize, optionSize * GroupCount + 1));
+                    seriesGroupOptions.add(String.format("%d - %d", listSize - (optionSize * GroupCount + 1)+1, listSize - (optionSize * GroupCount + remainedOptionSize)+1));
+                else
+                    seriesGroupOptions.add(String.format("%d - %d", optionSize * GroupCount + 1, optionSize * GroupCount + remainedOptionSize));
+            }
+//            if(vodInfo.reverseSort) Collections.reverse(seriesGroupOptions);
+
+            seriesGroupAdapter.notifyDataSetChanged();
+        }else {
+            mSeriesGroupView.setVisibility(View.GONE);
+        }
+    }
+
+    private void setTextShow(TextView view, String tag, String info) {
+        if (TextUtils.isEmpty(info)) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        view.setVisibility(View.VISIBLE);
+        view.setText(Html.fromHtml(getHtml(tag, info)));
     }
 
     private String removeHtmlTag(String info) {
@@ -1933,1373 +1164,1017 @@ public class PlayFragment extends BaseLazyFragment {
         return text.replaceAll("\\s", "");
     }
 
-    private void showEpisodeDialog() {
-        if (!isAdded() || mVodInfo == null || mVodInfo.seriesMap == null || TextUtils.isEmpty(mVodInfo.playFlag)) return;
-        List<VodInfo.VodSeries> episodes = mVodInfo.seriesMap.get(mVodInfo.playFlag);
-        if (episodes == null || episodes.isEmpty()) return;
-        String title = TextUtils.isEmpty(mVodInfo.name) ? "选集" : removeHtmlTag(mVodInfo.name) + " 选集";
-        EpisodeDialog dialog = new EpisodeDialog(requireContext(), title, episodes, mVodInfo.playIndex, new EpisodeDialog.EpisodeSelectListener() {
+    private void initViewModel() {
+        sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
+        sourceViewModel.detailResult.observe(this, new Observer<AbsXml>() {
             @Override
-            public void selectEpisode(int position) {
-                if (position < 0 || position >= episodes.size() || position == mVodInfo.playIndex) return;
-                mVodInfo.playIndex = position;
-                play(false);
+            public void onChanged(AbsXml absXml) {
+                if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
+                    showSuccess();
+                    if(!TextUtils.isEmpty(absXml.msg) && !absXml.msg.equals("数据列表")){
+                        App.showToastShort(DetailActivity.this, absXml.msg);
+                        showEmpty();
+                        return;
+                    }
+                    mVideo = absXml.movie.videoList.get(0);
+                    mVideo.id = vodId;
+                    //xuameng 配置中心判断如是就返回
+                    if (mVideo.sourceKey != null && (mVideo.sourceKey.contains("配置中心") || mVideo.sourceKey.toLowerCase().contains("config"))) { 
+                        showConfig();
+                        return;
+                    }
+                    if (TextUtils.isEmpty(mVideo.name))mVideo.name = vod_name;  //xuameng 视频名称
+                    if (TextUtils.isEmpty(mVideo.name))mVideo.name = "🥇聚汇影视";
+                    vodInfo = new VodInfo();
+                    if(TextUtils.isEmpty(mVideo.pic) && !vod_picture.isEmpty()){    //xuameng某些网站图片部显示
+                        mVideo.pic=vod_picture;  //xuameng 视频图片
+                    }
+                    vodInfo.setVideo(mVideo);
+                    vodInfo.sourceKey = mVideo.sourceKey;
+                    sourceKey = mVideo.sourceKey;
+
+                    //tvName.setText(mVideo.name);
+                    tvName.setText(removeHtmlTag(mVideo.name));
+                    SourceBean siteSource = ApiConfig.get().getSource(firstsourceKey);
+                    setTextShow(tvSite, "来源：", siteSource != null ? siteSource.getName() : "🥇聚汇影视");
+                    setTextShow(tvYear, "年份：", mVideo.year == 0 ? "" : String.valueOf(mVideo.year));
+                    setTextShow(tvArea, "地区：", mVideo.area);
+                    setTextShow(tvLang, "语言：", mVideo.lang);
+                    if (!firstsourceKey.equals(sourceKey)) {
+                        SourceBean typeBean = ApiConfig.get().getSource(sourceKey);
+                        String typeName = typeBean != null ? typeBean.getName() : "🥇聚汇影视";  //xuameng 防空指针
+                        setTextShow(tvType, "类型：", "[" + typeName + "] 解析");
+                    } else {
+                        setTextShow(tvType, "类型：", mVideo.type);
+                    }
+                    setTextShow(tvActor, "演员：", removeHtmlTag(mVideo.actor));
+                    setTextShow(tvDirector, "导演：", removeHtmlTag(mVideo.director));
+                    setTextShow(tvDes, "内容简介：", removeHtmlTag(mVideo.des));
+
+                    int radius = AutoSizeUtils.mm2px(mContext, 5);  //xuameng Base64 图片 圆角设置
+
+                    if (!TextUtils.isEmpty(mVideo.pic)) {
+                        if(ImgUtilDetail.isBase64Image(mVideo.pic)){
+                            // xuameng 如果是 Base64 图片，解码并设置
+                            ivThumb.setImageBitmap(
+                                ImgUtilDetail.decodeBase64ToRoundBitmap(mVideo.pic, radius)   //xuameng 用这个方法进行圆角设置
+                            );
+                        }else {
+                            Picasso.get()
+                                    .load(DefaultConfig.checkReplaceProxy(mVideo.pic))
+                                    .transform(new RoundTransformation(MD5.string2MD5(mVideo.pic))
+                                            .centerCorp(true)
+                                            .override(AutoSizeUtils.mm2px(mContext, ImgUtilDetail.defaultWidth), AutoSizeUtils.mm2px(mContext, ImgUtilDetail.defaultHeight))
+                                            .roundRadius(AutoSizeUtils.mm2px(mContext, 10), RoundTransformation.RoundType.ALL))
+                                    .placeholder(R.drawable.img_loading_placeholder)
+                                    .noFade()
+                                //  .error(R.drawable.img_loading_placeholder)
+	                                .error(ImgUtilDetail.createTextDrawable(mVideo.name))
+                                    .into(ivThumb);
+                        }
+                    } else {
+                      //  ivThumb.setImageResource(R.drawable.img_loading_placeholder);
+                          ivThumb.setImageDrawable(ImgUtilDetail.createTextDrawable(mVideo.name));
+                    }
+
+                    if (vodInfo.seriesMap != null && vodInfo.seriesMap.size() > 0) {
+                        mGridViewFlag.setVisibility(View.VISIBLE);
+                        mGridView.setVisibility(View.VISIBLE);
+                        tvPlay.setVisibility(View.VISIBLE);
+                        tvSort.setVisibility(View.VISIBLE);  //xuameng修复无播放数据倒序空指针
+                        mEmptyPlayList.setVisibility(View.GONE);
+
+                        VodInfo vodInfoRecord = RoomDataManger.getVodInfo(sourceKey, vodId);
+                        // xuameng读取历史记录：从摘要表读播放状态（不读大字段）
+                        VodRecordSummary recordSummary = AppDataManager.get().getVodRecordDao().getVodRecordSummary(sourceKey, vodId);
+                        if (recordSummary != null) {
+                            if (recordSummary.currentPlayFlag != null && recordSummary.currentPlayIndex >= 0) {
+                                vodInfo.playIndex = recordSummary.currentPlayIndex;
+                                vodInfo.playFlag = recordSummary.currentPlayFlag;
+                                vodInfo.currentPlayFlag = recordSummary.currentPlayFlag;
+                                vodInfo.currentPlayIndex = recordSummary.currentPlayIndex;
+                            } else {
+                                vodInfo.playIndex = 0;
+                                vodInfo.playFlag = null;
+                                vodInfo.currentPlayFlag = null;
+                                vodInfo.currentPlayIndex = 0;
+                            }
+                            vodInfo.playerCfg = recordSummary.playerCfg != null ? recordSummary.playerCfg : "";
+                            vodInfo.reverseSort = recordSummary.reverseSort == 1;
+                        } else {
+                            vodInfo.playIndex = 0;
+                            vodInfo.playFlag = null;
+                            vodInfo.currentPlayFlag = null;
+                            vodInfo.currentPlayIndex = 0;
+                            vodInfo.playerCfg = "";
+                            vodInfo.reverseSort = false;
+                        }
+
+                        if (vodInfo.reverseSort) {      //XUAMENG读取记录后显示BUG
+                            vodInfo.reverse();
+                            tvSort.setText("正序");
+                        }else{
+                            tvSort.setText("倒序");
+                        }
+
+                        if (vodInfo.playFlag == null || !vodInfo.seriesMap.containsKey(vodInfo.playFlag))
+                            vodInfo.playFlag = (String) vodInfo.seriesMap.keySet().toArray()[0];
+
+                        int flagScrollTo = 0;
+                        for (int j = 0; j < vodInfo.seriesFlags.size(); j++) {
+                            VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(j);
+                            if (flag.name.equals(vodInfo.playFlag)) {
+                                flagScrollTo = j;
+                                flag.selected = true;
+                            } else
+                                flag.selected = false;
+                        }
+                        //设置播放地址
+                        if (vodInfo.seriesMap.get(vodInfo.playFlag) != null && !vodInfo.seriesMap.get(vodInfo.playFlag).isEmpty()) { //xuameng 防止首集列表为空越界
+                            setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url);
+                            realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
+                        }
+
+                        //xuameng焦点锁定控制
+                        holdFocusOnGrid();
+                        seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
+                        mGridViewFlag.scrollToPosition(flagScrollTo);
+                        safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
+
+                        tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
+                        tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
+                        tvSort.setNextFocusUpId(R.id.mGridView); 
+                        tvCollect.setNextFocusUpId(R.id.mGridView); 
+                        tvDesc.setNextFocusUpId(R.id.mGridView); 
+                        tvPush.setNextFocusUpId(R.id.mGridView); 
+                        //llPlayerFragmentContainerBlock.setNextFocusUpId(R.id.mGridView); 
+
+                        if (showPreview) {
+                            jumpToPlay();
+                            llPlayerFragmentContainer.setVisibility(View.VISIBLE);
+                            llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
+                            toggleSubtitleTextSize();
+                            setMusicImageSize(false);  //xuameng 音柱、音乐图标全屏与小窗口时大小变化
+                        }else{
+                            if (isPushUrl && fullWindows) {  //xuameng 判断推送内容 如是 不执行保存 播放成功后会自动保存
+                                jumpToPlay();
+                            }
+                        }
+                        // startQuickSearch();
+                    } else {
+                        if (isPushUrl) {  //xuameng 判断推送恢复初始
+                            isPushUrl = false;
+                            App.showToastShort(DetailActivity.this, "接收到推送数据错误！");
+                            EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PLAY_PUSH_ERROR, null));   //xuameng远程推送解析数据为空判断
+                        }
+                        mGridViewFlag.setVisibility(View.GONE);
+                        mGridView.setVisibility(View.GONE);
+                        mSeriesGroupView.setVisibility(View.GONE);
+                        tvPlay.setVisibility(View.GONE);
+						tvSort.setVisibility(View.GONE);  //xuameng修复无播放数据倒序空指针
+                        ivThumb.setEnabled(false);
+                        ivThumb.setFocusable(false);
+                        tvPush.setEnabled(false);
+                        tvPush.setFocusable(false);
+                        tvPlayUrl.setEnabled(false);
+                        tvPlayUrl.setFocusable(false);
+                        mEmptyPlayList.setVisibility(View.VISIBLE);
+                        if (fullWindows) {
+                            exitFullPreview();
+                        }
+                    }
+                } else {
+                    if (isPushUrl) {  //xuameng 判断推送恢复初始
+                        isPushUrl = false;
+                        App.showToastShort(DetailActivity.this, "接收到推送数据为空！");
+                        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PLAY_PUSH_ERROR, null));   //xuameng远程推送解析数据为空判断
+                    }
+                    if (isShowConfig){ //xuameng 配置中心判断
+                        showConfig();
+                        isShowConfig = false;
+                    } else {
+                        showEmpty();
+                    }
+                    mGridViewFlag.setFocusable(false);
+                    mGridView.setFocusable(false);
+                    mSeriesGroupView.setFocusable(false);
+                    tvPlay.setFocusable(false);
+                    tvSort.setFocusable(false);
+                    tvCollect.setFocusable(false);
+                    tvQuickSearch.setFocusable(false);
+                    tvDesc.setFocusable(false); 
+                    tvPush.setFocusable(false);
+                    llPlayerFragmentContainerBlock.setFocusable(false);
+                    ivThumb.setFocusable(false);
+                    mGridViewFlag.setVisibility(View.GONE);
+                    mGridView.setVisibility(View.GONE);
+                    mSeriesGroupView.setVisibility(View.GONE);
+                    tvPlay.setVisibility(View.GONE);
+                    tvSort.setVisibility(View.GONE);  //xuameng修复无播放数据倒序空指针
+                    tvCollect.setVisibility(View.GONE);
+                    tvQuickSearch.setVisibility(View.GONE);
+                    tvDesc.setVisibility(View.GONE);   
+                    tvPush.setVisibility(View.GONE);
+                    llPlayerFragmentContainer.setVisibility(View.GONE);
+                    llPlayerFragmentContainerBlock.setVisibility(View.GONE);
+                    ivThumb.setVisibility(View.GONE); 
+                    if (fullWindows) {
+                        exitFullPreview();
+                    }
+                }
             }
         });
-        dialog.show();
     }
 
-    private int autoRetryCount = 0;
-    private long lastRetryTime = 0; // 记录上次调用时间（毫秒）  //xuameng新增
+    private String getHtml(String label, String content) {
+        if (content == null) {
+            content = "";
+        }
+        return label + "<font color=\"#FFFFFF\">" + content + "</font>";
+    }
 
-    boolean autoRetry() {
-        if (mVodPlayerCfg == null || mVodInfo == null) {
-            LOG.i("autoRetry skipped: mVodPlayerCfg or mVodInfo is null");
-            return false;
+    private String  vod_picture="";    //xuameng 视频图片
+    private String  vod_name="";  //xuameng 视频名称
+    private void initData() {
+        Intent intent = getIntent();
+        if (intent != null && intent.getExtras() != null) {
+            Bundle bundle = intent.getExtras();
+            vod_picture=bundle.getString("picture", ""); //xuameng 视频图片
+            vod_name=bundle.getString("title", "");  //xuameng 视频名称
+            loadDetail(bundle.getString("id", null), bundle.getString("sourceKey", ""));
         }
-        boolean exoCode=Hawk.get(HawkConfig.EXO_PLAYER_DECODE, false); //xuameng EXO默认设置解码
-        boolean switchCode=Hawk.get(HawkConfig.VOD_SWITCHDECODE, false); //xuameng 解码切换
-        boolean switchPlayer=Hawk.get(HawkConfig.VOD_SWITCHPLAYER, true); //xuameng 播放器切换
-        int exoSelect = Hawk.get(HawkConfig.EXO_PLAY_SELECTCODE, 0);  //xuameng exo解码动态选择
-        long currentTime = System.currentTimeMillis();
-        int playerType = 0;   //xuameng默认播放器类型
-        if (selectExoTrack){    //xuameng如果是EXO在选择音轨就重置次数
-            autoRetryCount = 0;
-            mRetryCountExo = 0;  //xuameng播放出错计数器重置
-            mRetryCountIjk = 0;
-            selectExoTrack = false;
-        }
-        try {
-            if (mVodPlayerCfg.has("pl")) {
-                playerType = mVodPlayerCfg.getInt("pl");     //xuameng 获取播放器类型
+    }
+
+    private void loadDetail(String vid, String key) {
+        if (vid != null) {
+            vodId = vid;
+            sourceKey = key;
+            firstsourceKey = key;
+            if (sourceKey.contains("配置中心") 
+                || sourceKey.toLowerCase().contains("config")) {  //xuameng 配置中心判断
+                isShowConfig = true;   
             }
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-        // 如果距离上次重试超过 60 秒（60000 毫秒），重置重试次数
-        if (currentTime - lastRetryTime > 60_000) {
-            LOG.i("echo-reset-autoRetryCount");
-            autoRetryCount = 0;
-            mRetryCountExo = 0;  //xuameng播放出错计数器重置
-            mRetryCountIjk = 0;
-            mRetryCountJP = 0;
-        }
-        lastRetryTime = currentTime;  // 更新上次调用时间
-        if (loadFoundVideoUrls != null && !loadFoundVideoUrls.isEmpty()) {
-            autoRetryFromLoadFoundVideoUrls();
-            return true;
-        }
-        if (autoRetryCount <= 1) {
-            if (isJianpian && mRetryCountJP < MAX_RETRIES){
-                String CachePath = FileUtils.getCachePath();     //xuameng 清空缓存
-                File CachePathDir = new File(CachePath); 
-                new Thread(() -> {
-                    try {
-                        if(CachePathDir.exists())FileUtils.cleanDirectory(CachePathDir);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }).start();
-                App.showToastShort(mContext, "播放失败！立即清空缓存！重试！");
-                new Handler().postDelayed(new Runnable() {
-                @Override
-                    public void run() {
-                       play(false);
-                       mRetryCountJP++;
-                    }
-                }, 400);
-                return true;
+            showLoading();
+            sourceViewModel.getDetail(sourceKey, vodId);
+            boolean isVodCollect = RoomDataManger.isVodCollect(sourceKey, vodId);
+            if (isVodCollect) {
+                tvCollect.setText("★收藏");
+            } else {
+                tvCollect.setText("☆收藏");
             }
-            if (isJianpian && mRetryCountJP >= MAX_RETRIES){
-                App.showToastShort(mContext, "荐片播放地址获取失败！");
-                mRetryCountJP = 0;
-                return false;
+        }
+    }
+
+    private void loadDetailXu(String vid, String key) {   //xuameng 这个方法目的主要是为了好看showLoading的话屏幕上的内容就被覆盖了
+        if (vid != null) {
+            vodId = vid;
+            sourceKey = key;
+            firstsourceKey = key;
+            sourceViewModel.getDetail(sourceKey, vodId);
+            boolean isVodCollect = RoomDataManger.isVodCollect(sourceKey, vodId);
+            if (isVodCollect) {
+                tvCollect.setText("★收藏");
+            } else {
+                tvCollect.setText("☆收藏");
             }
-            if (playerType == 1 && mRetryCountIjk < MAX_RETRIES && switchCode) {     //xuameng播放出错计数器  是否开启解码切换
-                try {
-                    String ijk = mVodPlayerCfg.getString("ijk");
-                    List < IJKCode > codecs = ApiConfig.get().getIjkCodes();
-                    for(int i = 0; i < codecs.size(); i++) {
-                        if(ijk.equals(codecs.get(i).getName())) {
-                            if(i >= codecs.size() - 1) ijk = codecs.get(0).getName();
-                            else {
-                                ijk = codecs.get(i + 1).getName();
+        }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+        public void refresh(RefreshEvent event) {
+            if (event.type == RefreshEvent.TYPE_REFRESH) {
+                if (event.obj != null) {
+                    if (event.obj instanceof Integer) {
+                        int newIndex = (int) event.obj;
+                        if (vodInfo != null) {
+                            // 1. 保存当前显示源，用于后续UI更新
+                            String originalDisplayFlag = vodInfo.playFlag;
+                    
+                            // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
+                            if (vodInfo.currentPlayFlag == null) { 
+                                vodInfo.currentPlayFlag = vodInfo.playFlag; 
+                                if (vodInfo.currentPlayFlag == null) return; 
+                            }   
+							
+                            // 3. 更新当前播放源的索引
+                            vodInfo.currentPlayIndex = newIndex;
+                    
+                            // 4. 清除播放源中所有剧集的高亮状态
+                            if (vodInfo.seriesMap.containsKey(vodInfo.currentPlayFlag)) {
+                                List<VodInfo.VodSeries> currentSeriesList = vodInfo.seriesMap.get(vodInfo.currentPlayFlag);
+                                if (currentSeriesList != null) {
+                                    for (VodInfo.VodSeries series : currentSeriesList) {
+                                        series.selected = false;
+                                    }
+                                }
                             }
-                            break;
+                    
+                            // 5. 为播放源设置新的高亮
+                            if (vodInfo.seriesMap.containsKey(vodInfo.currentPlayFlag)) {
+                                List<VodInfo.VodSeries> currentSeriesList = vodInfo.seriesMap.get(vodInfo.currentPlayFlag);
+                                int safeIndex = newIndex;
+                                if (safeIndex >= currentSeriesList.size()) {
+                                    safeIndex = currentSeriesList.size() - 1;
+                                }
+                                if (safeIndex >= 0 && safeIndex < currentSeriesList.size()) {
+                                    currentSeriesList.get(safeIndex).selected = true;
+                                }
+                            }
+                    
+                            // 6. 处理显示源的高亮 - 修复关键问题
+                            // 如果显示源和播放源相同，更新playIndex
+                            if (vodInfo.currentPlayFlag.equals(vodInfo.playFlag)) {
+                                vodInfo.playIndex = newIndex;
+                            } else {
+                                // 显示源和播放源不同，需要为显示源设置合理的高亮
+                                if (vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+                                    List<VodInfo.VodSeries> displaySeriesList = vodInfo.seriesMap.get(vodInfo.playFlag);
+                                    if (displaySeriesList != null) {
+                                        // 清除显示源的高亮
+                                        for (VodInfo.VodSeries series : displaySeriesList) {
+                                            series.selected = false;
+                                        }
+                                
+                                        // 设置显示源的高亮（映射到相同索引或第一集）
+                                        int displaySafeIndex = newIndex;
+                                        if (displaySafeIndex >= displaySeriesList.size() || displaySafeIndex < 0) {
+                                            displaySafeIndex = 0;
+                                        }
+                                        if (!displaySeriesList.isEmpty()) {
+                                            displaySeriesList.get(displaySafeIndex).selected = true;
+                                            vodInfo.playIndex = displaySafeIndex;
+                                        }
+                                    }
+                                }
+                            }
+							
+                            // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
+                            updateSeriesAdapterData();
+
+                            // 8. 关键修复：保存历史记录时使用临时变量确保正确性
+                            // 创建临时VodInfo副本，确保保存时使用正确的播放源信息
+                            VodInfo saveVodInfo = new VodInfo();
+                            try {
+                                // 深拷贝vodInfo的基本属性
+                                saveVodInfo.setVideo(vodInfo.getVideo());
+                                saveVodInfo.sourceKey = vodInfo.sourceKey;
+                                saveVodInfo.seriesMap = vodInfo.seriesMap;
+                                saveVodInfo.seriesFlags = vodInfo.seriesFlags;
+                                saveVodInfo.playerCfg = vodInfo.playerCfg;
+                                saveVodInfo.reverseSort = vodInfo.reverseSort;
+                        
+                                // 关键：保存时使用播放源的信息，而不是显示源
+                                saveVodInfo.playFlag = vodInfo.currentPlayFlag;  // 使用播放源
+                                saveVodInfo.playIndex = vodInfo.currentPlayIndex; // 使用播放索引
+                                saveVodInfo.currentPlayFlag = vodInfo.currentPlayFlag;
+                                saveVodInfo.currentPlayIndex = vodInfo.currentPlayIndex;
+                        
+                                // 恢复显示源状态，不影响UI
+                                vodInfo.playFlag = originalDisplayFlag;
+                        
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                                saveVodInfo = vodInfo;
+                            }
+                    
+                            if (isPushUrl) {  //xuameng 判断推送内容 如是 不执行保存 播放成功后会自动保存
+                                mHandler.post(mPushUrlRunnable); //xuameng 推送地址解析成功
+                            }
+                            if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                                final String saveSourceKey = firstsourceKey;
+                                final VodInfo finalVodInfo = saveVodInfo;
+                                HISTORY_EXECUTOR.execute(() -> insertVod(saveSourceKey, finalVodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                            }
+                        }
+                    } else if (event.obj instanceof JSONObject) {    //xuameng保存播放器配置
+                        if (vodInfo == null) return;
+                        vodInfo.playerCfg = ((JSONObject) event.obj).toString();
+                        //保存历史
+                        if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                            HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                        }
+                    } else if (event.obj instanceof String) {
+                        String url = event.obj.toString();
+                        //设置更新播放地址
+                        setTvPlayUrl(url);
+                        realUrl = url;
+                        if (url.startsWith("push://") && ApiConfig.get().getSource("push_agent") != null) {  //xuameng 如果是推送链接 通过sourceViewModel 改成"push_agent"源重新解析
+                            App.showToastShort(DetailActivity.this, "正在解析推送地址！");
+                            deleteOldSourceHistoryIfNeeded(firstsourceKey, "push_agent", vodInfo);  //xuameng 删除firstsourceKey存储历史因为源变成 push_agent了
+                            loadDetailXu(url, "push_agent");  //通过sourceViewModel.getDetail方法去push头并更改源为push_agent 因为type 4源不支持解析
+                            isPushUrl = true;
                         }
                     }
-                    mVodPlayerCfg.put("ijk", ijk);
-                    App.showToastShort(mContext, String.valueOf("播放出错！自动切换IJK" + ijk));
-                    mRetryCountIjk++;   //xuameng播放出错计数器
-                    mController.setPlayerConfig(mVodPlayerCfg);   //xuameng更新变更
-                    mController.updatePlayerCfg();  //xuameng更新变更
-                    play(false);
-                    return true;
-                } catch (JSONException e) {
-                      e.printStackTrace();
                 }
-            }
-            if (playerType == 2 && mRetryCountExo < MAX_RETRIES && switchCode) {     //xuameng播放出错计数器   是否开启解码切换
+            } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_SELECT) {
+                if (event.obj != null) {
+                    Movie.Video video = (Movie.Video) event.obj;
+                    vod_name = video.name; //xuameng 视频名称
+                    vod_picture = video.pic; //xuameng 视频图片
+                    loadDetailXu(video.id, video.sourceKey);
+                }
+            } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD_CHANGE) {
+                if (event.obj != null) {
+                    String word = (String) event.obj;
+                    switchSearchWord(word);
+                }
+            } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_RESULT) {
                 try {
-                    exoSelect = mVodPlayerCfg.getInt("exocode");  //xuameng exo解码动态选择
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-                if (exoSelect == 1 && mRetryCountExo < MAX_RETRIES) {
-                    try {
-                        mVodPlayerCfg.put("exocode", 2);  //xuameng默认选择，大于0为选择
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                    Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 2);  // 硬解码标记存储
-                    App.showToastShort(mContext, "播放出错！自动切换EXO软解码");
-                    mRetryCountExo++;   //xuameng播放出错计数器
-                } else if (exoSelect == 2 && mRetryCountExo < MAX_RETRIES){
-                    try {
-                        mVodPlayerCfg.put("exocode", 1);  //xuameng默认选择，大于0为选择
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                    Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 1);  // 软解码标记存储
-                    App.showToastShort(mContext, "播放出错！自动切换EXO硬解码");
-                    mRetryCountExo++;   //xuameng播放出错计数器
-                } else if (exoSelect == 0 && mRetryCountExo < MAX_RETRIES){
-                    if (exoCode){
-                        try {
-                            mVodPlayerCfg.put("exocode", 1);  //xuameng默认选择，大于0为选择
-                        } catch (JSONException e) {
-                            e.printStackTrace();
-                        }
-                        Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 1);  // 软解码标记存储
-                        App.showToastShort(mContext, "播放出错！自动切换EXO硬解码");
-                        mRetryCountExo++;  //xuameng播放出错计数器
-                    }else{
-                        try {
-                            mVodPlayerCfg.put("exocode", 2);  //xuameng默认选择，大于0为选择
-                        } catch (JSONException e) {
-                            e.printStackTrace();
-                              }
-                        Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 2);  // 软解码标记存储
-                        App.showToastShort(mContext, "播放出错！自动切换EXO软解码");
-                        mRetryCountExo++;  //xuameng播放出错计数器
-                    }
-                }
-                mController.setPlayerConfig(mVodPlayerCfg);   //xuameng更新变更
-                mController.updatePlayerCfg();  //xuameng更新变更
-                play(false);
-                return true;
-           }        
-           //切换播放器不占用重试次数
-           if (switchPlayer){  //xuameng是否开启播放切换
-               if(mController.switchPlayer()){
-                   autoRetryCount++;
-               }else {
-                   autoRetryCount++;
-               }
-           }else {
-               autoRetryCount++;
-           }
-           mRetryCountExo = 0;  //xuameng播放出错计数器重置
-           mRetryCountIjk = 0;	
-           play(false);
-           return true;
-        } else {
-            mRetryCountExo = 0;  //xuameng播放出错计数器重置
-            mRetryCountIjk = 0;
-            autoRetryCount = 0;
-            return false;
-        }
-    }
-
-    private VodInfo.VodSeries getCurrentSeries(String flag, int index) {
-        if (flag == null || mVodInfo == null || mVodInfo.seriesMap == null) {
-            return null;
-        }
-        List<VodInfo.VodSeries> currentList = mVodInfo.seriesMap.get(flag);
-        if (currentList == null || currentList.isEmpty()) {
-            return null;
-        }
-        int safeIndex = Math.max(0, Math.min(index, currentList.size() - 1));
-        return currentList.get(safeIndex);
-    }
-
-    void autoRetryFromLoadFoundVideoUrls() {
-        String videoUrl = loadFoundVideoUrls.poll();
-        HashMap<String,String> header = loadFoundVideoUrlsHeader.get(videoUrl);
-        playUrl(videoUrl, header);
-    }
-
-    void initParseLoadFound() {
-        loadFoundCount.set(0);
-        loadFoundVideoUrls = new LinkedList<String>();
-        loadFoundVideoUrlsHeader = new HashMap<String, HashMap<String, String>>();
-    }
-
-    public void setPlayTitle(boolean show){   //XUAMENG全屏TITLE问题
-        if(show){
-            String playTitleInfo= "";
-            if(mVodInfo!=null){
-                playTitleInfo = mVodInfo.name + " " + mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex).name;
+                    searchData(event.obj == null ? null : (AbsXml) event.obj);
+                } catch (Exception e) {
+                    searchData(null);
             }
-            mController.setTitle(playTitleInfo);
-        }else {
-            mController.setTitle("聚汇影视祝您：观影愉快！");
         }
     }
 
-    public void play(boolean reset) {
-        if(mVodInfo==null)return;
-        switchingPlayback = true;  //xuameng音乐小窗口
-        audioPlayback = false;  //xuameng音乐小窗口
-        playArtwork = "";  //xuameng音乐小窗口
-        exitingPreview = false;
-        isJianpian = false;
-        reLoadDanmu  = false;  //xuameng 如果是解析嗅探地址重新下载弹幕
-        VodInfo.VodSeries vs = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.playIndex);
-        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, mVodInfo.playIndex));
-        setTip("正在获取播放信息", true, false);
-        String playTitleInfo = mVodInfo.name + " " + vs.name;
-        int lengthplayTitleInfo = playTitleInfo.length();
-         if (lengthplayTitleInfo <= 7 ){
-            mController.setTitle("您正在观看影片：" + playTitleInfo);
-         }else if (lengthplayTitleInfo > 7 && lengthplayTitleInfo <= 10 ){
-             mController.setTitle("正在观看：" + playTitleInfo);
-        }else if (lengthplayTitleInfo > 10 && lengthplayTitleInfo <= 12 ){
-            mController.setTitle("影片：" + playTitleInfo);
-        }else{
-            mController.setTitle(playTitleInfo);
-        }
-        stopParse();
-        webPlayUrl = null;
-        webHeaderMap = null;
-        initParseLoadFound();
-        resetDanmuState(); //xuameng 弹幕
-        mController.stopOther();
-        if(mVideoView!= null) mVideoView.release();
-        subtitleCacheKey = mVodInfo.sourceKey + "-" + mVodInfo.id + "-" + mVodInfo.playFlag + "-" + mVodInfo.playIndex+ "-" + vs.name + "-subt";
-        progressKey = mVodInfo.sourceKey + mVodInfo.id + mVodInfo.playFlag + mVodInfo.playIndex + vs.name;
-        //重新播放清除现有进度
-        if (reset) {
-            CacheManager.delete(MD5.string2MD5(progressKey), 0);
-            CacheManager.delete(MD5.string2MD5(subtitleCacheKey), 0);
-        }
+    @Subscribe(threadMode = ThreadMode.MAIN)              //xuameng远程推送
+    public void pushVod(RefreshEvent event) {
+        if (event.type == RefreshEvent.TYPE_PUSH_VOD) {
+            if (event.obj != null) {
+                List<String> data = (List<String>) event.obj;
+                if (data == null || data.size() < 2) return;
+                OkGo.getInstance().cancelTag("pushVod");
+                OkGo.<String>post("http://" + data.get(0) + ":" + data.get(1) + "/action")
+                        .tag("pushVod")
+                        .params("id", vodId)
+                        .params("sourceKey", sourceKey)
+                        .params("do", "mirror")
+                        .execute(new AbsCallback<String>() {
+                            @Override
+                            public String convertResponse(okhttp3.Response response) throws Throwable {
+                                if (response.body() != null) {
+                                    return response.body().string();
+                                } else {
+                                    App.showToastShort(DetailActivity.this, "推送失败，地址可能填写错误！");
+                                    throw new IllegalStateException("网络请求错误");
+                                }
+                            }
 
-        if(Jianpian.isJpUrl(vs.url)){//荐片地址特殊判断
-            String jp_url= vs.url;
-            mController.showParse(false);
-            if(vs.url.startsWith("tvbox-xg:")){
-                playUrl(Jianpian.JPUrlDec(jp_url.substring(9)), null);
-                isJianpian = true;
-            }else {
-                playUrl(Jianpian.JPUrlDec(jp_url), null);
-                isJianpian = true;
+                            @Override
+                            public void onSuccess(Response<String> response) {
+                                String r = response.body();
+                                if ("mirrored".equals(r))
+                                    App.showToastShort(DetailActivity.this, "推送成功！");
+                                else
+                                    App.showToastShort(DetailActivity.this, "推送失败，远端聚汇影视版本不支持！");
+                            }
+
+                            @Override
+                            public void onError(Response<String> response) {
+                                super.onError(response);
+                                App.showToastShort(DetailActivity.this, "推送失败，地址可能填写错误！");
+                            }
+                        });
             }
+        }
+    }                //xuameng远程推送END
+
+    private String searchTitle = "";
+    private boolean hadQuickStart = false;
+    private String quickSearchVodKey = "";
+    private final List<Movie.Video> quickSearchData = new ArrayList<>();
+    private final List<String> quickSearchWord = new ArrayList<>();
+    private ExecutorService searchExecutorService = null;
+
+    private void switchSearchWord(String word) {
+        OkGo.getInstance().cancelTag("quick_search");
+        quickSearchData.clear();
+        searchTitle = word;
+        searchResult();
+    }
+
+    private void startQuickSearch() {
+        initCheckedSourcesForSearch();
+        String currentVodKey = sourceKey + ":" + vodId;
+        if (hadQuickStart && TextUtils.equals(quickSearchVodKey, currentVodKey))
             return;
-        }
-
-        if (Thunder.play(vs.url, new Thunder.ThunderCallback() {
-            @Override
-            public void status(int code, String info) {
-                if (code < 0) {
-                    setTip(info, false, true);
-                } else {
-                    setTip(info, true, false);
-                }
-            }
-
-            @Override
-            public void list(Map<Integer, String> urlMap) {
-            }
-
-            @Override
-            public void play(String url) {
-                playUrl(url, null);
-            }
-        })) {
-            mController.showParse(false);
-            return;
-        }
-        ClearOtherCache();
-        sourceViewModel.getPlay(sourceKey, mVodInfo.playFlag, progressKey, vs.url, subtitleCacheKey);
+        hadQuickStart = true;
+        quickSearchVodKey = currentVodKey;
+        pauseRunnable = null;
+        OkGo.getInstance().cancelTag("quick_search");
+        quickSearchWord.clear();
+        searchTitle = mVideo.name;
+        quickSearchData.clear();
+        quickSearchWord.addAll(SearchHelper.splitWords(searchTitle));
+        searchResult();
     }
 
-    private String playSubtitle;
-    private String subtitleCacheKey;
-    private String progressKey;
-    private String parseFlag;
-    private String webUrl;
-    private String webUserAgent;
-    private HashMap<String, String > webHeaderMap;
-    private String webPlayUrl;
-    private String m3u8ProxyUrl;
-    private String m3u8SourceUrl;
-
-    private void initParse(String flag, boolean useParse, String playUrl, final String url) {
-        parseFlag = flag;
-        webUrl = url;
-        ParseBean parseBean = null;
-        mController.showParse(useParse);
-        if (useParse) {
-            parseBean = ApiConfig.get().getDefaultParse();
-            if (parseBean == null) {
-                parseBean = new ParseBean();
-                parseBean.setType(0);
-                parseBean.setUrl(playUrl);
-                mController.showParse(false);
-                App.showToastShort(mContext, "解析站点未配置，直接嗅探播放！");
-            }else{
-                mController.showParse(useParse);
-            }
-        } else {
-            if (playUrl.startsWith("json:")) {
-                parseBean = new ParseBean();
-                parseBean.setType(1);
-                parseBean.setUrl(playUrl.substring(5));
-            } else if (playUrl.startsWith("parse:")) {
-                String parseRedirect = playUrl.substring(6);
-                for (ParseBean pb : ApiConfig.get().getParseBeanList()) {
-                    if (pb.getName().equals(parseRedirect)) {
-                        parseBean = pb;
-                        break;
-                    }
-                }
-            }
-            if (parseBean == null) {
-                parseBean = new ParseBean();
-                parseBean.setType(0);
-                parseBean.setUrl(playUrl);
-            }
-        }
-        doParse(parseBean);
-    }
-
-    JSONObject jsonParse(String input, String json) throws JSONException {
-        JSONObject jsonPlayData = new JSONObject(json);
-        JSONObject playData = jsonPlayData.optJSONObject("data");
-        if (playData == null) {
-            playData = jsonPlayData;
-        }
-        String url = playData.optString("url", jsonPlayData.optString("url", ""));
-        if (url.startsWith("//")) {
-            url = "http:" + url;
-        }
-        boolean parse = false;
-        if (url.startsWith("video://")) {
-            url = url.substring(8);
-            parse = true;
-        }
-        url = DefaultConfig.checkReplaceProxy(url);
-        if (!url.startsWith("http") && !url.startsWith("data:application")) {
-            return null;
-        }
-        parse = parse || playData.optInt("parse", jsonPlayData.optInt("parse", 0)) == 1;
-        JSONObject headers = new JSONObject();
-        HashMap<String, String> headerMap = getHeaders(jsonPlayData);
-        HashMap<String, String> dataHeaderMap = getHeaders(playData);
-        if (headerMap != null) putHeaders(headers, headerMap);
-        if (dataHeaderMap != null) putHeaders(headers, dataHeaderMap);
-        String ua = playData.optString("user-agent", jsonPlayData.optString("user-agent", ""));
-        if (ua.trim().length() > 0) {
-            headers.put("User-Agent", " " + ua);
-        }
-        String referer = playData.optString("referer", jsonPlayData.optString("referer", ""));
-        if (referer.trim().length() > 0) {
-            headers.put("Referer", " " + referer);
-        }
-        JSONObject taskResult = new JSONObject();
-        taskResult.put("header", headers);
-        taskResult.put("url", url);
-        taskResult.put("parse", parse ? 1 : 0);
-        return taskResult;
-    }
-
-    private HashMap<String, String> getHeaders(JSONObject object) {
-        if (object == null) return null;
-        HashMap<String, String> headers = new HashMap<>();
-        appendHeaders(headers, object.opt("header"));
-        appendHeaders(headers, object.opt("headers"));
-        return headers.isEmpty() ? null : headers;
-    }
-
-    private void appendHeaders(HashMap<String, String> headers, Object rawHeaders) {
-        if (rawHeaders == null || rawHeaders == JSONObject.NULL) return;
+    private void searchResult() {
         try {
-            JSONObject json = null;
-            if (rawHeaders instanceof JSONObject) {
-                json = (JSONObject) rawHeaders;
-            } else if (rawHeaders instanceof String) {
-                String text = ((String) rawHeaders).trim();
-                if (!TextUtils.isEmpty(text)) {
-                    json = new JSONObject(text);
+            if (searchExecutorService != null) {
+                searchExecutorService.shutdownNow();
+                searchExecutorService = null;
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        searchExecutorService = Executors.newFixedThreadPool(5);
+        List<SourceBean> searchRequestList = new ArrayList<>();
+        searchRequestList.addAll(ApiConfig.get().getSourceBeanList());
+        SourceBean home = ApiConfig.get().getHomeSourceBean();
+        searchRequestList.remove(home);
+        searchRequestList.add(0, home);
+
+        ArrayList<String> siteKey = new ArrayList<>();
+        for (SourceBean bean : searchRequestList) {
+            if (!bean.isSearchable() || !bean.isQuickSearch()) {
+                continue;
+            }
+            if (mCheckSources != null && !mCheckSources.containsKey(bean.getKey())) {
+                continue;
+            }
+            siteKey.add(bean.getKey());
+        }
+        for (String key : siteKey) {
+            searchExecutorService.execute(new Runnable() {
+                @Override
+                public void run() {
+                    sourceViewModel.getQuickSearch(key, searchTitle);
                 }
+            });
+        }
+    }
+
+    private void searchData(AbsXml absXml) {
+        if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
+            List<Movie.Video> data = new ArrayList<>();
+            for (Movie.Video video : absXml.movie.videoList) {
+                // 去除当前相同的影片
+                if (video.sourceKey.equals(sourceKey) && video.id.equals(vodId))
+                    continue;
+                data.add(video);
             }
-            if (json == null) return;
-            Iterator<String> keys = json.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                if (!TextUtils.isEmpty(key)) {
-                    headers.put(key, json.optString(key, ""));
-                }
+            quickSearchData.addAll(data);
+            EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH, data));
+        }
+    }
+
+
+    private void insertVod(String sourceKey, VodInfo vodInfo) {   //xuameng 更新保存逻辑修复 历史记录不正确
+        try {
+            // 优先使用当前播放源的信息来获取剧集名称
+            String playFlagForNote;
+            int playIndexForNote;
+        
+            if (vodInfo.currentPlayFlag != null && vodInfo.currentPlayIndex >= 0) {
+                // 使用当前播放源的信息
+                playFlagForNote = vodInfo.currentPlayFlag;
+                playIndexForNote = vodInfo.currentPlayIndex;
+            } else {
+                // 兼容旧版：使用显示源的信息
+                playFlagForNote = vodInfo.playFlag;
+                playIndexForNote = vodInfo.playIndex;
             }
-        } catch (Throwable ignored) {
+        
+            VodInfo.VodSeries noteSeries = currentSeries(playFlagForNote, playIndexForNote);
+            if (noteSeries != null) {
+                vodInfo.playNote = noteSeries.name;
+            } else {
+                vodInfo.playNote = "";
+            }
+        } catch (Throwable th) {
+            vodInfo.playNote = "";
         }
+        RoomDataManger.insertVodRecord(sourceKey, vodInfo);
+        HawkConfig.saveHistory = true;   //xuameng判断存储历史记录
+        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_HISTORY_REFRESH));
     }
 
-    private void putHeaders(JSONObject target, HashMap<String, String> headers) throws JSONException {
-        if (target == null || headers == null) return;
-        for (String key : headers.keySet()) {
-            target.put(key, headers.get(key));
+
+    @Override
+    protected void onDestroy() {
+        isActivityDestroyed = true;
+        try {
+            if (searchExecutorService != null) {
+                searchExecutorService.shutdownNow();
+                searchExecutorService = null;
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
         }
+        if (mHandler != null) {
+            mHandler.removeCallbacksAndMessages(null);
+        }
+        if (mFocusHandler != null) {
+            mFocusHandler.removeCallbacksAndMessages(null);
+        }
+        if (mGlobalFocusChangeListener != null && mGridView != null && mGridView.getViewTreeObserver() != null && mGridView.getViewTreeObserver().isAlive()) {
+            mGridView.getViewTreeObserver().removeOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
+            mGlobalFocusChangeListener = null;
+        }
+        OkGo.getInstance().cancelTag("fenci");
+        OkGo.getInstance().cancelTag("detail");
+        OkGo.getInstance().cancelTag("quick_search");
+        OkGo.getInstance().cancelTag("pushVod");      //XUAMENG远程推送
+        OkGo.getInstance().cancelTag("lrc_load");  //xuameng 歌词加载
+        releasePlayFragment();
+        EventBus.getDefault().unregister(this);
+        super.onDestroy();
     }
 
-    private String getHeaderValue(HashMap<String, String> headers, String name) {
-        if (headers == null || name == null) return null;
-        for (String key : headers.keySet()) {
-            if (name.equalsIgnoreCase(key)) {
-                return headers.get(key);
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean(STATE_FULL_WINDOWS, fullWindows);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullWindows) {
+            if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
+            exitFullPreview();
+            switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
+            return;
+        }
+        else if (seriesSelect) {
+		    //xuameng 退出全屏后焦点在选集上时再按返回键解锁全部焦点
+            mUnlockAllFocus();  //解锁全部焦点
+            if (seriesFlagFocus != null && !seriesFlagFocus.isFocused()) {
+               // seriesFlagFocus.requestFocus();
+                switchTomGridViewFlag();  //xuameng 自动滚动到当前播放源
+                return;
+            }else {
+                tvPlay.requestFocus();        //xuameng修复播放退出到小窗口后再按返回键直接退出的问题，跳转到播放
+                return;
             }
         }
-        return null;
-    }
-
-    public void pauseForHidden() {
-        stopParse();
-        stopLoadWebView(true);
-        if (mVideoView != null) {
-            mVideoView.pause();
-            mVideoView.release();
-        }
-        mController.stopOther();
-        resetDanmuState();
-        webPlayUrl = null;
-        webHeaderMap = null;
-        initParseLoadFound();
-    }
-
-    void stopParse() {
-        mHandler.removeMessages(100);
-        stopLoadWebView(false);
-        OkGo.getInstance().cancelTag("play");
-        OkGo.getInstance().cancelTag("json_jx");
-        OkGo.getInstance().cancelTag("lrc_load");
-        if (parseThreadPool != null) {
+        else if (showPreview && playFragment != null) { 
             try {
-                parseThreadPool.shutdown();
-                parseThreadPool = null;
+                playFragment.setPlayTitle(false);
+                playFragment.setExitingPreview(true);
+                //playFragment.mVideoView.release();
             } catch (Throwable th) {
                 th.printStackTrace();
             }
         }
+        HawkConfig.intVod = false;  //xuameng判断进入播放
+        App.HideToast();
+        if (mHandler != null) {
+            mHandler.removeCallbacksAndMessages(null);
+        }
+        super.onBackPressed();
     }
 
-    ExecutorService parseThreadPool;
-
-    private void doParse(ParseBean pb) {
-        if(mVideoView!= null) mVideoView.release();  //XUAMENG修复嗅探换源闪退
-        stopParse();
-        initParseLoadFound();           
-        if (pb.getType() == 4) {
-            parseMix(pb,true);
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event != null && playFragment != null && fullWindows) {
+            if (playFragment.dispatchKeyEvent(event)) {
+                return true;
+            }
         }
-        else if (pb.getType() == 0) {
-            setTip("正在嗅探播放地址", true, false);
-            mHandler.removeMessages(100);
-            mHandler.sendEmptyMessageDelayed(100, 20 * 1000);
-            if(pb.getExt()!=null){
-                // 解析ext
-                try {
-                    HashMap<String, String> reqHeaders = new HashMap<>();
-                    JSONObject jsonObject = new JSONObject(pb.getExt());
-                    HashMap<String, String> headerMap = getHeaders(jsonObject);
-                    if (headerMap != null) {
-                        for (String key : headerMap.keySet()) {
-                            if (key.equalsIgnoreCase("user-agent")) {
-                                webUserAgent = headerMap.get(key).trim();
-                            } else {
-                                reqHeaders.put(key, headerMap.get(key));
-                            }
-                        }
-                        if(reqHeaders.size()>0)webHeaderMap = reqHeaders;
-                    }
-                } catch (Throwable e) {
-                    e.printStackTrace();
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (event != null && playFragment != null && fullWindows) {
+            if (playFragment.onKeyDown(keyCode,event)) {
+                return true;
+            }
+        }
+        //xuameng 拿不到焦点时的兜底：只在锁定卡住、且列表已静止时才开闸
+        if (!fullWindows
+                && isDpadKey(keyCode)
+                && getCurrentFocus() != null
+                && mGridFocusHolding                    // 只在锁定未结束时兜底
+                && mGridView != null
+                && mGridView.getVisibility() == View.VISIBLE
+                && !mGridView.isComputingLayout()
+                && !mGridView.isScrolling()             // 静止时才开，避免在重排空档开闸
+                && mGridView.hasFocus()) {              // 焦点已在网格上才开，杜绝无焦点开闸
+                mUnlockAllFocus();  //解锁全部焦点
+        } else if (!fullWindows && isDpadKey(keyCode) && tvCollect != null //xuameng 兜底 B：网格不可见（空列表/被隐藏）时，方向键本来没有落点，给底部按键一条出路
+                && tvCollect.getVisibility() == View.VISIBLE
+                && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
+                mUnlockAllFocus();  //解锁全部焦点
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (event != null && playFragment != null && fullWindows) {
+            if (playFragment.onKeyUp(keyCode,event)) {
+                return true;
+            }
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    // preview
+    VodInfo previewVodInfo = null;
+    boolean fullWindows = false;
+    ViewGroup.LayoutParams windowsPreview = null;
+    ViewGroup.LayoutParams windowsFull = null;
+
+    void enterFullPreview() {
+        setFullPreview(true);
+        setMusicImageSize(true); //xuameng 音柱、音乐图标全屏与小窗口时大小变化
+    }
+
+    void exitFullPreview() {
+        setFullPreview(false);
+        setMusicImageSize(false); //xuameng 音柱、音乐图标全屏与小窗口时大小变化
+    }
+
+    void setFullPreview(boolean full) {
+        if (windowsPreview == null) {
+            windowsPreview = llPlayerFragmentContainer.getLayoutParams();
+        }
+        if (windowsFull == null) {
+            windowsFull = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        fullWindows = full;
+        llPlayerFragmentContainer.setVisibility(fullWindows || showPreview ? View.VISIBLE : View.GONE);
+        llPlayerFragmentContainer.setLayoutParams(fullWindows ? windowsFull : windowsPreview);
+        llPlayerFragmentContainerBlock.setVisibility(!fullWindows && showPreview ? View.VISIBLE : View.GONE);
+        mGridView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
+        mGridViewFlag.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
+        mSeriesGroupView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
+
+        if (fullWindows){
+            if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
+            //xuameng全屏下禁用详情页所有焦点
+            setDetailButtonsFocusable(false);
+            setSideListsFocusable(false);
+        } else {
+	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+            //xuameng焦点锁定控制
+            holdFocusOnGrid();
+        }
+
+        if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
+            try {
+                playFragment.pauseForHidden();
+                isPushUrl = false;
+            } catch (Throwable th) {
+                th.printStackTrace();
+            }
+            return;
+        }
+        toggleSubtitleTextSize();
+    }
+
+    void ensurePlayFragment() {
+        if (playFragment != null) return;
+        playFragment = new PlayFragment();
+        getSupportFragmentManager().beginTransaction().add(R.id.previewPlayer, playFragment).commitNowAllowingStateLoss();
+    }
+
+    void releasePlayFragment() {
+        if (playFragment == null) return;
+        getSupportFragmentManager().beginTransaction().remove(playFragment).commitNowAllowingStateLoss();
+        playFragment = null;
+    }
+
+    void toggleSubtitleTextSize() {
+        int subtitleTextSize  = SubtitleHelper.getTextSize(this);
+        if (!fullWindows) {
+            subtitleTextSize *= 0.5;
+        }else{
+            EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PAUSE_VOD, ""));   //xuameng 全屏时如果是暂停状态就显示暂停图标
+        }
+        EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE, subtitleTextSize));
+    }
+
+    //xuameng 音柱、音乐图标全屏与小窗口时大小变化
+    void setMusicImageSize(boolean full) {
+        llPlayerFragmentContainer.post(() -> {
+            if (playFragment != null) {
+                playFragment.updateVisualizerSize(full);   //xuameng 音柱全屏与小窗口时大小变化
+                playFragment.updateMusicLogoSize(full);   //xuameng 音柱全屏与小窗口时大小变化
+            }
+        });
+    }
+
+    public PlayFragment getPlayFragment() {  //xuameng /media方法
+        return playFragment;
+    }
+
+    private void setTvPlayUrl(String url){
+      if (TextUtils.isEmpty(url)) {
+          url = "聚汇影视提示您：播放地址为空！";
+      }	
+      setTextShow(tvPlayUrl, "播放地址：", url);
+    }
+
+    //xuameng 优化后的UI刷新方法
+    public void updateSeriesAdapterData() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+            return;
+        }
+        if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+            // 使用递归重试机制确保安全执行
+            postDelayedWithRetry();
+        }
+    }
+
+    private void postDelayedWithRetry() {
+        if (mGridView == null) return;
+        if (mGridViewLayoutMgr == null) {
+            if (mPostRetryCount++ >= MAX_POST_RETRY) { mPostRetryCount = 0; return; }
+            // 如果LayoutManager或GridView为空，延迟重试
+            mGridView.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    postDelayedWithRetry(); // 递归调用重试
+                }
+            }, 20); // 延迟20ms重试
+            return;
+        }
+        mPostRetryCount = 0;
+		
+        // 确保在主线程中执行
+        if (vodInfo != null && vodInfo.playFlag != null) {
+            // 执行数据更新
+            if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+                holdFocusOnGrid(); //xuameng焦点锁定控制
+                seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
+            }
+        }
+    }
+
+    private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+            return;
+        }
+        // 1. 检查当前显示源是否是正在播放的源
+        if (vodInfo != null && vodInfo.currentPlayFlag != null && !vodInfo.playFlag.equals(vodInfo.currentPlayFlag)) {
+            // 当前显示源不是播放源，需要切换回播放源
+        
+            // 1.1 保存旧的显示源
+            String oldFlag = vodInfo.playFlag;
+        
+            // 1.2 清除旧显示源的高亮状态
+            if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
+                vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
+            }
+        
+            // 1.3 清除旧显示源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(oldFlag)) {
+                    flag.selected = false;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    break;
                 }
             }
-            loadWebView(pb.getUrl() + webUrl);
-
-        } else if (pb.getType() == 1) { // json 解析
-            setTip("正在解析播放地址", true, false);
-            // 解析ext
-            HttpHeaders reqHeaders = new HttpHeaders();
-            try {
-                JSONObject jsonObject = new JSONObject(pb.getExt());
-                HashMap<String, String> headerMap = getHeaders(jsonObject);
-                if (headerMap != null) {
-                    for (String key : headerMap.keySet()) {
-                        reqHeaders.put(key, headerMap.get(key));
-                    }
+        
+            // 1.4 切换到播放源
+            vodInfo.playFlag = vodInfo.currentPlayFlag;
+        
+            // 1.5 设置播放源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(vodInfo.playFlag)) {
+                    flag.selected = true;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    // 滚动源列表到播放源位置
+                    mGridViewFlag.scrollToPosition(i);
+                    break;
                 }
-            } catch (Throwable e) {
+            }
+        }
+    
+        // 2. xuameng焦点锁定控制
+        holdFocusOnGrid();
+    
+        // 3. 自动滚动与选择播放剧集
+        safeRefreshListAndsafeSelectMGridView(); 
+    }
+
+    private void safeRefreshListAndsafeSelectMGridView() {      //xuameng 自动滚动与选择播放剧集
+        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
+        mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                super.onScrollStateChanged(recyclerView, newState);
+                if (newState == mGridView.SCROLL_STATE_IDLE) {  
+                    // mGridView.requestFocus();
+                    safeSelectMGridView(vodInfo.playIndex);
+                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
+                }
+            }
+        });
+        safeSelectMGridView(vodInfo.playIndex); //xuameng立即检查是否需要直接执行选择（避免滚动不触发）
+    }
+
+    private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
+        // 1. 检查当前显示源是否是正在播放的源
+        if (vodInfo != null && vodInfo.currentPlayFlag != null && !vodInfo.playFlag.equals(vodInfo.currentPlayFlag)) {
+            // 当前显示源不是播放源，需要切换回播放源
+    
+            // 1.1 保存旧的显示源
+            String oldFlag = vodInfo.playFlag;
+    
+            // 1.2 清除旧显示源的高亮状态
+            if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
+                vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
+            }
+    
+            // 1.3 清除旧显示源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(oldFlag)) {
+                    flag.selected = false;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    break;
+                }
+            }
+    
+            // 1.4 切换到播放源
+            vodInfo.playFlag = vodInfo.currentPlayFlag;
+    
+            // 1.5 设置播放源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(vodInfo.playFlag)) {
+                    flag.selected = true;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    // 滚动源列表到播放源位置
+                    mGridViewFlag.scrollToPosition(i);
+                    // 选中源列表到播放源位置
+                    final int finalScrollPosition = i; // 创建一个 final 局部变量副本
+                    mGridViewFlag.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                        @Override
+                        public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                            super.onScrollStateChanged(recyclerView, newState);
+                            if (newState == mGridViewFlag.SCROLL_STATE_IDLE) {
+                                mGridViewFlag.setSelection(finalScrollPosition);
+                                mGridViewFlag.removeOnScrollListener(this);
+                            }
+                        }
+                    });
+                    // 如果当前没有滚动且没有计算布局，则直接执行选择
+                    mGridViewFlag.setSelection(finalScrollPosition);
+                    break;
+                }
+            }
+        
+        } else if (vodInfo != null && vodInfo.currentPlayFlag != null) {
+            // 如果已经在播放源，只需要确保选中状态正确
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(vodInfo.currentPlayFlag)) {
+                    mGridViewFlag.scrollToPosition(i);
+                    // 选中源列表到播放源位置
+                    final int finalScrollPosition = i; // 创建一个 final 局部变量副本
+                    mGridViewFlag.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                        @Override
+                        public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                            super.onScrollStateChanged(recyclerView, newState);
+                            if (newState == mGridViewFlag.SCROLL_STATE_IDLE) {
+                                safeSelectMGridViewFlag(finalScrollPosition);
+                                mGridViewFlag.removeOnScrollListener(this);
+                            }
+                        }
+                    });
+    
+                    // 如果当前没有滚动且没有计算布局，则直接执行选择
+                    safeSelectMGridViewFlag(finalScrollPosition);
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * xuameng删除指定源的历史记录（当源发生变更时使用）
+     * 例如：从原始源切换到 push_agent 源时，清理原始源的历史记录
+     *
+     * @param oldSourceKey 原始源键（要删除记录的源）
+     * @param vodInfo      当前的视频信息对象
+     */
+    private void deleteOldSourceHistoryIfNeeded(String oldSourceKey, String newSourceKey, VodInfo vodInfo) {
+        // 检查源是否发生变化
+        if (vodInfo != null && oldSourceKey != null && newSourceKey != null 
+                && !oldSourceKey.equals(newSourceKey)) {
+            try {
+                // 删除旧源的历史记录
+                RoomDataManger.deleteVodRecord(oldSourceKey, vodInfo);
+            
+            } catch (Exception e) {
                 e.printStackTrace();
             }
-            OkGo.<String>get(pb.getUrl() + mController.encodeUrl(webUrl))   //xuameng新增
-                    .tag("json_jx")
-                    .headers(reqHeaders)
-                    .execute(new AbsCallback<String>() {
-                        @Override
-                        public String convertResponse(okhttp3.Response response) throws Throwable {
-                            if (response.body() != null) {
-                                return response.body().string();
-                            } else {
-                                throw new IllegalStateException("网络请求错误");
-                            }
-                        }
-
-                        @Override
-                        public void onSuccess(Response<String> response) {
-                            String json = response.body();
-                            try {
-                                JSONObject rs = jsonParse(webUrl, json);
-                                HashMap<String, String> headers = getHeaders(rs);
-                                if (rs.optInt("parse", 0) == 1) {
-                                    webHeaderMap = headers;
-                                    if (headers != null) {
-                                        webUserAgent = getHeaderValue(headers, "user-agent");
-                                        if (webUserAgent != null) webUserAgent = webUserAgent.trim();
-                                    }
-                                    loadWebView(DefaultConfig.checkReplaceProxy(rs.getString("url")));
-                                } else {
-                                    playUrl(rs.getString("url"), headers);
-                                }
-                            } catch (Throwable e) {
-                                e.printStackTrace();
-                                errorWithRetry("解析地址错误", false);
-//                                setTip("解析错误", false, true);
-                            }
-                        }
-
-                        @Override
-                        public void onError(Response<String> response) {
-                            super.onError(response);
-                            errorWithRetry("解析地址错误", false);
-//                            setTip("解析错误", false, true);
-                        }
-                    });
-        } else if (pb.getType() == 2) { // json 扩展
-            setTip("正在解析播放地址", true, false);
-            parseThreadPool = Executors.newSingleThreadExecutor();
-            LinkedHashMap<String, String> jxs = new LinkedHashMap<>();
-            for (ParseBean p : ApiConfig.get().getParseBeanList()) {
-                if (p.getType() == 1) {
-                    jxs.put(p.getName(), p.mixUrl());
-                }
-            }
-            parseThreadPool.execute(new Runnable() {
-                @Override
-                public void run() {
-                    JSONObject rs = ApiConfig.get().jsonExt(pb.getUrl(), jxs, webUrl);
-                    if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
-//                        errorWithRetry("解析错误", false);
-                        setTip("解析地址错误", false, true);
-                    } else {
-                        HashMap<String, String> headers = getHeaders(rs);
-                        if (rs.has("jxFrom")) {
-                            if(!isAdded())return;
-                            requireActivity().runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    App.showToastShort(mContext, "解析来自:" + rs.optString("jxFrom"));
-                                }
-                            });
-                        }
-                        boolean parseWV = rs.optInt("parse", 0) == 1;
-                        if (parseWV) {
-                            String wvUrl = DefaultConfig.checkReplaceProxy(rs.optString("url", ""));
-                            loadUrl(wvUrl);
-                        } else {
-                            playUrl(rs.optString("url", ""), headers);
-                        }
-                    }
-                }
-            });
-        } else if (pb.getType() == 3) { // json 聚合
-             parseMix(pb,false);
-        }
-    }
- 
-    private void parseMix(ParseBean pb,boolean isSuper){
-        setTip("正在解析播放地址", true, false);
-        parseThreadPool = Executors.newSingleThreadExecutor();
-        LinkedHashMap<String, HashMap<String, String>> jxs = new LinkedHashMap<>();
-        LinkedHashMap<String, String> json_jxs = new LinkedHashMap<>();
-        String extendName = "";
-        for (ParseBean p : ApiConfig.get().getParseBeanList()) {
-            HashMap<String, String> data = new HashMap<String, String>();
-            data.put("url", p.getUrl());
-            if (p.getUrl().equals(pb.getUrl())) {
-                extendName = p.getName();
-            }
-            data.put("type", p.getType() + "");
-            data.put("ext", p.getExt());
-            jxs.put(p.getName(), data);
-            if (p.getType() == 1) {
-                json_jxs.put(p.getName(), p.mixUrl());
-            }
-        }
-        String finalExtendName = extendName;
-        parseThreadPool.execute(new Runnable() {
-            @Override
-            public void run() {
-                if(isSuper){
-                    //并发执行 嗅探和json
-                    JSONObject rs = SuperParse.parse(jxs, parseFlag+"123", webUrl);
-                    if (!rs.has("url") || rs.optString("url").isEmpty()) {
-                        setTip("解析地址错误", false, true);
-                    } else {
-                        if (rs.has("parse") && rs.optInt("parse", 0) == 1) {
-                            if (rs.has("ua")) {
-                                webUserAgent = rs.optString("ua").trim();
-                            }
-                            setTip("聚汇超级解析中", true, false);
-
-                            if(!isAdded())return;
-                            requireActivity().runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    String mixParseUrl = DefaultConfig.checkReplaceProxy(rs.optString("url", ""));
-                                    stopParse();
-                                    mHandler.removeMessages(100);
-                                    mHandler.sendEmptyMessageDelayed(100, 20 * 1000);
-                                    loadWebView(mixParseUrl);
-                                }
-                            });
-                            parseThreadPool.execute(new Runnable() {
-                                @Override
-                                public void run() {
-                                    JSONObject res = SuperParse.doJsonJx(webUrl);
-                                    rsJsonJX(res, true);
-                                }
-                            });
-                        } else {
-                            rsJsonJX(rs,false);
-                        }
-                    }
-                }else {
-                    JSONObject rs = ApiConfig.get().jsonExtMix(parseFlag + "111", pb.getUrl(), finalExtendName, jxs, webUrl);
-                    if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
-//                        errorWithRetry("解析错误", false);
-                        setTip("嗅探地址错误", false, true);
-                    } else {
-                        if (rs.has("parse") && rs.optInt("parse", 0) == 1) {
-                            if (rs.has("ua")) {
-                                webUserAgent = rs.optString("ua").trim();
-                            }
-                            if(!isAdded())return;
-                            requireActivity().runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    String mixParseUrl = DefaultConfig.checkReplaceProxy(rs.optString("url", ""));
-                                    stopParse();
-                                    setTip("正在嗅探播放地址", true, false);
-                                    mHandler.removeMessages(100);
-                                    mHandler.sendEmptyMessageDelayed(100, 20 * 1000);
-                                    loadWebView(mixParseUrl);
-                                }
-                            });
-                        } else {
-                            rsJsonJX(rs,false);
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    private void rsJsonJX(JSONObject rs,boolean isSuper){
-        if(isSuper){
-            if(rs==null || !rs.has("url"))return;
-            stopLoadWebView(false);
-        }
-        HashMap<String, String> headers = getHeaders(rs);
-        if (rs.has("jxFrom")) {
-            if(!isAdded())return;
-            requireActivity().runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    App.showToastShort(mContext, "解析来自:" + rs.optString("jxFrom"));
-                }
-            });
-        }
-        playUrl(rs.optString("url", ""), headers);
-    }
-
-    public MyVideoView getPlayer() {
-        return mVideoView;
-    }
-
-    public JsonObject getMediaInfo() {  //xuameng /media方法
-        JsonObject info = new JsonObject();
-        if (mVideoView == null) return info;
-        try {
-            int playState = mVideoView.getCurrentPlayState();
-            int state;
-            if (mVideoView.isPlaying()) state = 3;
-            else if (playState == VideoView.STATE_BUFFERING) state = 1;
-            else if (playState == VideoView.STATE_PAUSED || playState == VideoView.STATE_PREPARED
-                    || playState == VideoView.STATE_BUFFERED) state = 2;
-            else state = -1;
-            info.addProperty("state", state);
-            info.addProperty("speed", mVideoView.getSpeed());
-            info.addProperty("duration", mVideoView.getDuration());
-            info.addProperty("position", mVideoView.getCurrentPosition());
-            info.addProperty("url", webPlayUrl == null ? "" : webPlayUrl);
-            String title = "";
-            String artist = "";
-            String artwork = "";
-            if (mVodInfo != null) {
-                title = TextUtils.isEmpty(mVodInfo.name) ? "" : mVodInfo.name;
-                VodInfo.VodSeries series = getCurrentSeries(mVodInfo.playFlag, mVodInfo.playIndex);
-                if (series != null && !TextUtils.isEmpty(series.name)) artist = series.name;
-                artwork = TextUtils.isEmpty(mVodInfo.pic) ? "" : mVodInfo.pic;
-            }
-            if (!TextUtils.isEmpty(playArtwork)) artwork = playArtwork;
-            info.addProperty("title", title);
-            info.addProperty("artist", artist);
-            info.addProperty("artwork", artwork);
-        } catch (Throwable th) {
-            LOG.e("echo-media getMediaInfo error: " + th.getMessage());
-        }
-        return info;
-    }
-
-    // webview
-    private XWalkView mXwalkWebView;
-    private WebView mSysWebView;
-    private final Map<String, Boolean> loadedUrls = new HashMap<>();
-    private LinkedList<String> loadFoundVideoUrls = new LinkedList<>();
-    private HashMap<String, HashMap<String, String>> loadFoundVideoUrlsHeader = new HashMap<>();
-    private final AtomicInteger loadFoundCount = new AtomicInteger(0);
-
-    void loadWebView(String url) {
-        if (mSysWebView == null && mXwalkWebView == null) {
-            boolean useSystemWebView = Hawk.get(HawkConfig.PARSE_WEBVIEW, true);
-            if (!useSystemWebView) {
-               XWalkUtils.tryUseXWalk(mContext, new XWalkUtils.XWalkState() {
-                  @Override
-                   public void success() {
-                       initWebView(false);
-                       loadUrl(url);
-                   }
-
-                   @Override
-                   public void fail() {
-                       App.showToastShort(mContext, "XWalkView不兼容，已替换为系统自带WebView");
-                       initWebView(true);
-                       loadUrl(url);
-                   }
-
-                    @Override
-                    public void ignore() {
-                       App.showToastShort(mContext, "XWalkView运行组件未下载，已替换为系统自带WebView");
-                       initWebView(true);
-                       loadUrl(url);
-                }
-              });
-            } else {
-                initWebView(true);
-                loadUrl(url);
-            }
-        } else {
-            loadUrl(url);
         }
     }
 
-    void initWebView(boolean useSystemWebView) {
-        if (useSystemWebView) {
-            mSysWebView = new MyWebView(mContext);
-            configWebViewSys(mSysWebView);
-        } else {
-            mXwalkWebView = new MyXWalkView(mContext);
-            configWebViewX5(mXwalkWebView);
-        }
-    }
-
-    void loadUrl(String url) {
-        if(!isAdded())return;
-        requireActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (mXwalkWebView != null) {
-                    mXwalkWebView.stopLoading();
-                    if(webUserAgent != null) {
-                        mXwalkWebView.getSettings().setUserAgentString(webUserAgent);
-                    }
-  //                  mXwalkWebView.clearCache(true);
-                    if(webHeaderMap != null){
-                        mXwalkWebView.loadUrl(url,webHeaderMap);
-                    }else {
-                        mXwalkWebView.loadUrl(url);
-                    }
-                }
-                if (mSysWebView != null) {
-                    mSysWebView.stopLoading();
-                    if(webUserAgent != null) {
-                        mSysWebView.getSettings().setUserAgentString(webUserAgent);
-                    }
-     //               mSysWebView.clearCache(true);
-                    if(webHeaderMap != null){
-                        mSysWebView.loadUrl(url,webHeaderMap);
-                    }else {
-                        mSysWebView.loadUrl(url);
-                    }
-                }
-            }
-        });
-    }
-
-    void stopLoadWebView(boolean destroy) {
-        if (mActivity == null) return;
-        if(!isAdded())return;
-        requireActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-
-                if (mXwalkWebView != null) {
-                    mXwalkWebView.stopLoading();
-                    mXwalkWebView.loadUrl("about:blank");
-                    if (destroy) {
-                        mXwalkWebView.clearCache(true);
-                        mXwalkWebView.removeAllViews();
-                        mXwalkWebView.onDestroy();
-                        mXwalkWebView = null;
-                    }
-                }
-                if (mSysWebView != null) {
-                    mSysWebView.stopLoading();
-                    mSysWebView.loadUrl("about:blank");
-                    if (destroy) {
-                        mSysWebView.clearCache(true);
-                        mSysWebView.removeAllViews();
-                        mSysWebView.destroy();
-                        mSysWebView = null;
-                    }
-                }
-            }
-        });
-    }
-
-    boolean checkVideoFormat(String url) {
-        try{
-            if (url.contains("url=http") || url.contains(".html")) {
-                return false;
-            }
-            if (sourceBean.getType() == 3) {
-                Spider sp = ApiConfig.get().getCSP(sourceBean);
-                if (sp != null && sp.manualVideoCheck()){
-                    return sp.isVideoFormat(url);
-                }
-            }
-            return VideoParseRuler.checkIsVideoForParse(webUrl, url);
-        }catch (Exception e){
-            return false;
-        }
-    }
-
-    class MyWebView extends WebView {
-        public MyWebView(@NonNull Context context) {
-            super(context);
-        }
-
+    private Runnable mPushUrlRunnable = new Runnable() {  //xuameng 推送地址
         @Override
-        public void setOverScrollMode(int mode) {
-            super.setOverScrollMode(mode);
-            if (mContext instanceof Activity)
-                AutoSize.autoConvertDensityOfCustomAdapt((Activity) mContext, PlayFragment.this);
+        public void run() {
+            if (isActivityDestroyed) return;
+            showSuccess();
+            App.showToastShort(DetailActivity.this, "推送地址换源解析成功！");
+            isPushUrl = false;
         }
-
-        @Override
-        public boolean dispatchKeyEvent(KeyEvent event) {
-            return false;
-        }
-    }
-
-    class MyXWalkView extends XWalkView {
-        public MyXWalkView(Context context) {
-            super(context);
-        }
-
-        @Override
-        public void setOverScrollMode(int mode) {
-            super.setOverScrollMode(mode);
-            if (mContext instanceof Activity)
-                AutoSize.autoConvertDensityOfCustomAdapt((Activity) mContext, PlayFragment.this);
-        }
-
-        @Override
-        public boolean dispatchKeyEvent(KeyEvent event) {
-            return false;
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private void configWebViewSys(WebView webView) {
-        if (webView == null) {
-            return;
-        }
-        ViewGroup.LayoutParams layoutParams = Hawk.get(HawkConfig.DEBUG_OPEN, false)
-                ? new ViewGroup.LayoutParams(800, 400) :
-                new ViewGroup.LayoutParams(1, 1);
-        webView.setFocusable(false);
-        webView.setFocusableInTouchMode(false);
-        webView.clearFocus();
-        webView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
-        if(!isAdded())return;
-        requireActivity().addContentView(webView, layoutParams);
-        /* 添加webView配置 */
-        final WebSettings settings = webView.getSettings();
-        settings.setNeedInitialFocus(false);
-        settings.setAllowContentAccess(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setDatabaseEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setJavaScriptEnabled(true);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            settings.setMediaPlaybackRequiresUserGesture(false);
-        }
-        if (Hawk.get(HawkConfig.DEBUG_OPEN, false)) {
-            settings.setBlockNetworkImage(false);
-        } else {
-            settings.setBlockNetworkImage(true);
-        }
-        settings.setUseWideViewPort(true);
-        settings.setDomStorageEnabled(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setSupportMultipleWindows(false);
-        settings.setLoadWithOverviewMode(true);
-        settings.setBuiltInZoomControls(true);
-        settings.setSupportZoom(false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        }
-//        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        /* 添加webView配置 */
-        //设置编码
-        settings.setDefaultTextEncodingName("utf-8");
-        settings.setUserAgentString(webView.getSettings().getUserAgentString());
-//         settings.setUserAgentString(ANDROID_UA);
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                return false;
-            }
-
-            @Override
-            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                return true;
-            }
-
-            @Override
-            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-                return true;
-            }
-
-            @Override
-            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
-                return true;
-            }
-        });
-        SysWebClient mSysWebClient = new SysWebClient();
-        webView.setWebViewClient(mSysWebClient);
-        webView.setBackgroundColor(Color.BLACK);
-    }
-
-    private class SysWebClient extends WebViewClient {
-
-        @SuppressLint("WebViewClientOnReceivedSslError")
-        @Override
-        public void onReceivedSslError(WebView webView, SslErrorHandler sslErrorHandler, SslError sslError) {
-            sslErrorHandler.proceed();
-        }
-
-        @Override
-        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return false;
-        }
-
-        @Override
-        public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            return false;
-        }
-
-        @Override
-        public void onPageStarted(WebView view, String url, Bitmap favicon) {
-            super.onPageStarted( view,  url, favicon);
-        }
-
-        @Override
-        public void onPageFinished(WebView view, String url) {
-            super.onPageFinished(view, url);
-            LOG.i("echo-onPageFinished url:" + url);
-            if(!url.equals("about:blank")){
-                mController.evaluateScript(sourceBean,url,view,null);
-            }
-        }
-
-        WebResourceResponse checkIsVideo(String url, HashMap<String, String> headers) {
-            if (url.endsWith("/favicon.ico")) {
-                if (url.startsWith("http://127.0.0.1")) {
-                    return new WebResourceResponse("image/x-icon", "UTF-8", null);
-                }
-                return null;
-            }
-
-            boolean isFilter = VideoParseRuler.isFilter(webUrl, url);
-            if (isFilter) {
-                LOG.i( "shouldInterceptLoadRequest filter:" + url);
-                return null;
-            }
-
-            boolean ad;
-            if (!loadedUrls.containsKey(url)) {
-                ad = AdBlocker.isAd(url);
-                loadedUrls.put(url, ad);
-            } else {
-                ad = Boolean.TRUE.equals(loadedUrls.get(url));
-            }
-
-            if (!ad) {
-                if (checkVideoFormat(url)) {
-                    loadFoundVideoUrls.add(url);
-                    loadFoundVideoUrlsHeader.put(url, headers);
-                    LOG.i("echo-loadFoundVideoUrl:" + url );
-                    if (loadFoundCount.incrementAndGet() == 1) {
-                        stopLoadWebView(false);
-                        SuperParse.stopJsonJx();
-                        url = loadFoundVideoUrls.poll();
-                        mHandler.removeMessages(100);
-                        String cookie = CookieManager.getInstance().getCookie(url);
-                        if(!TextUtils.isEmpty(cookie))headers.put("Cookie", " " + cookie);//携带cookie
-                        playUrl(url, headers);
-                    }
-                }
-            }
-
-            return ad || loadFoundCount.get() > 0 ?
-                    AdBlocker.createEmptyResource() :
-                    null;
-        }
-
-        @Nullable
-        @Override
-        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
-//            WebResourceResponse response = checkIsVideo(url, new HashMap<>());
-            return null;
-        }
-
-        @Nullable
-        @Override
-        @TargetApi(Build.VERSION_CODES.LOLLIPOP)
-        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            String url = request.getUrl().toString();
-            LOG.i("echo-shouldInterceptRequest url:" + url);
-            HashMap<String, String> webHeaders = new HashMap<>();
-            Map<String, String> hds = request.getRequestHeaders();
-            if (hds != null && hds.keySet().size() > 0) {
-                for (String k : hds.keySet()) {
-                    if (k.equalsIgnoreCase("user-agent")
-                            || k.equalsIgnoreCase("referer")
-                            || k.equalsIgnoreCase("origin")) {
-                        webHeaders.put(k," " + hds.get(k));
-                    }
-                }
-            }
-            return checkIsVideo(url, webHeaders);
-        }
-
-        @Override
-        public void onLoadResource(WebView webView, String url) {
-            super.onLoadResource(webView, url);
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private void configWebViewX5(XWalkView webView) {
-        if (webView == null) {
-            return;
-        }
-        ViewGroup.LayoutParams layoutParams = Hawk.get(HawkConfig.DEBUG_OPEN, false)
-                ? new ViewGroup.LayoutParams(800, 400) :
-                new ViewGroup.LayoutParams(1, 1);
-        webView.setFocusable(false);
-        webView.setFocusableInTouchMode(false);
-        webView.clearFocus();
-        webView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
-        if(!isAdded())return;
-        requireActivity().addContentView(webView, layoutParams);
-        /* 添加webView配置 */
-        final XWalkSettings settings = webView.getSettings();
-        settings.setAllowContentAccess(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setDatabaseEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setJavaScriptEnabled(true);
-
-        if (Hawk.get(HawkConfig.DEBUG_OPEN, false)) {
-            settings.setBlockNetworkImage(false);
-        } else {
-            settings.setBlockNetworkImage(true);
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            settings.setMediaPlaybackRequiresUserGesture(false);
-        }
-        settings.setUseWideViewPort(true);
-        settings.setDomStorageEnabled(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setSupportMultipleWindows(false);
-        settings.setLoadWithOverviewMode(true);
-        settings.setBuiltInZoomControls(true);
-        settings.setSupportZoom(false);
-//        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // settings.setUserAgentString(ANDROID_UA);
-
-        webView.setBackgroundColor(Color.BLACK);
-        webView.setUIClient(new XWalkUIClient(webView) {
-            @Override
-            public boolean onConsoleMessage(XWalkView view, String message, int lineNumber, String sourceId, ConsoleMessageType messageType) {
-                return false;
-            }
-
-            @Override
-            public boolean onJsAlert(XWalkView view, String url, String message, XWalkJavascriptResult result) {
-                return true;
-            }
-
-            @Override
-            public boolean onJsConfirm(XWalkView view, String url, String message, XWalkJavascriptResult result) {
-                return true;
-            }
-
-            @Override
-            public boolean onJsPrompt(XWalkView view, String url, String message, String defaultValue, XWalkJavascriptResult result) {
-                return true;
-            }
-        });
-        XWalkWebClient mX5WebClient = new XWalkWebClient(webView);
-        webView.setResourceClient(mX5WebClient);
-    }
-
-    private class XWalkWebClient extends XWalkResourceClient {
-        public XWalkWebClient(XWalkView view) {
-            super(view);
-        }
-
-        @Override
-        public void onDocumentLoadedInFrame(XWalkView view, long frameId) {
-            super.onDocumentLoadedInFrame(view, frameId);
-        }
-
-        @Override
-        public void onLoadStarted(XWalkView view, String url) {
-            super.onLoadStarted(view, url);
-        }
-
-        @Override
-        public void onLoadFinished(XWalkView view, String url) {
-            super.onLoadFinished(view, url);
-            LOG.i("echo-onLoadFinished url:" + url);
-            if(!url.equals("about:blank")){
-                mController.evaluateScript(sourceBean,url,null,view);
-            }
-        }
-
-        @Override
-        public void onProgressChanged(XWalkView view, int progressInPercent) {
-            super.onProgressChanged(view, progressInPercent);
-        }
-
-        @Override
-        public XWalkWebResourceResponse shouldInterceptLoadRequest(XWalkView view, XWalkWebResourceRequest request) {
-            String url = request.getUrl().toString();
-            LOG.i("echo-shouldInterceptLoadRequest url:" + url);
-            // suppress favicon requests as we don't display them anywhere
-            if (url.endsWith("/favicon.ico")) {
-                if (url.startsWith("http://127.0.0.1")) {
-                    return createXWalkWebResourceResponse("image/x-icon", "UTF-8", null);
-                }
-                return null;
-            }
-
-            boolean isFilter = VideoParseRuler.isFilter(webUrl, url);
-            if (isFilter) {
-                LOG.i( "shouldInterceptLoadRequest filter:" + url);
-                return null;
-            }
-
-            boolean ad;
-            if (!loadedUrls.containsKey(url)) {
-                ad = AdBlocker.isAd(url);
-                loadedUrls.put(url, ad);
-            } else {
-                ad = Boolean.TRUE.equals(loadedUrls.get(url));
-            }
-            if (!ad ) {
-
-                if (checkVideoFormat(url)) {
-                    HashMap<String, String> webHeaders = new HashMap<>();
-                    Map<String, String> hds = request.getRequestHeaders();
-                    if (hds != null && hds.keySet().size() > 0) {
-                        for (String k : hds.keySet()) {
-                            if (k.equalsIgnoreCase("user-agent")
-                                    || k.equalsIgnoreCase("referer")
-                                    || k.equalsIgnoreCase("origin")) {
-                                webHeaders.put(k," " + hds.get(k));
-                            }
-                        }
-                    }
-                    loadFoundVideoUrls.add(url);
-                    loadFoundVideoUrlsHeader.put(url, webHeaders);
-                    LOG.i("echo-loadFoundVideoUrl:" + url );
-                    if (loadFoundCount.incrementAndGet() == 1) {
-                        stopLoadWebView(false);
-                        SuperParse.stopJsonJx();
-                        mHandler.removeMessages(100);
-                        url = loadFoundVideoUrls.poll();
-                        String cookie = CookieManager.getInstance().getCookie(url);
-                        if(!TextUtils.isEmpty(cookie))webHeaders.put("Cookie", " " + cookie);//携带cookie
-                        playUrl(url, webHeaders);
-                    }
-                }
-            }
-            return ad || loadFoundCount.get() > 0 ?
-                    createXWalkWebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream("".getBytes())) :
-                    null;
-        }
-
-        @Override
-        public boolean shouldOverrideUrlLoading(XWalkView view, String s) {
-            return false;
-        }
-
-        @Override
-        public void onReceivedSslError(XWalkView view, ValueCallback<Boolean> callback, SslError error) {
-            callback.onReceiveValue(true);
-        }
-    }
-
-    public void ClearOtherCache() {    //xuameng清空荐片迅雷缓存
-        mController.stopOther();
-        String CachePath = FileUtils.getCachePath();     //xuameng 清空缓存
-        File CachePathDir = new File(CachePath); 
-        new Thread(() -> {
-        try {
-            if(CachePathDir.exists())FileUtils.cleanDirectory(CachePathDir);
-        } catch (Exception e) {
-              e.printStackTrace();
-        }
-        }).start();
-    }
-
-	// xuameng 字幕颜色类中添加颜色数组
-    private int[] subtitleColors = {
-        0xFFFFFFFF, // 白色
-        0xFF02F8E1, // 青色
-        0xFFFFD700, // 黄色
-        0xFFFF69B4, // 亮粉色（调亮点）
-        0xFF00FF7F, // 亮绿色
-        0xFF4169E1, // 亮蓝色
-        0xFFFF4500, // 橙红色（调亮的橙红色）
-        0xFFDA70D6, // 亮紫色
-        0xFF00CED1, // 亮青色
-        0xFFEE82EE  // 亮紫色
     };
 
-    public void updateVisualizerSize(boolean isFullScreen) {  //xuameng 音柱全屏与小窗口时大小变化
-        if (mController.customVisualizer == null) return;
-            FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) mController.customVisualizer.getLayoutParams();
-
-            if (isFullScreen) {
-            // 全屏：正常尺寸
-                params.width = AutoSizeUtils.mm2px(mContext, 800);
-                params.height = AutoSizeUtils.mm2px(mContext, 150);
-            } else {
-                // 小窗口：缩小一倍
-                params.width = AutoSizeUtils.mm2px(mContext, 400);
-                params.height = AutoSizeUtils.mm2px(mContext, 75);
-            } 
-
-        mController.customVisualizer.setLayoutParams(params);
-    }
-
-    public void updateMusicLogoSize(boolean isFullScreen) {  //xuameng 音乐图标全屏与小窗口时大小变化
-        if (mController.iv_circle_bg == null) return;
-            FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) mController.iv_circle_bg.getLayoutParams();
-
-            if (isFullScreen) {
-            // 全屏：正常尺寸
-                params.width = AutoSizeUtils.mm2px(mContext, 100);
-                params.height = AutoSizeUtils.mm2px(mContext, 100);
-            } else {
-                // 小窗口：缩小一倍
-                params.width = AutoSizeUtils.mm2px(mContext, 50);
-                params.height = AutoSizeUtils.mm2px(mContext, 50);
-            } 
-
-        mController.iv_circle_bg.setLayoutParams(params);
-    }
-
-    private void loadLrcFromUrl(String lrcUrl) {        //xuameng LRC歌词从URL加载
-        if (lrcUrl.contains(":9976/")) {
-            // 将端口9976替换为9978
-            lrcUrl = lrcUrl.replace(":9976/", ":9978/");
-        } else if (lrcUrl.contains(":0/")) {
-            // 将端口0替换为9978
-            lrcUrl = lrcUrl.replace(":0/", ":9978/");
-        }
-        OkGo.<String>get(lrcUrl)
-            .tag("lrc_load")
-            .execute(new AbsCallback<String>() {
-                @Override
-                public void onSuccess(Response<String> response) {
-                    String lrcText = response.body();
-                    if (!TextUtils.isEmpty(lrcText) && lrcText.length() > 10) {
-                        // 切换到主线程更新 UI
-                        requireActivity().runOnUiThread(() -> {
-                            mController.setLrcContent(lrcText);
-                            mController.mLrcView.setVisibility(View.VISIBLE);
-                        });
-                    } else {
-                        // 歌词内容为空，隐藏歌词视图
-                            requireActivity().runOnUiThread(() -> {
-                            mController.mLrcView.setVisibility(View.GONE);
-                        });
-                    }
-                }
-
-                @Override
-                public void onError(Response<String> response) {
-                    super.onError(response);
-                    // 加载失败，隐藏歌词视图
-                    requireActivity().runOnUiThread(() -> {
-                        mController.mLrcView.setVisibility(View.GONE);
-                    });
-                }
-
-                @Override
-                public String convertResponse(okhttp3.Response response) throws Throwable {
-                    return response.body().string();
-                }
+    private static final ExecutorService HISTORY_EXECUTOR = //xuameng 历史保存用线程池 解决卡顿
+            Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "history-writer");
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                return t;
             });
-    }
 
 }
