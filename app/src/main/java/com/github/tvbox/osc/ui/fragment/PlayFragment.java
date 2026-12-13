@@ -2361,6 +2361,7 @@ public class PlayFragment extends BaseLazyFragment {
 
     public void pauseForHidden() {
         stopParse();
+        stopLoadWebView(true);
         if (mVideoView != null) {
             mVideoView.pause();
             mVideoView.release();
