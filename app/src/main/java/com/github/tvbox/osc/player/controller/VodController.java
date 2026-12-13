@@ -2047,9 +2047,7 @@ public class VodController extends BaseController {
                 mHidePauseIng(); //xuameng 隐藏暂停图标
                 releaseVisualizer();  //xuameng播放音乐背景
                 clearSubtitleCache();  //xuameng清除字幕缓存
-                if(isBottomVisible() && mSeekBarhasFocus) { //xuameng假如焦点在SeekBar
-                    mxuPlay.requestFocus(); //底部菜单默认焦点为播放
-                }
+keepBottomFocus();
                 isVideoPlay = false;
                 isBufferIng = false; //xuameng 判断是否进在缓冲视频
                 mxuPlay.setText("准备");
@@ -2076,9 +2074,7 @@ public class VodController extends BaseController {
                 clearSubtitleCache();  //xuameng清除字幕缓存
                 isVideoPlay = false;
                 isBufferIng = false; //xuameng 判断是否进在缓冲视频
-                if(isBottomVisible() && mSeekBarhasFocus) { //xuameng假如焦点在SeekBar
-                    mxuPlay.requestFocus(); //底部菜单默认焦点为播放
-                }
+keepBottomFocus();
                 listener.errReplay();
                 mxuPlay.setText("准备");
                 break;
@@ -2104,9 +2100,7 @@ public class VodController extends BaseController {
                 isBufferIng = false; //xuameng 判断是否进在缓冲视频
                 break;
             case VideoView.STATE_PREPARING:
-                if(isBottomVisible() && mSeekBarhasFocus) { //xuameng假如焦点在SeekBar
-                    mxuPlay.requestFocus(); //底部菜单默认焦点为播放
-                }
+keepBottomFocus();
                 imageHide();
                 simSeekPosition = 0; //XUAMENG重要,换视频时重新记录进度
                 isVideoPlay = false;
@@ -2962,5 +2956,13 @@ public class VodController extends BaseController {
                    .into(iv_circle_bg);
         }
     }
+
+
+private void keepBottomFocus() {
+    if (!isBottomVisible()) return;
+    if (mBottomRoot.findFocus() != null) return;   // 底栏已有焦点，不要打断用户
+    if (mxuPlay.isShown() && mxuPlay.isFocusable()) mxuPlay.requestFocus();
+}
+
 
 }
