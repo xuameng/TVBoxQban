@@ -1868,6 +1868,9 @@ public class PlayFragment extends BaseLazyFragment {
         }
         stopParse();
         stopLoadWebView(true);
+        webPlayUrl = null;
+        webHeaderMap = null;
+        initParseLoadFound();
         if (mVideoView != null) {
             mVideoView.release();
             mVideoView = null;
