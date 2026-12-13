@@ -425,13 +425,13 @@ public class VodController extends BaseController {
         public void run() {
             String width = Integer.toString(mControlWrapper.getVideoSize()[0]);
             String height = Integer.toString(mControlWrapper.getVideoSize()[1]);
+            keepBottomFocus();
             if(isInPlaybackState()) { //xuameng 重新选择解析视频大小不刷新
                 mVideoSize.setText("[ " + width + " X " + height + " ]");
             }else{
                 mHandler.postDelayed(this, 100);
                 return;
             }
-keepBottomFocus();
             if(isInPlaybackState() && mControlWrapper.isPlaying()) { //xuameng音乐播放时图标判断
                 if(!mIsDragging) {
                     mControlWrapper.startProgress(); //xuameng启动进程
