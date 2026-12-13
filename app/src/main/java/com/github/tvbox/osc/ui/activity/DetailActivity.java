@@ -1786,11 +1786,9 @@ public class DetailActivity extends BaseActivity {
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
             return;
         }
-
-		//xuameng 退出全屏再按返回键解锁全部焦点
-        mUnlockAllFocus();  //解锁全部焦点
-
         else if (seriesSelect) {
+		    //xuameng 退出全屏后焦点在选集上时再按返回键解锁全部焦点
+            mUnlockAllFocus();  //解锁全部焦点
             if (seriesFlagFocus != null && !seriesFlagFocus.isFocused()) {
                // seriesFlagFocus.requestFocus();
                 switchTomGridViewFlag();  //xuameng 自动滚动到当前播放源
