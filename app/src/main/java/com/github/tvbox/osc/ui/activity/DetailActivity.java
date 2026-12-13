@@ -787,12 +787,7 @@ public class DetailActivity extends BaseActivity {
         public void run() {
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) {
                 //网格不可见解除锁定
-                mGridFocusHolding = false;
-                mGridFocusHoldStable = 0;
-                if (!fullWindows) {                   // 小窗口下网格不可见属异常，直接把闸开回来
-                    setDetailButtonsFocusable(true);
-                    setSideListsFocusable(true);
-                }
+                mUnlockAllFocus();  //解锁全部焦点
                 return;
             }
             if (isActivityDestroyed || isFinishing()) {
@@ -840,12 +835,8 @@ public class DetailActivity extends BaseActivity {
         @Override
         public void run() {
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE){
-                mGridFocusHolding = false;
-                mGridFocusHoldStable = 0;
-                if (!fullWindows) {                   // 小窗口下网格不可见属异常，直接把闸开回来
-                    setDetailButtonsFocusable(true);
-                    setSideListsFocusable(true);
-                }
+                //网格不可见解除锁定
+                mUnlockAllFocus();  //解锁全部焦点
 				return;
             }
             if (!mGridFocusHolding) return;
@@ -862,6 +853,7 @@ public class DetailActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
                 || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_BACK
                 || keyCode == KeyEvent.KEYCODE_ENTER;
     }
 
@@ -874,6 +866,20 @@ public class DetailActivity extends BaseActivity {
             cur = (p instanceof View) ? (View) p : null;
         }
         return false;
+    }
+
+    //解锁全部焦点
+    private void mUnlockAllFocus() {
+        if (!fullWindows) {
+	        mGridFocusHolding = false;
+            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
+            mPullFocusBackCount = 0;        
+            mGridFocusHoldRetry = 0;
+            mGridFocusHoldStable = 0;
+        }
     }
     // ==================== xuameng 焦点防闪跳处理 END ====================
 
@@ -1775,13 +1781,15 @@ public class DetailActivity extends BaseActivity {
     @Override
     public void onBackPressed() {
         if (fullWindows) {
-            if (playFragment != null && playFragment.onBackPressed()) {  //xuameng上一级交给VODController控制
-                return;
-            }
+            if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
             return;
         }
+
+		//xuameng 退出全屏再按返回键解锁全部焦点
+        mUnlockAllFocus();  //解锁全部焦点
+
         else if (seriesSelect) {
             if (seriesFlagFocus != null && !seriesFlagFocus.isFocused()) {
                // seriesFlagFocus.requestFocus();
@@ -1836,19 +1844,11 @@ public class DetailActivity extends BaseActivity {
                 && !mGridView.isComputingLayout()
                 && !mGridView.isScrolling()             // 静止时才开，避免在重排空档开闸
                 && mGridView.hasFocus()) {              // 焦点已在网格上才开，杜绝无焦点开闸
-            mGridFocusHolding = false;
-            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
-            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
-            setDetailButtonsFocusable(true);
-            setSideListsFocusable(true);
+                mUnlockAllFocus();  //解锁全部焦点
         } else if (!fullWindows && isDpadKey(keyCode) && tvCollect != null //xuameng 兜底 B：网格不可见（空列表/被隐藏）时，方向键本来没有落点，给底部按键一条出路
                 && tvCollect.getVisibility() == View.VISIBLE
                 && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
-            mGridFocusHolding = false;
-            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
-            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
-            setDetailButtonsFocusable(true);
-            setSideListsFocusable(true);
+                mUnlockAllFocus();  //解锁全部焦点
         }
         return super.onKeyDown(keyCode, event);
     }
