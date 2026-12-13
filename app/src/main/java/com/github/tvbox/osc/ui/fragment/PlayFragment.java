@@ -2795,7 +2795,7 @@ public class PlayFragment extends BaseLazyFragment {
                     mXwalkWebView.stopLoading();
                     mXwalkWebView.loadUrl("about:blank");
                     if (destroy) {
-                        mXwalkWebView.onPause();
+                        //xuameng 该版本XWalkView没有onPause()方法，直接走onDestroy()释放并静音
                         mXwalkWebView.clearCache(true);
                         mXwalkWebView.removeAllViews();
                         mXwalkWebView.onDestroy();
@@ -3023,7 +3023,12 @@ public class PlayFragment extends BaseLazyFragment {
                     if (loadFoundCount.incrementAndGet() == 1) {
                         stopLoadWebView(false);
                         SuperParse.stopJsonJx();
-                        hideTip();   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading
+                        mHandler.post(new Runnable() {   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading（切回主线程）
+                            @Override
+                            public void run() {
+                                hideTip();
+                            }
+                        });
                         url = loadFoundVideoUrls.poll();
                         mHandler.removeMessages(100);
                         String cookie = CookieManager.getInstance().getCookie(url);
@@ -3215,7 +3220,12 @@ public class PlayFragment extends BaseLazyFragment {
                     if (loadFoundCount.incrementAndGet() == 1) {
                         stopLoadWebView(false);
                         SuperParse.stopJsonJx();
-                        hideTip();   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading
+                        mHandler.post(new Runnable() {   //xuameng 一嗅到媒体地址，立即隐藏“正在嗅探播放地址”与loading（切回主线程）
+                            @Override
+                            public void run() {
+                                hideTip();
+                            }
+                        });
                         mHandler.removeMessages(100);
                         url = loadFoundVideoUrls.poll();
                         String cookie = CookieManager.getInstance().getCookie(url);
