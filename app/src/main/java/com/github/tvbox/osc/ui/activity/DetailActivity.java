@@ -1767,7 +1767,6 @@ public class DetailActivity extends BaseActivity {
         OkGo.getInstance().cancelTag("quick_search");
         OkGo.getInstance().cancelTag("pushVod");      //XUAMENG远程推送
         OkGo.getInstance().cancelTag("lrc_load");  //xuameng 歌词加载
-        playFragment.mVideoView.release();
         releasePlayFragment();
         EventBus.getDefault().unregister(this);
         super.onDestroy();
@@ -1799,10 +1798,11 @@ public class DetailActivity extends BaseActivity {
                 return;
             }
         }
-        else if (showPreview && playFragment != null) { 
+        else if (showPreview && playFragment != null) {    //xuameng如果显示小窗口播放就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.setPlayTitle(false);
                 playFragment.setExitingPreview(true);
+                playFragment.pauseForHidden();
             } catch (Throwable th) {
                 th.printStackTrace();
             }
