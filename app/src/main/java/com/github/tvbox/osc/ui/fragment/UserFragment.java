@@ -69,6 +69,7 @@ import org.json.JSONObject; //xuameng 接口action方法判断
  * @author xuameng
  * @date :2026/05/28
  * @description:   接口action方式支持
+ * @2026/12/14 加热播、推荐默认列表解决列表为空难看
  */
 public class UserFragment extends BaseLazyFragment implements View.OnClickListener {
     private LinearLayout tvLive;
@@ -675,21 +676,32 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
     /**
      * xuameng 首页推荐默认兜底列表
      * 当接口推荐为空、且豆瓣也没有数据或请求失败时显示，避免首页一片空白
-     * 注意：下面的图片地址是示例，请替换成你自己确认可用的海报/图床地址；不需要图片时可置为空字符串 ""
+     * 注意：下面的海报地址取自豆瓣电影实时数据（截至 2026-12-14 均可正常访问），
+     *      访问时依赖后面拼接的 Referer=https://www.douban.com/；评分如需改动直接改数组第 2 列即可
      */
     private ArrayList<Movie.Video> getDefaultHotVodList() {
         ArrayList<Movie.Video> list = new ArrayList<>();
         String[][] defaults = {
-                {"肖申克的救赎", "9.7", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p480747492.jpg"},
-                {"霸王别姬", "9.6", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2561716440.jpg"},
-                {"阿甘正传", "9.5", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2372307693.jpg"},
-                {"这个杀手不太冷", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p511118051.jpg"},
+                {"肖申克的救赎", "9.7", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2936346968.jpg"},
+                {"霸王别姬", "9.6", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2911205318.jpg"},
+                {"阿甘正传", "9.5", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p510876253.jpg"},
+                {"这个杀手不太冷", "9.4", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2913554676.jpg"},
                 {"泰坦尼克号", "9.5", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p457760035.jpg"},
-                {"千与千寻", "9.4", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2557573348.jpg"},
-                {"美丽人生", "9.6", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2578474613.jpg"},
-                {"星际穿越", "9.4", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2614988097.jpg"},
+                {"千与千寻", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2557573348.jpg"},
+                {"美丽人生", "9.5", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2578474613.jpg"},
+                {"星际穿越", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2614988097.jpg"},
                 {"盗梦空间", "9.4", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p513344864.jpg"},
-                {"楚门的世界", "9.4", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p479682972.jpg"}
+                {"楚门的世界", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p479682972.jpg"},
+                {"辛德勒的名单", "9.5", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p492406163.jpg"},
+                {"教父", "9.3", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p616779645.jpg"},
+                {"十二怒汉", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2173577632.jpg"},
+                {"当幸福来敲门", "9.1", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2220721286.jpg"},
+                {"搏击俱乐部", "9.0", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p1910931622.jpg"},
+                {"指环王3：王者无敌", "9.3", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2642829472.jpg"},
+                {"哈利·波特与魔法石", "9.2", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2913781448.jpg"},
+                {"加勒比海盗", "8.9", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p1596085504.jpg"},
+                {"无间道", "9.3", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p2597979873.jpg"},
+                {"大话西游之大圣娶亲", "9.2", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2455050536.jpg"}
         };
         for (String[] item : defaults) {
             Movie.Video vod = new Movie.Video();
