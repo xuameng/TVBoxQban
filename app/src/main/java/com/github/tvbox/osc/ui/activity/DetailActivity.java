@@ -505,7 +505,7 @@ public class DetailActivity extends BaseActivity {
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
                 //xuameng 焦点锁定期间不能刷新防止死循环
@@ -984,7 +984,7 @@ public class DetailActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
 
@@ -1453,9 +1453,10 @@ public class DetailActivity extends BaseActivity {
                             String originalDisplayFlag = vodInfo.playFlag;
                     
                             // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
-                            if (vodInfo.currentPlayFlag == null) {
-                                vodInfo.currentPlayFlag = vodInfo.playFlag;
-                            } 
+                            if (vodInfo.currentPlayFlag == null) { 
+                                vodInfo.currentPlayFlag = vodInfo.playFlag; 
+                                if (vodInfo.currentPlayFlag == null) return; 
+                            }   
 							
                             // 3. 更新当前播放源的索引
                             vodInfo.currentPlayIndex = newIndex;
@@ -1961,7 +1962,7 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
@@ -1997,7 +1998,7 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         // 1. 检查当前显示源是否是正在播放的源
