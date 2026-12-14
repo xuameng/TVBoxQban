@@ -1297,6 +1297,29 @@ public class DetailActivity extends BaseActivity {
                         if (vodInfo.playFlag == null || !vodInfo.seriesMap.containsKey(vodInfo.playFlag))
                             vodInfo.playFlag = (String) vodInfo.seriesMap.keySet().toArray()[0];
 
+                        //xuameng 源名兜底：seriesFlags 为空、或元素名为空串时，用 seriesMap 的真实线路名重建，避免只出现一个无字空框
+                        if (vodInfo.seriesMap != null && !vodInfo.seriesMap.isEmpty()) {
+                            boolean needRebuild = vodInfo.seriesFlags == null || vodInfo.seriesFlags.isEmpty();
+                            if (!needRebuild) {
+                                for (VodInfo.VodSeriesFlag f : vodInfo.seriesFlags) {
+                                    if (f == null || TextUtils.isEmpty(f.name)) {
+                                        needRebuild = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (needRebuild) {
+                                ArrayList<VodInfo.VodSeriesFlag> flags = new ArrayList<>();
+                                for (String key : vodInfo.seriesMap.keySet()) {
+                                    VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
+                                    f.name = key;              //必须是 seriesMap 里真实存在的 key，否则点击切源取不到剧集
+                                    f.selected = key.equals(vodInfo.playFlag);
+                                    flags.add(f);
+                                }
+                                vodInfo.seriesFlags = flags;
+                            }
+                        }
+
                         int flagScrollTo = 0;
                         for (int j = 0; j < vodInfo.seriesFlags.size(); j++) {
                             VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(j);
@@ -1314,17 +1337,7 @@ public class DetailActivity extends BaseActivity {
 
                         //xuameng焦点锁定控制
                         holdFocusOnGrid();
-
-                        //xuameng如果剧集线路列表为空，显示默认线路
-                        if (vodInfo.seriesFlags == null || vodInfo.seriesFlags.isEmpty()) {
-                            vodInfo.seriesFlags = new ArrayList<>();
-                            VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
-                            f.name = (vodInfo.playFlag != null ? vodInfo.playFlag : "默认线路");
-                            f.selected = true;
-                            vodInfo.seriesFlags.add(f);
-                        }
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
-
                         mGridViewFlag.scrollToPosition(flagScrollTo);
                         safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
 
