@@ -1048,11 +1048,26 @@ public class DetailActivity extends BaseActivity {
         if(offset <=2) offset =2;
         if(offset > 6) offset =6;
         mGridViewLayoutMgr.setSpanCount(offset);
-        seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+        // xuameng给没有名字的剧集补一个默认名称
+		seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
 
         customSeriesScrollPos(vodInfo.playIndex);  //xuameng 直接滚动
+    }
+
+    // xuameng给没有名字的剧集补一个默认名称
+    private List<VodInfo.VodSeries> fillSeriesName(List<VodInfo.VodSeries> list) {
+        if (list == null) return null;
+        int total = list.size();
+        for (int i = 0; i < total; i++) {
+            VodInfo.VodSeries s = list.get(i);
+            if (s != null && TextUtils.isEmpty(s.name)) {
+                int ep = vodInfo.reverseSort ? (total - i) : (i + 1);
+                s.name = "第" + ep + "集";
+            }
+        }
+        return list;
     }
 
     private void safeRefreshList() {     //xuameng 修复我的收藏滚动闪退   频道高亮
@@ -1299,7 +1314,17 @@ public class DetailActivity extends BaseActivity {
 
                         //xuameng焦点锁定控制
                         holdFocusOnGrid();
+
+                        //xuameng如果剧集线路列表为空，显示默认线路
+                        if (vodInfo.seriesFlags == null || vodInfo.seriesFlags.isEmpty()) {
+                            vodInfo.seriesFlags = new ArrayList<>();
+                            VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
+                            f.name = (vodInfo.playFlag != null ? vodInfo.playFlag : "默认线路");
+                            f.selected = true;
+                            vodInfo.seriesFlags.add(f);
+                        }
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
+
                         mGridViewFlag.scrollToPosition(flagScrollTo);
                         safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
 
@@ -1991,7 +2016,8 @@ public class DetailActivity extends BaseActivity {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
-                seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                // xuameng给没有名字的剧集补一个默认名称
+		        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
                 safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
