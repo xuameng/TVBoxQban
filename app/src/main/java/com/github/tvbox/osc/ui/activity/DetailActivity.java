@@ -1297,27 +1297,6 @@ public class DetailActivity extends BaseActivity {
                         if (vodInfo.playFlag == null || !vodInfo.seriesMap.containsKey(vodInfo.playFlag))
                             vodInfo.playFlag = (String) vodInfo.seriesMap.keySet().toArray()[0];
 
-                        //xuameng 线路名兜底：playFlag 为空（源没返回真实线路名，seriesMap 的键是空串）时，
-                        //把这条空键线路统一改名为“默认线路”，seriesFlags 重建成与 seriesMap 一致，避免只显示一个无字空框
-                        if (TextUtils.isEmpty(vodInfo.playFlag)) {
-                            String defaultFlagName = "🥇聚汇影视";
-                            if (vodInfo.seriesMap.containsKey("")) {          //空键线路换成默认名，保证点击切源仍能按名取到剧集
-                                vodInfo.seriesMap.put(defaultFlagName, vodInfo.seriesMap.remove(""));
-                            }
-                            vodInfo.playFlag = defaultFlagName;
-                            if (TextUtils.isEmpty(vodInfo.currentPlayFlag))
-                                vodInfo.currentPlayFlag = defaultFlagName;
-
-                            ArrayList<VodInfo.VodSeriesFlag> defaultFlags = new ArrayList<>();
-                            for (String key : vodInfo.seriesMap.keySet()) {
-                                VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
-                                f.name = key;              //必须是 seriesMap 里真实存在的键，否则点击切源取不到剧集
-                                f.selected = key.equals(vodInfo.playFlag);
-                                defaultFlags.add(f);
-                            }
-                            vodInfo.seriesFlags = defaultFlags;
-                        }
-
                         int flagScrollTo = 0;
                         for (int j = 0; j < vodInfo.seriesFlags.size(); j++) {
                             VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(j);
