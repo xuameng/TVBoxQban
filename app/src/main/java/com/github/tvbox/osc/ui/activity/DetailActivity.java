@@ -1049,7 +1049,7 @@ public class DetailActivity extends BaseActivity {
         if(offset > 6) offset =6;
         mGridViewLayoutMgr.setSpanCount(offset);
         // xuameng给没有名字的剧集补一个默认名称
-		seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
+        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
 
@@ -1297,27 +1297,27 @@ public class DetailActivity extends BaseActivity {
                         if (vodInfo.playFlag == null || !vodInfo.seriesMap.containsKey(vodInfo.playFlag))
                             vodInfo.playFlag = (String) vodInfo.seriesMap.keySet().toArray()[0];
 
-                        //xuameng 源名兜底：seriesFlags 为空、或元素名为空串时，用 seriesMap 的真实线路名重建，避免只出现一个无字空框
-                        if (vodInfo.seriesMap != null && !vodInfo.seriesMap.isEmpty()) {
-                            boolean needRebuild = vodInfo.seriesFlags == null || vodInfo.seriesFlags.isEmpty();
-                            if (!needRebuild) {
-                                for (VodInfo.VodSeriesFlag f : vodInfo.seriesFlags) {
-                                    if (f == null || TextUtils.isEmpty(f.name)) {
-                                        needRebuild = true;
-                                        break;
-                                    }
-                                }
+                        //xuameng 线路名兜底：playFlag 为空（源没返回真实线路名，seriesMap 的键是空串）时，
+                        //把这条空键线路统一改名为“默认线路”，seriesFlags 重建成与 seriesMap 一致，避免只显示一个无字空框
+                        if (TextUtils.isEmpty(vodInfo.playFlag)) {
+                            String defaultFlagName = "🥇聚汇影视";
+                            if (vodInfo.seriesMap.containsKey("")) {          //空键线路换成默认名，保证点击切源仍能按名取到剧集
+                                List<VodInfo.VodSeries> emptyFlagSeries = vodInfo.seriesMap.remove("");
+                                if (emptyFlagSeries != null)
+                                    vodInfo.seriesMap.put(defaultFlagName, emptyFlagSeries);
                             }
-                            if (needRebuild) {
-                                ArrayList<VodInfo.VodSeriesFlag> flags = new ArrayList<>();
-                                for (String key : vodInfo.seriesMap.keySet()) {
-                                    VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
-                                    f.name = key;              //必须是 seriesMap 里真实存在的 key，否则点击切源取不到剧集
-                                    f.selected = key.equals(vodInfo.playFlag);
-                                    flags.add(f);
-                                }
-                                vodInfo.seriesFlags = flags;
+                            vodInfo.playFlag = defaultFlagName;
+                            if (TextUtils.isEmpty(vodInfo.currentPlayFlag))
+                                vodInfo.currentPlayFlag = defaultFlagName;
+
+                            List<VodInfo.VodSeriesFlag> defaultFlags = new ArrayList<>();
+                            for (String key : vodInfo.seriesMap.keySet()) {
+                                VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
+                                f.name = key;              //必须是 seriesMap 里真实存在的键，否则点击切源取不到剧集
+                                f.selected = key.equals(vodInfo.playFlag);
+                                defaultFlags.add(f);
                             }
+                            vodInfo.seriesFlags = defaultFlags;
                         }
 
                         int flagScrollTo = 0;
@@ -2030,7 +2030,7 @@ public class DetailActivity extends BaseActivity {
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
-		        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
+                seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
                 safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
