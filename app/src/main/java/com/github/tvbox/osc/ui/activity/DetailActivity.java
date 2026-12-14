@@ -765,6 +765,7 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng焦点锁定控制
     private void holdFocusOnGrid() {
+        if (fullWindows) return;
         mGridFocusHolding = true;
         mGridFocusHoldRetry = 0;
         mGridFocusHoldStable = 0;
@@ -834,6 +835,7 @@ public class DetailActivity extends BaseActivity {
     private final Runnable mPullFocusBackRunnable = new Runnable() {
         @Override
         public void run() {
+            if (fullWindows) return;
             if (mGridView == null || mGridView.getVisibility() != View.VISIBLE){
                 //网格不可见解除锁定
                 mUnlockAllFocus();  //解锁全部焦点
