@@ -565,16 +565,20 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
-                if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     boolean reload = false;
-                    for (int j = 0; j < vodInfo.seriesMap.get(vodInfo.playFlag).size(); j++) {
+                    int dataCount = seriesAdapter.getData().size();
+                    int loopCount = Math.min(vodInfo.seriesMap.get(vodInfo.playFlag).size(), dataCount); //xuameng 取adapter与seriesMap较小长度防越界
+                    for (int j = 0; j < loopCount; j++) {
                         seriesAdapter.getData().get(j).selected = false;
                         seriesAdapter.notifyItemChanged(j);
                     }
                     //解决倒叙不刷新
                     if (vodInfo.playIndex != position) {
-                        seriesAdapter.getData().get(position).selected = true;
-                        seriesAdapter.notifyItemChanged(position);
+                        if (position >= 0 && position < dataCount) { //xuameng 切源瞬间adapter可能短于seriesMap，防越界
+                            seriesAdapter.getData().get(position).selected = true;
+                            seriesAdapter.notifyItemChanged(position);
+                        }
                         vodInfo.playIndex = position;
 
                         reload = true;
@@ -584,8 +588,10 @@ public class DetailActivity extends BaseActivity {
                         reload = true;
                     }
 
-                    seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
-                    seriesAdapter.notifyItemChanged(vodInfo.playIndex);
+                    if (vodInfo.playIndex >= 0 && vodInfo.playIndex < dataCount) { //xuameng 防止越界
+                        seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
+                        seriesAdapter.notifyItemChanged(vodInfo.playIndex);
+                    }
                     //选集全屏 想选集不全屏的注释下面一行
                     if (showPreview && !fullWindows){
                         enterFullPreview();
@@ -1447,10 +1453,9 @@ public class DetailActivity extends BaseActivity {
                             String originalDisplayFlag = vodInfo.playFlag;
                     
                             // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
-                            if (vodInfo.currentPlayFlag == null) { 
-                                vodInfo.currentPlayFlag = vodInfo.playFlag; 
-                                if (vodInfo.currentPlayFlag == null) return; 
-                            }   
+                            if (vodInfo.currentPlayFlag == null) {
+                                vodInfo.currentPlayFlag = vodInfo.playFlag;
+                            } 
 							
                             // 3. 更新当前播放源的索引
                             vodInfo.currentPlayIndex = newIndex;
