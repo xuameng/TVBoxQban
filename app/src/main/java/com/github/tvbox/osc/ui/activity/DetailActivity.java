@@ -2047,6 +2047,7 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void safeRefreshListAndsafeSelectMGridView() {      //xuameng 自动滚动与选择播放剧集
+        if (fullWindows) return;
         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
