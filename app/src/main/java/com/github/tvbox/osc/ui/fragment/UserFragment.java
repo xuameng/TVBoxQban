@@ -526,7 +526,7 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
 
     private void initHomeHotVod(HomeHotVodAdapter adapter) {
         if (Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC) == 1) {
-            if (homeSourceRec != null) {
+            if (homeSourceRec != null && !homeSourceRec.isEmpty()) {  //xuameng 接口返回空列表时也走兜底
                 adapter.setNewData(homeSourceRec);
                 return;
             }
@@ -538,7 +538,7 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
 
     private void initHomeHotVodXu(HomeHotVodAdapterXu adapter) { //xuameng首页单行
         if (Hawk.get(HawkConfig.HOME_REC, HawkConfig.DEFAULT_HOME_REC) == 1) {
-            if (homeSourceRec != null) {
+            if (homeSourceRec != null && !homeSourceRec.isEmpty()) {  //xuameng 接口返回空列表时也走兜底
                 adapter.setNewData(homeSourceRec);
                 return;
             }
@@ -575,10 +575,26 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                             String netJson = response.body();
                             Hawk.put("home_hot_day", today);
                             Hawk.put("home_hot", netJson);
+                            final ArrayList<Movie.Video> hotMovies = loadHots(netJson);
                             mActivity.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
-                                    adapter.setNewData(loadHots(netJson));
+                                    if (hotMovies != null && !hotMovies.isEmpty()) {  //xuameng 豆瓣有数据就用豆瓣
+                                        adapter.setNewData(hotMovies);
+                                    } else {  //xuameng 豆瓣返回空数据，用默认列表兜底
+                                        adapter.setNewData(getDefaultHotVodList());
+                                    }
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(Response<String> response) {  //xuameng 请求失败用默认列表兜底
+                            super.onError(response);
+                            mActivity.runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    adapter.setNewData(getDefaultHotVodList());
                                 }
                             });
                         }
@@ -590,6 +606,7 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                     });
         } catch (Throwable th) {
             th.printStackTrace();
+            adapter.setNewData(getDefaultHotVodList());  //xuameng 异常时用默认列表兜底
         }
     }
 
@@ -620,10 +637,26 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                             String netJson = response.body();
                             Hawk.put("home_hot_day", today);
                             Hawk.put("home_hot", netJson);
+                            final ArrayList<Movie.Video> hotMovies = loadHots(netJson);
                             mActivity.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
-                                    adapter.setNewData(loadHots(netJson));
+                                    if (hotMovies != null && !hotMovies.isEmpty()) {  //xuameng 豆瓣有数据就用豆瓣
+                                        adapter.setNewData(hotMovies);
+                                    } else {  //xuameng 豆瓣返回空数据，用默认列表兜底
+                                        adapter.setNewData(getDefaultHotVodList());
+                                    }
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(Response<String> response) {  //xuameng 请求失败用默认列表兜底
+                            super.onError(response);
+                            mActivity.runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    adapter.setNewData(getDefaultHotVodList());
                                 }
                             });
                         }
@@ -635,7 +668,41 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                     });
         } catch (Throwable th) {
             th.printStackTrace();
+            adapter.setNewData(getDefaultHotVodList());  //xuameng 异常时用默认列表兜底
         }
+    }
+
+    /**
+     * xuameng 首页推荐默认兜底列表
+     * 当接口推荐为空、且豆瓣也没有数据或请求失败时显示，避免首页一片空白
+     * 注意：下面的图片地址是示例，请替换成你自己确认可用的海报/图床地址；不需要图片时可置为空字符串 ""
+     */
+    private ArrayList<Movie.Video> getDefaultHotVodList() {
+        ArrayList<Movie.Video> list = new ArrayList<>();
+        String[][] defaults = {
+                {"肖申克的救赎", "9.7", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p480747492.jpg"},
+                {"霸王别姬", "9.6", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p2561716440.jpg"},
+                {"阿甘正传", "9.5", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2372307693.jpg"},
+                {"这个杀手不太冷", "9.4", "https://img3.doubanio.com/view/photo/s_ratio_poster/public/p511118051.jpg"},
+                {"泰坦尼克号", "9.5", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p457760035.jpg"},
+                {"千与千寻", "9.4", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2557573348.jpg"},
+                {"美丽人生", "9.6", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2578474613.jpg"},
+                {"星际穿越", "9.4", "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2614988097.jpg"},
+                {"盗梦空间", "9.4", "https://img9.doubanio.com/view/photo/s_ratio_poster/public/p513344864.jpg"},
+                {"楚门的世界", "9.4", "https://img2.doubanio.com/view/photo/s_ratio_poster/public/p479682972.jpg"}
+        };
+        for (String[] item : defaults) {
+            Movie.Video vod = new Movie.Video();
+            vod.name = item[0];
+            vod.note = item[1] + " 分";
+            if (!TextUtils.isEmpty(item[2])) {
+                vod.pic = item[2] + "@User-Agent=" + UA.randomOne() + "@Referer=https://www.douban.com/";
+            } else {
+                vod.pic = "";
+            }
+            list.add(vod);
+        }
+        return list;
     }
 
     private ArrayList<Movie.Video> loadHots(String json) {
