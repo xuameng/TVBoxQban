@@ -1302,15 +1302,13 @@ public class DetailActivity extends BaseActivity {
                         if (TextUtils.isEmpty(vodInfo.playFlag)) {
                             String defaultFlagName = "🥇聚汇影视";
                             if (vodInfo.seriesMap.containsKey("")) {          //空键线路换成默认名，保证点击切源仍能按名取到剧集
-                                List<VodInfo.VodSeries> emptyFlagSeries = vodInfo.seriesMap.remove("");
-                                if (emptyFlagSeries != null)
-                                    vodInfo.seriesMap.put(defaultFlagName, emptyFlagSeries);
+                                vodInfo.seriesMap.put(defaultFlagName, vodInfo.seriesMap.remove(""));
                             }
                             vodInfo.playFlag = defaultFlagName;
                             if (TextUtils.isEmpty(vodInfo.currentPlayFlag))
                                 vodInfo.currentPlayFlag = defaultFlagName;
 
-                            List<VodInfo.VodSeriesFlag> defaultFlags = new ArrayList<>();
+                            ArrayList<VodInfo.VodSeriesFlag> defaultFlags = new ArrayList<>();
                             for (String key : vodInfo.seriesMap.keySet()) {
                                 VodInfo.VodSeriesFlag f = new VodInfo.VodSeriesFlag();
                                 f.name = key;              //必须是 seriesMap 里真实存在的键，否则点击切源取不到剧集
