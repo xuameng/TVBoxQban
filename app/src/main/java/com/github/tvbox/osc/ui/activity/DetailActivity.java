@@ -567,18 +567,14 @@ public class DetailActivity extends BaseActivity {
                 FastClickCheckUtil.check(view);
                 if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     boolean reload = false;
-                    int dataCount = seriesAdapter.getData().size();
-                    int loopCount = Math.min(vodInfo.seriesMap.get(vodInfo.playFlag).size(), dataCount); //xuameng 取adapter与seriesMap较小长度防越界
-                    for (int j = 0; j < loopCount; j++) {
+                    for (int j = 0; j < vodInfo.seriesMap.get(vodInfo.playFlag).size(); j++) {
                         seriesAdapter.getData().get(j).selected = false;
                         seriesAdapter.notifyItemChanged(j);
                     }
                     //解决倒叙不刷新
                     if (vodInfo.playIndex != position) {
-                        if (position >= 0 && position < dataCount) { //xuameng 切源瞬间adapter可能短于seriesMap，防越界
-                            seriesAdapter.getData().get(position).selected = true;
-                            seriesAdapter.notifyItemChanged(position);
-                        }
+                        seriesAdapter.getData().get(position).selected = true;
+                        seriesAdapter.notifyItemChanged(position);
                         vodInfo.playIndex = position;
 
                         reload = true;
@@ -588,10 +584,8 @@ public class DetailActivity extends BaseActivity {
                         reload = true;
                     }
 
-                    if (vodInfo.playIndex >= 0 && vodInfo.playIndex < dataCount) { //xuameng 防止越界
-                        seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
-                        seriesAdapter.notifyItemChanged(vodInfo.playIndex);
-                    }
+                    seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
+                    seriesAdapter.notifyItemChanged(vodInfo.playIndex);
                     //选集全屏 想选集不全屏的注释下面一行
                     if (showPreview && !fullWindows){
                         enterFullPreview();
