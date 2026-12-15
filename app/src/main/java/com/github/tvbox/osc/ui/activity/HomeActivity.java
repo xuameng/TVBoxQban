@@ -730,7 +730,6 @@ public class HomeActivity extends BaseActivity {
         mHandler.post(mRunnable);
     }
 
-
     @Override
     protected void onPause() {
         super.onPause();
@@ -981,7 +980,6 @@ public class HomeActivity extends BaseActivity {
             }
             refreshHome(false);
         }
-
     }
 
     private void updateHomeRec(AbsSortXml absXml) {   //xuameng 更新主页默认数据 热播 推荐
