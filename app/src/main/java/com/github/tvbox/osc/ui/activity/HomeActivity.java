@@ -1,10 +1,6 @@
 package com.github.tvbox.osc.ui.activity;
 
 import android.Manifest;
-import android.animation.Animator;
-import android.animation.AnimatorSet;
-import android.animation.IntEvaluator;
-import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -14,9 +10,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
-import android.view.animation.BounceInterpolator;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.Gravity;							//xuameng
@@ -68,7 +61,6 @@ import com.github.tvbox.osc.ui.fragment.UserFragment;
 import com.github.tvbox.osc.ui.tv.widget.DefaultTransformer;
 import com.github.tvbox.osc.ui.tv.widget.FixedSpeedScroller;
 import com.github.tvbox.osc.ui.tv.widget.NoScrollViewPager;
-import com.github.tvbox.osc.ui.tv.widget.ViewObj;
 import com.github.tvbox.osc.util.AppManager;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.HawkConfig;
@@ -98,6 +90,7 @@ import me.jessyan.autosize.utils.AutoSizeUtils;
  * @author xuameng
  * @date :2026/05/08
  * @description:  焦点状态全面修复
+ * @2026/12/15解决主页/分类切换后下方按钮隐显问题，去掉隐显动画
  */
 public class HomeActivity extends BaseActivity {
     private LinearLayout topLayout;
@@ -219,49 +212,40 @@ public class HomeActivity extends BaseActivity {
                     mGridViewHasFocus = false;
                     return;
                 }
-        
-                //xuameng 只要菜单持有焦点就置位，避免光标停在分类项时该标记仍是错的
                 mGridViewHasFocus = true;
-                //xuameng 用真实焦点项幂等复核顶部显隐，同时管显示与隐藏
+                //xuameng 用真实焦点复核顶部显隐
                 enforceTopState();
             }
         });
 
-        //xuameng兜底：窗口内任何焦点变化都用“网格真实选中项”复核一次顶部显隐，
-        //不再单靠 onItemSelected 的触发时机
+        //xuameng兜底：窗口内任何焦点变化都用真实焦点复核顶部显隐
         mGlobalFocusChangeListener = new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
             @Override
             public void onGlobalFocusChanged(View oldFocus, View newFocus) {
-                enforceTopState();   //xuameng 全局焦点变化时幂等复核顶部显隐
+                enforceTopState();   //xuameng 全局焦点变化时都用真实焦点复核顶部显隐
             }
         };
         getWindow().getDecorView().getViewTreeObserver()
                 .addOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
 
-        this.mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {       //xuameng移除  mHandler.postDelayed
+        this.mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() { 
             public void onItemPreSelected(TvRecyclerView tvRecyclerView, View view, int position) {
                 //  xuameng统一由onItemSelected处理焦点变化
             }
 
             public void onItemSelected(TvRecyclerView tvRecyclerView, View view, int position) {
-                if (position < 0) {
-                    enforceTopState();   //xuameng 位置无效也复核一次，显隐不被跳过
-                    return;
-                }
-                //xuameng 快速按键时 view 可能为null（该项尚未布局完成），顶部显隐与选中位置绝不能因此被跳过
-                if (view != null) {
+                if (view != null && position >= 0) {
                     HomeActivity.this.currentView = view;
+                    HomeActivity.this.sortChange = true;
+                    PositionXu = position;  //xuameng 记忆当前Position
                     HomeActivity.this.sortFocusView = view;
+                    HomeActivity.this.sortFocused = position;
+                    //xuameng 安全地更新Adapter选中状态   完全交给sortAdapter维护
+                    safeUpdateSortAdapterSelection(position, tvRecyclerView);
+                    enforceTopState();     //xuameng 用真实焦点复核顶部显隐
+                    mHandler.removeCallbacks(mDataRunnable);
+                    mHandler.post(mDataRunnable); //xuameng 下一帧执行
                 }
-                HomeActivity.this.sortChange = true;
-                PositionXu = position;  //xuameng 记忆当前Position
-                HomeActivity.this.sortFocused = position;
-                //xuameng 安全地更新Adapter选中状态   完全交给sortAdapter维护
-                safeUpdateSortAdapterSelection(position, tvRecyclerView);
-                syncTopVisibility(position);   //xuameng 立即按当前焦点同步顶部显隐，不必等200ms
-                scheduleTopStateVerify();      //xuameng 焦点变化后复核，防止顶部被其它时机重新收起
-                mHandler.removeCallbacks(mDataRunnable);
-                mHandler.postDelayed(mDataRunnable, 200); //xuameng 延迟到下一个主线程周期执行
             }
 
             @Override
@@ -695,13 +679,13 @@ public class HomeActivity extends BaseActivity {
                 if (currentView != null && PositionXu !=0) {   // xuameng防止空指针
                     //this.sortFocusView.requestFocus(); //xuameng这段代码手机使用时菜单失去焦点会闪退   
                     mGridView.setSelection(PositionXu);   //xuameng处理手机滑动主页菜单失去焦点时按返回键闪退
-                    enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
+                    enforceTopState();   //xuameng 用真实焦点复核顶部显隐
                 }
             }
             // 如果当前不是第一个界面，则将列表设置到第一项
             else if (this.sortFocused != 0) {
                 mGridView.setSelection(0);
-                enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
+                enforceTopState();   //xuameng 用真实焦点复核顶部显隐
             } else {
                 exit();
             }
@@ -709,7 +693,7 @@ public class HomeActivity extends BaseActivity {
             // 如果 UserFragment 列表可以向上滚动，则滚动到顶部
             UserFragment.tvHotList1.scrollToPosition(0);
             mGridView.setSelection(0);
-            enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
+            enforceTopState();   //xuameng 用真实焦点复核顶部显隐
         } else {
             exit();
         }
@@ -755,8 +739,6 @@ public class HomeActivity extends BaseActivity {
         mHandler.removeCallbacks(refreshTopLayoutRunnable);
         mHandler.postDelayed(refreshTopLayoutRunnable, 450);
         mHandler.post(mRunnable);
-        mHandler.removeCallbacks(topStateEnforcer);   //xuameng 周期兜底：最多400ms内必定纠正一次
-        mHandler.postDelayed(topStateEnforcer, 400);
     }
 
 
@@ -766,7 +748,6 @@ public class HomeActivity extends BaseActivity {
         mHandler.removeCallbacks(refreshTopInfoTextSizeRunnable);
         mHandler.removeCallbacks(refreshTopLayoutRunnable);
         mHandler.removeCallbacks(mRunnable);
-        mHandler.removeCallbacks(topStateEnforcer);   //xuameng onPause 停止周期兜底
     }
 
     private void refreshTopInfoTextSize() {
@@ -807,19 +788,14 @@ public class HomeActivity extends BaseActivity {
     private Runnable mDataRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!sortChange) {
-                return;
+            if (sortChange) {
+                sortChange = false;
+                BaseLazyFragment baseLazyFragment = fragments.get(sortFocused);
+                if (sortFocused != currentSelected) {
+                    currentSelected = sortFocused;
+                    mViewPager.setCurrentItem(sortFocused, false); 
+                } 
             }
-            sortChange = false;
-            if (fragments.isEmpty()) {
-                return;
-            }
-            if (sortFocused != currentSelected) {
-                currentSelected = sortFocused;
-                mViewPager.setCurrentItem(sortFocused, false);
-            }
-            //xuameng 顶部显隐只由当前焦点是否在主页决定，统一走syncTopVisibility即时同步
-            syncTopVisibility(sortFocused);
         }
     };
 
@@ -844,15 +820,6 @@ public class HomeActivity extends BaseActivity {
 
     byte topHide = 0;
 
-    //xuameng 周期兜底：只要菜单持有焦点，最多400ms内一定把顶部纠正到与真实焦点一致
-    private final Runnable topStateEnforcer = new Runnable() {
-        @Override
-        public void run() {
-            enforceTopState();
-            mHandler.postDelayed(this, 400);
-        }
-    };
-
     //xuameng 唯一判据：当前真正获得焦点的菜单项是不是主页(0)
     private boolean isHomeFocusedMenu() {
         if (mGridView == null || !mGridView.hasFocus()) {
@@ -872,7 +839,7 @@ public class HomeActivity extends BaseActivity {
         return sp == 0;
     }
 
-    //xuameng 幂等收敛：只做“主页显示 / 分类隐藏”，焦点不在菜单时不干预顶部
+    //xuameng 顶部显隐的唯一收敛口：用真实焦点复核顶部显隐
     private void enforceTopState() {
         if (topLayout == null || isActivityUnavailable()) {
             return;
@@ -883,91 +850,19 @@ public class HomeActivity extends BaseActivity {
         if (isHomeFocusedMenu()) {
             ensureTopVisible();
         } else {
-            if (topHide == 1 && !isTopPropsExpanded()) {
-                return;
-            }
-            cancelTopAnimator();
-            topHide = 1;
-            runTopAnimator(true);
+            ensureTopHidden();
         }
     }
 
-    //xuameng 顶部显隐复核：以“网格当前真实选中项”为准，只做“主页必显示”方向的纠正，
-    //避免在选中位置读取滞后的瞬间把本该显示的顶部又收起来
-    private final Runnable verifyTopStateRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (topLayout == null || mGridView == null || isActivityUnavailable()) {
-                return;
-            }
-            if (!mGridView.hasFocus()) {          //xuameng 焦点不在左侧菜单时不干预顶部
-                return;
-            }
-            int pos = mGridView.getSelectedPosition();
-            if (pos < 0) {
-                pos = sortFocused;
-            }
-            if (pos == 0 && !isTopPropsExpanded()) {
-                ensureTopVisible();               //xuameng 真实状态仍是主页：强制展开，不依赖动画
-            }
-        }
-    };
-
-    private void scheduleTopStateVerify() {   //xuameng 焦点变化后复核：本帧内一次 + 稍后再兜一次
-        mHandler.removeCallbacks(verifyTopStateRunnable);
-        mHandler.post(verifyTopStateRunnable);
-        mHandler.postDelayed(verifyTopStateRunnable, 320);
-    }
-
-    //xuameng 只看顶部当前的真实属性，不信 topHide 标记，防止标记与实际显示状态不一致
-    private boolean isTopPropsExpanded() {
-        if (topLayout == null) {
-            return false;
-        }
-        ViewGroup.LayoutParams lp = topLayout.getLayoutParams();
-        if (lp == null || lp.height != AutoSizeUtils.mm2px(this, 50.0f)) {
-            return false;
-        }
-        if (lp instanceof ViewGroup.MarginLayoutParams
-                && ((ViewGroup.MarginLayoutParams) lp).topMargin != AutoSizeUtils.mm2px(this, 10.0f)) {
-            return false;
-        }
-        return topLayout.getAlpha() == 1.0f && topLayout.getVisibility() == View.VISIBLE;
-    }
-
-    private void cancelTopAnimator() {   //xuameng 取消可能正在播放的顶部动画，避免动画末帧覆盖兜底结果
-        if (topAnimator != null) {
-            topAnimator.removeAllListeners();
-            topAnimator.cancel();
-            topAnimator = null;
-        }
-    }
-
-    private void syncTopVisibility(int focused) {   //xuameng 顶部显隐的统一入口：主页必显示，其它分类立即隐藏
+    //xuameng 显示主页下方按钮
+    private void ensureTopVisible() {   
         if (topLayout == null || isActivityUnavailable()) {
             return;
         }
-        if (focused == 0) {
-            ensureTopVisible();                      //xuameng 焦点在主页：直接保证可见
-        } else {
-            if (topHide == 1 && !isTopPropsExpanded()) {   //xuameng 已真正收起，无需重复隐藏
-                return;
-            }
-            cancelTopAnimator();                     //xuameng 先停掉在途动画
-            topHide = 1;
-            runTopAnimator(true);                    //xuameng 非主页：立即播放隐藏动画
-        }
-    }
-
-    private void ensureTopVisible() {   //xuameng 绕开动画直接归位属性，作为“一定可见”的兜底
-        if (topLayout == null || isActivityUnavailable()) {
-            return;
-        }
-        cancelTopAnimator();                 //xuameng 关键：先停掉可能正在跑的隐藏动画
         topHide = 0;
         hideSysBar();
         if (topLayout.getVisibility() != View.VISIBLE) {
-            topLayout.setVisibility(View.VISIBLE);   //xuameng 兜底：被置为不可见时一并恢复
+            topLayout.setVisibility(View.VISIBLE);   //xuameng 兜底
         }
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
         params.topMargin = AutoSizeUtils.mm2px(this, 10.0f);
@@ -977,95 +872,25 @@ public class HomeActivity extends BaseActivity {
         topLayout.requestLayout();
     }
 
-    private AnimatorSet topAnimator;   //xuameng 记录当前顶部动画，便于打断
-
-    private void changeTop(boolean hide) {
+    //xuameng 隐藏主页下方按钮
+    private void ensureTopHidden() { 
         if (topLayout == null || isActivityUnavailable()) {
             return;
         }
-        if (topAnimator != null) {            //xuameng 防止半途动画留下错误状态
-            topAnimator.removeAllListeners();
-            topAnimator.cancel();
-            topAnimator = null;
-        }
-        if (hide) {
-            if (topHide == 1) {               //xuameng 已是隐藏态
-                return;
-            }
-            topHide = 1;
-            runTopAnimator(true);
-        } else {
-            if (topHide == 1) {
-                runTopAnimator(false);        //xuameng 从隐藏态恢复，播放展开动画
-            } else {
-                ensureTopVisible();           //xuameng 已显示或状态不明，直接保证可见
-            }
-        }
-    }
-
-    private void runTopAnimator(boolean hide) {
-        ViewObj viewObj = new ViewObj(topLayout, (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams());
-        AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(Animator animation) {
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                topHide = (byte) (hide ? 1 : 0);
-                if (!hide) {
-                    ensureTopVisible();       //xuameng 动画结束再兜底一次，确保真的可见
-                }
-            }
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-
-            }
-
-            @Override
-            public void onAnimationRepeat(Animator animation) {
-
-            }
-        });
-        if (hide) {
-            animatorSet.playTogether(new Animator[]{
-                    ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
-                            new Object[]{
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 10.0f)),
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 0.0f))
-                            }),
-                    ObjectAnimator.ofObject(viewObj, "height", new IntEvaluator(),
-                            new Object[]{
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 50.0f)),
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 1.0f))
-                            }),
-                    ObjectAnimator.ofFloat(this.topLayout, "alpha", new float[]{1.0f, 0.0f})});
-        } else {
-            animatorSet.playTogether(new Animator[]{
-                    ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
-                            new Object[]{
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 0.0f)),
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 10.0f))
-                            }),
-                    ObjectAnimator.ofObject(viewObj, "height", new IntEvaluator(),
-                            new Object[]{
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 1.0f)),
-                                    Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 50.0f))
-                            }),
-                    ObjectAnimator.ofFloat(this.topLayout, "alpha", new float[]{0.0f, 1.0f})});
-        }
-        animatorSet.setDuration(250);
-        animatorSet.start();
-        topAnimator = animatorSet;
+        topHide = 1;
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
+        params.topMargin = AutoSizeUtils.mm2px(this, 0.0f);
+        params.height = AutoSizeUtils.mm2px(this, 1.0f);
+        topLayout.setLayoutParams(params);
+        topLayout.setAlpha(0.0f);
+        topLayout.requestLayout();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         dismissHomeDialogs();
-        if (mGlobalFocusChangeListener != null) {   //xuameng 注销全局焦点监听，避免残留
+        if (mGlobalFocusChangeListener != null) {   //xuameng 注销全局焦点监听
             getWindow().getDecorView().getViewTreeObserver()
                     .removeOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
             mGlobalFocusChangeListener = null;
