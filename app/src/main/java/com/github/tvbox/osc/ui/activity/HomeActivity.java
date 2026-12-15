@@ -223,7 +223,6 @@ public class HomeActivity extends BaseActivity {
             @Override
             public void onGlobalFocusChanged(View oldFocus, View newFocus) {
                 enforceTopState();   //xuameng 全局焦点变化时都用真实焦点复核顶部显隐
-focusBackToContent(oldFocus, newFocus);   //xuameng 焦点丢了就还给内容区
             }
         };
         getWindow().getDecorView().getViewTreeObserver()
@@ -245,13 +244,12 @@ focusBackToContent(oldFocus, newFocus);   //xuameng 焦点丢了就还给内容�
                     safeUpdateSortAdapterSelection(position, tvRecyclerView);
                     enforceTopState();     //xuameng 用真实焦点复核顶部显隐
                     mHandler.removeCallbacks(mDataRunnable);
-                    mHandler.post(mDataRunnable); //xuameng 下一帧执行
+                    mHandler.postDelayed(mDataRunnable, 200); //xuameng 延迟到下一个主线程周期执行
                 }
             }
 
             @Override
             public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-    mMenuClickedByUser = true;   //xuameng 新增：这次落焦点是用户主动点击
                 if (itemView != null && currentSelected == position) {
                     BaseLazyFragment baseLazyFragment = fragments.get(currentSelected);
                     if ((baseLazyFragment instanceof GridFragment) && !sortAdapter.getItem(position).filters.isEmpty()) {// 弹出筛选
@@ -1213,119 +1211,5 @@ focusBackToContent(oldFocus, newFocus);   //xuameng 焦点丢了就还给内容�
             startActivity(new Intent(Settings.ACTION_APPLICATION_SETTINGS));
         }
     }
-
-
-private boolean mRestoringContentFocus = false;   //xuameng 防重入
-private boolean mMenuClickedByUser = false;       //xuameng 手机是否主动点了菜单
-
-//xuameng View 没有 isAncestorOf，沿 parent 链判断 child 是否在 parent 子树里
-private boolean isUnder(View parent, View child) {
-    if (parent == null || child == null) return false;
-    android.view.ViewParent p = child.getParent();
-    while (p != null) {
-        if (p == parent) return true;
-        p = (p instanceof View) ? ((View) p).getParent() : null;
-    }
-    return false;
-}
-
-//xuameng 全局焦点丢了或被菜单抢走后，把焦点交还给内容页的可视区域
-private void focusBackToContent(View oldFocus, View newFocus) {
-    if (mRestoringContentFocus || isActivityUnavailable() || mGridView == null) return;
-    if (fragments == null || fragments.isEmpty()) return;
-
-    boolean lostToNull = (newFocus == null);
-    boolean grabbedByMenu = (newFocus != null && (newFocus == mGridView || isUnder(mGridView, newFocus)));
-    if (!lostToNull && !grabbedByMenu) return;
-
-    boolean fromMenu = (oldFocus != null && (oldFocus == mGridView || isUnder(mGridView, oldFocus)));
-    if (grabbedByMenu && fromMenu) return;      //xuameng 用户在菜单里自己移动，不干预
-
-    if (!grabbedByMenu) {
-        doRestoreContentFocus(oldFocus);
-        return;
-    }
-    //xuameng 落进菜单也可能是"手机触屏点了分类"，等一帧看有没有点击事件
-    mRestoringContentFocus = true;
-    mHandler.post(() -> {
-        boolean userClicked = mMenuClickedByUser;
-        mMenuClickedByUser = false;
-        mRestoringContentFocus = false;
-        if (!userClicked) doRestoreContentFocus(oldFocus);
-    });
-}
-
-//xuameng 撤销菜单的被动选中，再把焦点抢回内容页
-private void doRestoreContentFocus(View lostFocus) {
-    if (isActivityUnavailable() || mGridView == null) return;
-
-    mHandler.removeCallbacks(mDataRunnable);   //xuameng 关键：掐掉"下一帧切页"
-    sortChange = false;
-    sortFocused = currentSelected;
-    PositionXu = currentSelected;
-    safeUpdateSortAdapterSelection(currentSelected, mGridView);
-
-    BaseLazyFragment fragment = null;
-    if (lostFocus != null) {                    //xuameng 先认"丢焦点前所在的内容页"
-        for (BaseLazyFragment f : fragments) {
-            View r = f.getView();
-            if (r != null && isUnder(r, lostFocus)) { fragment = f; break; }
-        }
-    }
-    if (fragment == null) {                     //xuameng 认不出就退回当前页
-        int idx = (mViewPager != null) ? mViewPager.getCurrentItem() : currentSelected;
-        if (idx < 0 || idx >= fragments.size()) return;
-        fragment = fragments.get(idx);
-    }
-    if (!(fragment instanceof UserFragment) && !(fragment instanceof GridFragment)) return;
-
-    final View root = fragment.getView();
-    if (root == null) return;
-    final View target = findContentFocusTarget(root);
-    if (target == null) return;
-
-    mRestoringContentFocus = true;
-    root.post(() -> {
-        try {
-            if (!target.isFocusableInTouchMode()) target.setFocusableInTouchMode(true);
-            if (!target.requestFocusFromTouch()) target.requestFocus();
-        } finally {
-            mRestoringContentFocus = false;
-        }
-    });
-}
-
-//xuameng 优先取内容列表，取不到再退化成任意可见可聚焦视图
-private View findContentFocusTarget(View v) {
-    View list = findScrollableVisible(v);
-    return (list != null) ? list : findFocusableVisible(v);
-}
-
-private View findScrollableVisible(View v) {
-    if (v == null || v.getVisibility() != View.VISIBLE || !v.isShown() || !v.isEnabled()) return null;
-    if (v.canScrollVertically(1) || v.canScrollVertically(-1)) return v;
-    if (v instanceof ViewGroup) {
-        ViewGroup g = (ViewGroup) v;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            View r = findScrollableVisible(g.getChildAt(i));
-            if (r != null) return r;
-        }
-    }
-    return null;
-}
-
-private View findFocusableVisible(View v) {
-    if (v == null || v.getVisibility() != View.VISIBLE || !v.isShown() || !v.isEnabled()) return null;
-    if (v.isFocusable()) return v;
-    if (v instanceof ViewGroup) {
-        ViewGroup g = (ViewGroup) v;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            View r = findFocusableVisible(g.getChildAt(i));
-            if (r != null) return r;
-        }
-    }
-    return null;
-}
-
 
 }
