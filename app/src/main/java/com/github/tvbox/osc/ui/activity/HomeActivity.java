@@ -1219,8 +1219,9 @@ private boolean mRestoringMenu = false;   //xuameng 防重入
 
 private void restoreMenuSelectionIfDropped(View oldFocus, View newFocus) {
     if (mRestoringMenu || mGridView == null || newFocus == null) return;
-    boolean intoGrid = (newFocus == mGridView || mGridView.isAncestorOf(newFocus));
-    boolean fromGrid = (oldFocus != null && (oldFocus == mGridView || mGridView.isAncestorOf(oldFocus)));
+boolean intoGrid = (newFocus == mGridView || isUnder(mGridView, newFocus));
+boolean fromGrid = (oldFocus != null && (oldFocus == mGridView || isUnder(mGridView, oldFocus)));
+
     if (!intoGrid || fromGrid) return;    //xuameng 只在"从内容区掉进来"时兜底
 
     int target = currentSelected;         //xuameng 用 ViewPager 当前页，不能用 PositionXu
@@ -1231,6 +1232,22 @@ private void restoreMenuSelectionIfDropped(View oldFocus, View newFocus) {
     mGridView.setSelection(target);       //xuameng 同步回填，抢在 mDataRunnable 之前
     mGridView.post(() -> mRestoringMenu = false);
 }
+
+//xuameng View 没有 isAncestorOf，沿 parent 链向上找
+private boolean isUnder(View parent, View child) {
+    if (parent == null || child == null) return false;
+    android.view.ViewParent p = child.getParent();
+    while (p != null) {
+        if (p == parent) return true;
+        if (p instanceof View) {
+            p = ((View) p).getParent();
+        } else {
+            break;
+        }
+    }
+    return false;
+}
+
 
 
 }
