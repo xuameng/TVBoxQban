@@ -118,7 +118,6 @@ public class HomeActivity extends BaseActivity {
     private final Handler mHandler = new Handler();
     private long mExitTime = 0;
     private boolean mGridViewHasFocus = false;  //xuameng 判断 mGridView主页是否拥有焦点
-    private android.view.ViewTreeObserver.OnGlobalFocusChangeListener mGlobalFocusChangeListener;  //xuameng 全局焦点复核
     private static final int REQUEST_CODE_RECORD_AUDIO = 1001; //xuameng获取音频权限
     private static final String TAG = "PermissionHelper";//xuameng获取音频权限
     private static final int MARSHMALLOW = Build.VERSION_CODES.M;  //xuameng获取音频权限
@@ -217,16 +216,6 @@ public class HomeActivity extends BaseActivity {
                 enforceTopState();
             }
         });
-
-        //xuameng兜底：窗口内任何焦点变化都用真实焦点复核顶部显隐
-        mGlobalFocusChangeListener = new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
-            @Override
-            public void onGlobalFocusChanged(View oldFocus, View newFocus) {
-                enforceTopState();   //xuameng 全局焦点变化时都用真实焦点复核顶部显隐
-            }
-        };
-        getWindow().getDecorView().getViewTreeObserver()
-                .addOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
 
         this.mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() { 
             public void onItemPreSelected(TvRecyclerView tvRecyclerView, View view, int position) {
@@ -860,10 +849,6 @@ public class HomeActivity extends BaseActivity {
             return;
         }
         topHide = 0;
-        hideSysBar();
-        if (topLayout.getVisibility() != View.VISIBLE) {
-            topLayout.setVisibility(View.VISIBLE);   //xuameng 兜底
-        }
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
         params.topMargin = AutoSizeUtils.mm2px(this, 10.0f);
         params.height = AutoSizeUtils.mm2px(this, 50.0f);
@@ -890,11 +875,6 @@ public class HomeActivity extends BaseActivity {
     protected void onDestroy() {
         super.onDestroy();
         dismissHomeDialogs();
-        if (mGlobalFocusChangeListener != null) {   //xuameng 注销全局焦点监听
-            getWindow().getDecorView().getViewTreeObserver()
-                    .removeOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
-            mGlobalFocusChangeListener = null;
-        }
         mHandler.removeCallbacksAndMessages(null);
         EventBus.getDefault().unregister(this);
         ControlManager.get().stopServer();
