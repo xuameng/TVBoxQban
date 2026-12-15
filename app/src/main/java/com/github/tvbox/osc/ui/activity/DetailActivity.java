@@ -806,11 +806,8 @@ public class DetailActivity extends BaseActivity {
             if (stableNow) {
                 mGridFocusHoldStable++;
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
-                    mGridFocusHolding = false;
-                    mGridFocusHoldStable = 0;
                     if (!mGridView.hasFocus()) mGridView.requestFocus();
-                    setDetailButtonsFocusable(true);
-                    setSideListsFocusable(true);
+                    mUnlockAllFocus(); //解锁全部焦点
                     return;
                 }
             } else {
@@ -820,10 +817,7 @@ public class DetailActivity extends BaseActivity {
                 mFocusHandler.removeCallbacks(this);
                 mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
             } else {
-                mGridFocusHolding = false;
-                mGridFocusHoldStable = 0;
-                setDetailButtonsFocusable(true);
-                setSideListsFocusable(true);
+                mUnlockAllFocus(); //解锁全部焦点
                 if (getCurrentFocus() == null) {
                     requestFocusOnBottomKey();                   //xuameng 没焦点时的兜底落点
                 }
@@ -1012,7 +1006,7 @@ public class DetailActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
 
@@ -2005,7 +1999,7 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
@@ -2042,7 +2036,7 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
         // 1. 检查当前显示源是否是正在播放的源
