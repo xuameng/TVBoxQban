@@ -850,8 +850,15 @@ public class HomeActivity extends BaseActivity {
         }
         topHide = 0;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
-        params.topMargin = AutoSizeUtils.mm2px(this, 10.0f);
-        params.height = AutoSizeUtils.mm2px(this, 50.0f);
+        int targetTopMargin = AutoSizeUtils.mm2px(this, 10.0f);
+        int targetHeight = AutoSizeUtils.mm2px(this, 50.0f);
+        if (topLayout.getAlpha() == 1.0f             //xuameng 已是目标状态直接返回，避免重复requestLayout
+                && params.topMargin == targetTopMargin
+                && params.height == targetHeight) {
+            return;
+        }
+        params.topMargin = targetTopMargin;
+        params.height = targetHeight;
         topLayout.setLayoutParams(params);
         topLayout.setAlpha(1.0f);
         topLayout.requestLayout();
@@ -864,8 +871,15 @@ public class HomeActivity extends BaseActivity {
         }
         topHide = 1;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
-        params.topMargin = AutoSizeUtils.mm2px(this, 0.0f);
-        params.height = AutoSizeUtils.mm2px(this, 1.0f);
+        int targetTopMargin = AutoSizeUtils.mm2px(this, 0.0f);
+        int targetHeight = AutoSizeUtils.mm2px(this, 1.0f);
+        if (topLayout.getAlpha() == 0.0f             //xuameng 已是目标状态直接返回，避免重复requestLayout
+                && params.topMargin == targetTopMargin
+                && params.height == targetHeight) {
+            return;
+        }
+        params.topMargin = targetTopMargin;
+        params.height = targetHeight;
         topLayout.setLayoutParams(params);
         topLayout.setAlpha(0.0f);
         topLayout.requestLayout();
