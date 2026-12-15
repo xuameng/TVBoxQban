@@ -505,7 +505,7 @@ public class DetailActivity extends BaseActivity {
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
                 //xuameng 焦点锁定期间不能刷新防止死循环
@@ -714,7 +714,7 @@ public class DetailActivity extends BaseActivity {
     private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;  
     private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
 
-    private static final int FOCUS_HOLD_MAX_RETRY = 150;    // 最长约 3 秒
+    private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
     private static final long FOCUS_HOLD_INTERVAL = 20L;    // 重试间隔
     private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
 
@@ -806,8 +806,11 @@ public class DetailActivity extends BaseActivity {
             if (stableNow) {
                 mGridFocusHoldStable++;
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
+                    mGridFocusHolding = false;
+                    mGridFocusHoldStable = 0;
                     if (!mGridView.hasFocus()) mGridView.requestFocus();
-                    mUnlockAllFocus(); //解锁全部焦点
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
                     return;
                 }
             } else {
@@ -817,41 +820,16 @@ public class DetailActivity extends BaseActivity {
                 mFocusHandler.removeCallbacks(this);
                 mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
             } else {
-                mUnlockAllFocus(); //解锁全部焦点
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
                 if (getCurrentFocus() == null) {
-                    requestFocusOnBottomKey();                   //xuameng 没焦点时的兜底落点
+                    mGridView.requestFocus();
                 }
+                setDetailButtonsFocusable(true);
+                setSideListsFocusable(true);
             }
         }
     };
-
-    //xuameng 判断某个按键当前是否真的能拿到焦点（可见、可用、可聚焦、已完成布局）
-    private boolean canTakeFocus(View v) {
-        return v != null
-                && v.isShown()
-                && v.getVisibility() == View.VISIBLE
-                && v.isEnabled()
-                && v.isFocusable()
-                && v.getWidth() > 0
-                && v.getHeight() > 0;
-    }
-
-    //xuameng 没焦点时的兜底落点：优先mGridView  拿不到就给tvPlay，再拿不到就给 tvCollect
-    private void requestFocusOnBottomKey() {
-        View target = null;
-        if (canTakeFocus(mGridView)) {
-            target = mGridView;        //mGridView 显示且可聚焦就用它
-        } else if (canTakeFocus(tvPlay)) {
-            target = tvPlay;        //tvPlay 显示且可聚焦就用它
-        } else if (canTakeFocus(tvCollect)) {
-            target = tvCollect;     //否则退回收藏按键
-        }
-        if (target == null) return;
-        if (!target.requestFocus()) {
-            final View t = target;  //布局还没完成时 requestFocus 会失败，下一帧补一次
-            t.post(() -> t.requestFocus());
-        }
-    }
 
     //锁定期把焦点拉回选集网格的兜底任务
     private final Runnable mPullFocusBackRunnable = new Runnable() {
@@ -1006,7 +984,7 @@ public class DetailActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
 
@@ -1999,7 +1977,7 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
@@ -2036,7 +2014,7 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         // 1. 检查当前显示源是否是正在播放的源
