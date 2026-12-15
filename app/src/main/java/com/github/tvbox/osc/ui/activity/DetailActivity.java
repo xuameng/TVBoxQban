@@ -505,7 +505,7 @@ public class DetailActivity extends BaseActivity {
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
                     return;
                 }
                 //xuameng 焦点锁定期间不能刷新防止死循环
@@ -714,7 +714,7 @@ public class DetailActivity extends BaseActivity {
     private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;  
     private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
 
-    private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
+    private static final int FOCUS_HOLD_MAX_RETRY = 150;    // 最长约 3 秒
     private static final long FOCUS_HOLD_INTERVAL = 20L;    // 重试间隔
     private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
 
@@ -822,14 +822,42 @@ public class DetailActivity extends BaseActivity {
             } else {
                 mGridFocusHolding = false;
                 mGridFocusHoldStable = 0;
-                if (getCurrentFocus() == null) {
-                    mGridView.requestFocus();
-                }
                 setDetailButtonsFocusable(true);
                 setSideListsFocusable(true);
+                if (getCurrentFocus() == null) {
+                    requestFocusOnBottomKey();                   //xuameng 没焦点时的兜底落点
+                }
             }
         }
     };
+
+    //xuameng 判断某个按键当前是否真的能拿到焦点（可见、可用、可聚焦、已完成布局）
+    private boolean canTakeFocus(View v) {
+        return v != null
+                && v.isShown()
+                && v.getVisibility() == View.VISIBLE
+                && v.isEnabled()
+                && v.isFocusable()
+                && v.getWidth() > 0
+                && v.getHeight() > 0;
+    }
+
+    //xuameng 没焦点时的兜底落点：优先mGridView  拿不到就给tvPlay，再拿不到就给 tvCollect
+    private void requestFocusOnBottomKey() {
+        View target = null;
+        if (canTakeFocus(mGridView)) {
+            target = mGridView;        //mGridView 显示且可聚焦就用它
+        } else if (canTakeFocus(tvPlay)) {
+            target = tvPlay;        //tvPlay 显示且可聚焦就用它
+        } else if (canTakeFocus(tvCollect)) {
+            target = tvCollect;     //否则退回收藏按键
+        }
+        if (target == null) return;
+        if (!target.requestFocus()) {
+            final View t = target;  //布局还没完成时 requestFocus 会失败，下一帧补一次
+            t.post(() -> t.requestFocus());
+        }
+    }
 
     //锁定期把焦点拉回选集网格的兜底任务
     private final Runnable mPullFocusBackRunnable = new Runnable() {
