@@ -223,7 +223,6 @@ public class HomeActivity extends BaseActivity {
                 int focusedPosition = mGridView.getSelectedPosition();
                 if (focusedPosition == 0) {
                     mGridViewHasFocus = true;
-                    ensureTopVisible();   //xuameng 焦点回到主页菜单项时立即兜底，保证顶部一定显示
                 }
             }
         });
@@ -242,9 +241,6 @@ public class HomeActivity extends BaseActivity {
                     HomeActivity.this.sortFocused = position;
                     //xuameng 安全地更新Adapter选中状态   完全交给sortAdapter维护
                     safeUpdateSortAdapterSelection(position, tvRecyclerView);
-                    if (position == 0) {
-                        ensureTopVisible();   //xuameng 立即确保顶部显示，不必等200ms
-                    }
                     mHandler.removeCallbacks(mDataRunnable);
                     mHandler.postDelayed(mDataRunnable, 200); //xuameng 延迟到下一个主线程周期执行
                 }
@@ -787,22 +783,14 @@ public class HomeActivity extends BaseActivity {
     private Runnable mDataRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!sortChange) {
-                return;
-            }
-            sortChange = false;
-            if (fragments.isEmpty()) {
-                return;
-            }
-            if (sortFocused != currentSelected) {
-                currentSelected = sortFocused;
-                mViewPager.setCurrentItem(sortFocused, false);
-            }
-            //xuameng 顶部显隐只由当前焦点是否在主页决定，每次同步，不再依赖currentSelected是否变化
-            if (sortFocused == 0) {
-                ensureTopVisible();
-            } else {
-                changeTop(true);
+            if (sortChange) {
+                sortChange = false;
+                BaseLazyFragment baseLazyFragment = fragments.get(sortFocused);
+                if (sortFocused != currentSelected) {
+                    currentSelected = sortFocused;
+                    mViewPager.setCurrentItem(sortFocused, false); 
+                    changeTop(sortFocused != 0);
+                } 
             }
         }
     };
@@ -828,47 +816,7 @@ public class HomeActivity extends BaseActivity {
 
     byte topHide = 0;
 
-    private void ensureTopVisible() {   //xuameng 绕开动画直接归位属性，作为“一定可见”的兜底
-        if (topLayout == null || isActivityUnavailable()) {
-            return;
-        }
-        topHide = 0;
-        hideSysBar();
-        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams();
-        params.topMargin = AutoSizeUtils.mm2px(this, 10.0f);
-        params.height = AutoSizeUtils.mm2px(this, 50.0f);
-        topLayout.setLayoutParams(params);
-        topLayout.setAlpha(1.0f);
-        topLayout.requestLayout();
-    }
-
-    private AnimatorSet topAnimator;   //xuameng 记录当前顶部动画，便于打断
-
     private void changeTop(boolean hide) {
-        if (topLayout == null || isActivityUnavailable()) {
-            return;
-        }
-        if (topAnimator != null) {            //xuameng 防止半途动画留下错误状态
-            topAnimator.removeAllListeners();
-            topAnimator.cancel();
-            topAnimator = null;
-        }
-        if (hide) {
-            if (topHide == 1) {               //xuameng 已是隐藏态
-                return;
-            }
-            topHide = 1;
-            runTopAnimator(true);
-        } else {
-            if (topHide == 1) {
-                runTopAnimator(false);        //xuameng 从隐藏态恢复，播放展开动画
-            } else {
-                ensureTopVisible();           //xuameng 已显示或状态不明，直接保证可见
-            }
-        }
-    }
-
-    private void runTopAnimator(boolean hide) {
         ViewObj viewObj = new ViewObj(topLayout, (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams());
         AnimatorSet animatorSet = new AnimatorSet();
         animatorSet.addListener(new Animator.AnimatorListener() {
@@ -879,9 +827,6 @@ public class HomeActivity extends BaseActivity {
             @Override
             public void onAnimationEnd(Animator animation) {
                 topHide = (byte) (hide ? 1 : 0);
-                if (!hide) {
-                    ensureTopVisible();       //xuameng 动画结束再兜底一次，确保真的可见
-                }
             }
 
             @Override
@@ -894,7 +839,7 @@ public class HomeActivity extends BaseActivity {
 
             }
         });
-        if (hide) {
+        if (hide && topHide == 0) {
             animatorSet.playTogether(new Animator[]{
                     ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
                             new Object[]{
@@ -907,7 +852,11 @@ public class HomeActivity extends BaseActivity {
                                     Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 1.0f))
                             }),
                     ObjectAnimator.ofFloat(this.topLayout, "alpha", new float[]{1.0f, 0.0f})});
-        } else {
+            animatorSet.setDuration(250);
+            animatorSet.start();
+            return;
+        }
+        if (!hide && topHide == 1) {
             animatorSet.playTogether(new Animator[]{
                     ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
                             new Object[]{
@@ -920,10 +869,10 @@ public class HomeActivity extends BaseActivity {
                                     Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 50.0f))
                             }),
                     ObjectAnimator.ofFloat(this.topLayout, "alpha", new float[]{0.0f, 1.0f})});
+            animatorSet.setDuration(250);
+            animatorSet.start();
+            return;
         }
-        animatorSet.setDuration(250);
-        animatorSet.start();
-        topAnimator = animatorSet;
     }
 
     @Override
