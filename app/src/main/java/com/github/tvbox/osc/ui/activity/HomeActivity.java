@@ -223,6 +223,7 @@ public class HomeActivity extends BaseActivity {
             @Override
             public void onGlobalFocusChanged(View oldFocus, View newFocus) {
                 enforceTopState();   //xuameng 全局焦点变化时都用真实焦点复核顶部显隐
+restoreMenuSelectionIfDropped(oldFocus, newFocus);
             }
         };
         getWindow().getDecorView().getViewTreeObserver()
@@ -1211,5 +1212,25 @@ public class HomeActivity extends BaseActivity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_SETTINGS));
         }
     }
+
+
+//xuameng 焦点掉进菜单时，把菜单选回"正在查看的分类"，避免内容被切走
+private boolean mRestoringMenu = false;   //xuameng 防重入
+
+private void restoreMenuSelectionIfDropped(View oldFocus, View newFocus) {
+    if (mRestoringMenu || mGridView == null || newFocus == null) return;
+    boolean intoGrid = (newFocus == mGridView || mGridView.isAncestorOf(newFocus));
+    boolean fromGrid = (oldFocus != null && (oldFocus == mGridView || mGridView.isAncestorOf(oldFocus)));
+    if (!intoGrid || fromGrid) return;    //xuameng 只在"从内容区掉进来"时兜底
+
+    int target = currentSelected;         //xuameng 用 ViewPager 当前页，不能用 PositionXu
+    if (target < 0 || target >= sortAdapter.getItemCount()) return;
+    if (mGridView.getSelectedPosition() == target) return;   //xuameng 已经在对的位置
+
+    mRestoringMenu = true;
+    mGridView.setSelection(target);       //xuameng 同步回填，抢在 mDataRunnable 之前
+    mGridView.post(() -> mRestoringMenu = false);
+}
+
 
 }
