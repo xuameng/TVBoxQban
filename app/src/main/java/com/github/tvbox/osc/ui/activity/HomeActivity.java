@@ -220,12 +220,10 @@ public class HomeActivity extends BaseActivity {
                     return;
                 }
         
-                // 获取当前焦点item
-                int focusedPosition = mGridView.getSelectedPosition();
-                if (focusedPosition == 0) {
-                    mGridViewHasFocus = true;
-                    ensureTopVisible();   //xuameng 焦点回到主页菜单项时立即兜底，保证顶部一定显示
-                }
+                //xuameng 只要菜单持有焦点就置位，避免光标停在分类项时该标记仍是错的
+                mGridViewHasFocus = true;
+                //xuameng 用真实焦点项幂等复核顶部显隐，同时管显示与隐藏
+                enforceTopState();
             }
         });
 
@@ -234,7 +232,7 @@ public class HomeActivity extends BaseActivity {
         mGlobalFocusChangeListener = new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
             @Override
             public void onGlobalFocusChanged(View oldFocus, View newFocus) {
-                scheduleTopStateVerify();
+                enforceTopState();   //xuameng 全局焦点变化时幂等复核顶部显隐
             }
         };
         getWindow().getDecorView().getViewTreeObserver()
@@ -247,6 +245,7 @@ public class HomeActivity extends BaseActivity {
 
             public void onItemSelected(TvRecyclerView tvRecyclerView, View view, int position) {
                 if (position < 0) {
+                    enforceTopState();   //xuameng 位置无效也复核一次，显隐不被跳过
                     return;
                 }
                 //xuameng 快速按键时 view 可能为null（该项尚未布局完成），顶部显隐与选中位置绝不能因此被跳过
@@ -696,18 +695,21 @@ public class HomeActivity extends BaseActivity {
                 if (currentView != null && PositionXu !=0) {   // xuameng防止空指针
                     //this.sortFocusView.requestFocus(); //xuameng这段代码手机使用时菜单失去焦点会闪退   
                     mGridView.setSelection(PositionXu);   //xuameng处理手机滑动主页菜单失去焦点时按返回键闪退
+                    enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
                 }
             }
             // 如果当前不是第一个界面，则将列表设置到第一项
             else if (this.sortFocused != 0) {
-                mGridView.setSelection(0);  
+                mGridView.setSelection(0);
+                enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
             } else {
                 exit();
             }
         } else if (baseLazyFragment instanceof UserFragment && UserFragment.tvHotList1.canScrollVertically(-1)) {
             // 如果 UserFragment 列表可以向上滚动，则滚动到顶部
             UserFragment.tvHotList1.scrollToPosition(0);
-            mGridView.setSelection(0);  
+            mGridView.setSelection(0);
+            enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
         } else {
             exit();
         }
@@ -753,6 +755,8 @@ public class HomeActivity extends BaseActivity {
         mHandler.removeCallbacks(refreshTopLayoutRunnable);
         mHandler.postDelayed(refreshTopLayoutRunnable, 450);
         mHandler.post(mRunnable);
+        mHandler.removeCallbacks(topStateEnforcer);   //xuameng 周期兜底：最多400ms内必定纠正一次
+        mHandler.postDelayed(topStateEnforcer, 400);
     }
 
 
@@ -762,6 +766,7 @@ public class HomeActivity extends BaseActivity {
         mHandler.removeCallbacks(refreshTopInfoTextSizeRunnable);
         mHandler.removeCallbacks(refreshTopLayoutRunnable);
         mHandler.removeCallbacks(mRunnable);
+        mHandler.removeCallbacks(topStateEnforcer);   //xuameng onPause 停止周期兜底
     }
 
     private void refreshTopInfoTextSize() {
@@ -838,6 +843,54 @@ public class HomeActivity extends BaseActivity {
     }
 
     byte topHide = 0;
+
+    //xuameng 周期兜底：只要菜单持有焦点，最多400ms内一定把顶部纠正到与真实焦点一致
+    private final Runnable topStateEnforcer = new Runnable() {
+        @Override
+        public void run() {
+            enforceTopState();
+            mHandler.postDelayed(this, 400);
+        }
+    };
+
+    //xuameng 唯一判据：当前真正获得焦点的菜单项是不是主页(0)
+    private boolean isHomeFocusedMenu() {
+        if (mGridView == null || !mGridView.hasFocus()) {
+            return false;
+        }
+        View child = mGridView.getFocusedChild();
+        if (child != null && child != mGridView) {
+            int p = mGridView.getChildAdapterPosition(child);
+            if (p >= 0) {
+                return p == 0;
+            }
+        }
+        int sp = mGridView.getSelectedPosition();
+        if (sp < 0) {
+            sp = sortFocused;
+        }
+        return sp == 0;
+    }
+
+    //xuameng 幂等收敛：只做“主页显示 / 分类隐藏”，焦点不在菜单时不干预顶部
+    private void enforceTopState() {
+        if (topLayout == null || isActivityUnavailable()) {
+            return;
+        }
+        if (mGridView == null || !mGridView.hasFocus()) {
+            return;
+        }
+        if (isHomeFocusedMenu()) {
+            ensureTopVisible();
+        } else {
+            if (topHide == 1 && !isTopPropsExpanded()) {
+                return;
+            }
+            cancelTopAnimator();
+            topHide = 1;
+            runTopAnimator(true);
+        }
+    }
 
     //xuameng 顶部显隐复核：以“网格当前真实选中项”为准，只做“主页必显示”方向的纠正，
     //避免在选中位置读取滞后的瞬间把本该显示的顶部又收起来
@@ -1213,6 +1266,7 @@ public class HomeActivity extends BaseActivity {
             if (!mGridViewHasFocus) {  //xuameng主页没有拥有焦点时执行
                 mGridView.setSelection(0); //xuameng setSelectedPosition不能获取焦点
             }
+            enforceTopState();   //xuameng 程序化改选中项后立即复核顶部显隐
         });
     }
 
