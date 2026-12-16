@@ -611,7 +611,7 @@ public class VideoView<P extends AbstractPlayer> extends FrameLayout
         }
         String width = Integer.toString(getVideoSize()[0]);
         String height = Integer.toString(getVideoSize()[1]);
-        if (width.length() <= 1 && height.length() <= 1){   //xuameng 直播时无视频
+        if (width.length() <= 1 && height.length() <= 1 && isLive){   //xuameng 直播时无视频
             if (mRenderView != null) {
                 mPlayerContainer.removeView(mRenderView.getView());      //xuameng重要无视频时移除mRenderView
                 mRenderView.release();
