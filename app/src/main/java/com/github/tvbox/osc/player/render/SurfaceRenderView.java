@@ -74,16 +74,9 @@ public class SurfaceRenderView extends SurfaceView implements IRenderView, Surfa
         return null;
     }
 
-    //xuameng release补全方法
     @Override
     public void release() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.setDisplay(null);
-        }
-        SurfaceHolder holder = getHolder();
-        if (holder != null) {
-            holder.removeCallback(this);
-        }
+
     }
 
     @Override
