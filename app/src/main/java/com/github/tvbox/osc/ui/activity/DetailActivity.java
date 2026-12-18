@@ -505,49 +505,51 @@ public class DetailActivity extends BaseActivity {
         });
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
-            private int mLastFlagPosition = -1;
-
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null) {
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
-                List<VodInfo.VodSeriesFlag> flags = seriesFlagAdapter.getData();
-                if (flags == null || position < 0 || position >= flags.size()) {
+                //xuameng 焦点锁定期间不能刷新防止死循环
+                if (mGridFocusHolding) {
                     return;
                 }
-
-                // 1. 全量清零，彻底去掉旧高亮（不再只清 playFlag 那一条，也不 break）
-                for (int i = 0; i < flags.size(); i++) {
-                    if (flags.get(i).selected) {
-                        flags.get(i).selected = false;
+                String newFlag = seriesFlagAdapter.getData().get(position).name;
+                // 保存旧的显示源
+                String oldFlag = vodInfo.playFlag;
+        
+                // 重要：只更新显示源，绝对不更新 currentPlayFlag
+                // currentPlayFlag 应该只在用户点击播放时更新（在 jumpToPlay() 中）
+                vodInfo.playFlag = newFlag;
+        
+                // 清除旧显示源的高亮状态
+                if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
+                    vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
+                }
+        
+                // 更新选中状态
+                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                    if (flag.name.equals(oldFlag)) {
+                        flag.selected = false;
                         seriesFlagAdapter.notifyItemChanged(i);
+                        break;
                     }
                 }
-
-                // 2. 只设置当前这一条
-                VodInfo.VodSeriesFlag target = flags.get(position);
-                target.selected = true;
-                vodInfo.playFlag = target.name;
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
+                flag.selected = true;
                 seriesFlagAdapter.notifyItemChanged(position);
-                mLastFlagPosition = position;
+        
+                // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
+                // 播放源的切换应该在 jumpToPlay() 中处理
+                // 刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
+                safeRefreshList(); 
 
-                // 3. 让控件选中项也指向同一项，保证界面只剩一套高亮
-                mGridViewFlag.setSelection(position);
-
-                safeRefreshList();
                 seriesFlagFocus = itemView;
             }
 
             @Override
             public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-                List<VodInfo.VodSeriesFlag> flags = seriesFlagAdapter.getData();
-                if (flags != null && position >= 0 && position < flags.size()) {
-                    VodInfo.VodSeriesFlag old = flags.get(position);
-                    if (old.selected) {
-                        old.selected = false;
-                        seriesFlagAdapter.notifyItemChanged(position);
-                    }
-                }
+//                seriesSelect = false;
             }
 
             @Override
@@ -2014,7 +2016,7 @@ public class DetailActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
                 seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
+                switchToPlayingSourceAndScroll(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
@@ -2049,22 +2051,13 @@ public class DetailActivity extends BaseActivity {
             vodInfo.playFlag = vodInfo.currentPlayFlag;
         
             // 1.5 设置播放源在源列表中的选中状态
-            for (int k = 0; k < vodInfo.seriesFlags.size(); k++) {
-                if (vodInfo.seriesFlags.get(k).selected) {
-                    vodInfo.seriesFlags.get(k).selected = false;
-                    seriesFlagAdapter.notifyItemChanged(k);
-                }
-            }
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
                     flag.selected = true;
                     seriesFlagAdapter.notifyItemChanged(i);
-                    final int pos = i;
-                    mGridViewFlag.post(() -> {
-                        mGridViewFlag.scrollToPosition(pos);
-                        mGridViewFlag.setSelection(pos);   // 关键：原来缺这一句
-                    });
+                    // 滚动源列表到播放源位置
+                    mGridViewFlag.scrollToPosition(i);
                     break;
                 }
             }
@@ -2121,22 +2114,27 @@ public class DetailActivity extends BaseActivity {
             vodInfo.playFlag = vodInfo.currentPlayFlag;
     
             // 1.5 设置播放源在源列表中的选中状态
-            for (int k = 0; k < vodInfo.seriesFlags.size(); k++) {
-                if (vodInfo.seriesFlags.get(k).selected) {
-                    vodInfo.seriesFlags.get(k).selected = false;
-                    seriesFlagAdapter.notifyItemChanged(k);
-                }
-            }
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
                     flag.selected = true;
                     seriesFlagAdapter.notifyItemChanged(i);
-                    final int pos = i;
-                    mGridViewFlag.post(() -> {
-                        mGridViewFlag.scrollToPosition(pos);
-                        mGridViewFlag.setSelection(pos);   // 关键：原来缺这一句
+                    // 滚动源列表到播放源位置
+                    mGridViewFlag.scrollToPosition(i);
+                    // 选中源列表到播放源位置
+                    final int finalScrollPosition = i; // 创建一个 final 局部变量副本
+                    mGridViewFlag.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                        @Override
+                        public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                            super.onScrollStateChanged(recyclerView, newState);
+                            if (newState == mGridViewFlag.SCROLL_STATE_IDLE) {
+                                mGridViewFlag.setSelection(finalScrollPosition);
+                                mGridViewFlag.removeOnScrollListener(this);
+                            }
+                        }
                     });
+                    // 如果当前没有滚动且没有计算布局，则直接执行选择
+                    mGridViewFlag.setSelection(finalScrollPosition);
                     break;
                 }
             }
