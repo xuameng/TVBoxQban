@@ -527,18 +527,8 @@ public class DetailActivity extends BaseActivity {
                     vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
                 }
         
-                // 更新选中状态
-                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                    if (flag.name.equals(oldFlag)) {
-                        flag.selected = false;
-                        seriesFlagAdapter.notifyItemChanged(i);
-                        break;
-                    }
-                }
-                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
-                flag.selected = true;
-                seriesFlagAdapter.notifyItemChanged(position);
+                // xuameng 源列表高亮唯一化：除 newFlag 外全部置为未选中，避免旧高亮残留出现两个高亮
+                seriesFlagAdapter.setSelectedFlag(newFlag);
         
                 // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
                 // 播放源的切换应该在 jumpToPlay() 中处理
