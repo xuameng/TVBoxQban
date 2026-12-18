@@ -51,4 +51,16 @@ public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, B
         }
 		helper.itemView.setNextFocusUpId(R.id.tvPlay);
     }
+
+    // xuameng 源列表高亮唯一化：除指定源外全部取消选中，避免残留旧高亮出现两个高亮
+    public void setSelectedFlag(String flagName) {
+        for (int i = 0; i < getData().size(); i++) {
+            VodInfo.VodSeriesFlag item = getData().get(i);
+            boolean shouldSelect = item.name != null && item.name.equals(flagName);
+            if (item.selected != shouldSelect) {
+                item.selected = shouldSelect;
+                notifyItemChanged(i);
+            }
+        }
+    }
 }
