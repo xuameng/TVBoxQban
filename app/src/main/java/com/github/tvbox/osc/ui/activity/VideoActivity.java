@@ -527,18 +527,8 @@ public class VideoActivity extends BaseActivity {
                     vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
                 }
         
-                // 更新选中状态
-                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                    if (flag.name.equals(oldFlag)) {
-                        flag.selected = false;
-                        seriesFlagAdapter.notifyItemChanged(i);
-                        break;
-                    }
-                }
-                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
-                flag.selected = true;
-                seriesFlagAdapter.notifyItemChanged(position);
+                // xuameng 源列表高亮唯一化：除 newFlag 外全部置为未选中，避免旧高亮残留出现两个高亮
+                seriesFlagAdapter.setSelectedFlag(newFlag);
         
                 // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
                 // 播放源的切换应该在 jumpToPlay() 中处理
@@ -1312,9 +1302,7 @@ public class VideoActivity extends BaseActivity {
                             VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(j);
                             if (flag.name.equals(vodInfo.playFlag)) {
                                 flagScrollTo = j;
-                                flag.selected = true;
-                            } else
-                                flag.selected = false;
+                            }
                         }
                         //设置播放地址
                         if (vodInfo.seriesMap.get(vodInfo.playFlag) != null && !vodInfo.seriesMap.get(vodInfo.playFlag).isEmpty()) { //xuameng 防止首集列表为空越界
@@ -1325,6 +1313,7 @@ public class VideoActivity extends BaseActivity {
                         //xuameng焦点锁定控制
                         holdFocusOnGrid();
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
+                        seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag); // xuameng 源列表高亮唯一化
                         mGridViewFlag.scrollToPosition(flagScrollTo);
                         safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
 
@@ -2017,7 +2006,7 @@ public class VideoActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
                 seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
+                switchToPlayingSourceAndScroll() //xuameng 支持跨源滚动到当前剧集
             }
         }
     }
@@ -2038,25 +2027,16 @@ public class VideoActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
         
-            // 1.3 清除旧显示源在源列表中的选中状态
-            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                if (flag.name.equals(oldFlag)) {
-                    flag.selected = false;
-                    seriesFlagAdapter.notifyItemChanged(i);
-                    break;
-                }
-            }
-        
-            // 1.4 切换到播放源
+            // 1.3 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
-        
+
+            // 1.4 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
+            seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
+
             // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
-                    flag.selected = true;
-                    seriesFlagAdapter.notifyItemChanged(i);
                     // 滚动源列表到播放源位置
                     mGridViewFlag.scrollToPosition(i);
                     break;
@@ -2101,25 +2081,16 @@ public class VideoActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
     
-            // 1.3 清除旧显示源在源列表中的选中状态
-            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                if (flag.name.equals(oldFlag)) {
-                    flag.selected = false;
-                    seriesFlagAdapter.notifyItemChanged(i);
-                    break;
-                }
-            }
-    
-            // 1.4 切换到播放源
+            // 1.3 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
+    
+            // 1.4 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
+            seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
     
             // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
-                    flag.selected = true;
-                    seriesFlagAdapter.notifyItemChanged(i);
                     // 滚动源列表到播放源位置
                     mGridViewFlag.scrollToPosition(i);
                     // 选中源列表到播放源位置
@@ -2129,13 +2100,13 @@ public class VideoActivity extends BaseActivity {
                         public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                             super.onScrollStateChanged(recyclerView, newState);
                             if (newState == mGridViewFlag.SCROLL_STATE_IDLE) {
-                                mGridViewFlag.setSelection(finalScrollPosition);
+                                safeSelectMGridViewFlag(finalScrollPosition);
                                 mGridViewFlag.removeOnScrollListener(this);
                             }
                         }
                     });
                     // 如果当前没有滚动且没有计算布局，则直接执行选择
-                    mGridViewFlag.setSelection(finalScrollPosition);
+                    safeSelectMGridViewFlag(finalScrollPosition);
                     break;
                 }
             }
