@@ -155,6 +155,7 @@ public class DetailActivity extends BaseActivity {
     private int mRefreshListRetryCount = 0; // safeRefreshList
     private int mSelectRetryCount = 0;      // safeSelectMGridView
     private int mSelectFlagRetryCount = 0;  // safeSelectMGridViewFlag
+    private int mBoundSeriesPlayIndex = -1; // xuameng 上次绑定到 seriesAdapter 的显示源高亮位置
 
     private HashMap<String, String> mCheckSources = null;
     private final ArrayList<String> seriesGroupOptions = new ArrayList<>();
@@ -1047,8 +1048,8 @@ public class DetailActivity extends BaseActivity {
         if(offset <=2) offset =2;
         if(offset > 6) offset =6;
         mGridViewLayoutMgr.setSpanCount(offset);
-        // xuameng给没有名字的剧集补一个默认名称
-        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
+        // xuameng给没有名字的剧集补一个默认名称（同源换集只刷新变化项，避免整表重绑导致焦点跳动）
+        bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
 
@@ -1067,6 +1068,25 @@ public class DetailActivity extends BaseActivity {
             }
         }
         return list;
+    }
+
+    // xuameng 同源换集只刷新变化项：列表引用与高亮位置都没变时不再整表重绑，避免焦点跳动
+    private void bindSeriesDataIfNeeded(List<VodInfo.VodSeries> list) {
+        if (list == null || seriesAdapter == null) return;
+        int newIndex = (vodInfo == null) ? -1 : vodInfo.playIndex;
+        if (seriesAdapter.getData() != list) {
+            // 列表对象变了（首次绑定、换源或重载），必须整表绑定
+            seriesAdapter.setNewData(list);
+        } else if (mBoundSeriesPlayIndex != newIndex) {
+            // 同一份列表，仅高亮位置变化，只刷新变化的两项
+            if (mBoundSeriesPlayIndex >= 0 && mBoundSeriesPlayIndex < list.size()) {
+                seriesAdapter.notifyItemChanged(mBoundSeriesPlayIndex);
+            }
+            if (newIndex >= 0 && newIndex < list.size()) {
+                seriesAdapter.notifyItemChanged(newIndex);
+            }
+        }
+        mBoundSeriesPlayIndex = newIndex;
     }
 
     private void safeRefreshList() {     //xuameng 修复我的收藏滚动闪退   频道高亮
@@ -2004,8 +2024,8 @@ public class DetailActivity extends BaseActivity {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
-                // xuameng给没有名字的剧集补一个默认名称
-                seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
+                // xuameng给没有名字的剧集补一个默认名称（同源换集只刷新变化项，避免整表重绑导致焦点跳动）
+                bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
                 switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
             }
         }
