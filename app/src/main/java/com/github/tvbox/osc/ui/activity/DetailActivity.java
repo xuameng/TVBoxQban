@@ -155,11 +155,9 @@ public class DetailActivity extends BaseActivity {
     private int mRefreshListRetryCount = 0; // safeRefreshList
     private int mSelectRetryCount = 0;      // safeSelectMGridView
     private int mSelectFlagRetryCount = 0;  // safeSelectMGridViewFlag
-
     private HashMap<String, String> mCheckSources = null;
     private final ArrayList<String> seriesGroupOptions = new ArrayList<>();
     private View currentSeriesGroupView;
-    private int selectedSeriesGroupPosition;  //当前选中剧集所在分组
     private int GroupCount;
     private android.view.ViewTreeObserver.OnGlobalFocusChangeListener mGlobalFocusChangeListener;  //xuameng 焦点锁定期兜底
     private Handler mHandler = new Handler();  //xuameng 新增推送
@@ -247,12 +245,11 @@ public class DetailActivity extends BaseActivity {
         mSeriesGroupView = findViewById(R.id.mSeriesGroupView);
         mSeriesGroupView.setHasFixedSize(true);
         mSeriesGroupView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
-        seriesGroupAdapter = new BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_series_flag, seriesGroupOptions) {
+        seriesGroupAdapter = new BaseQuickAdapter<String, BaseViewHolder>(R.layout.item_series_group, seriesGroupOptions) {
             @Override
             protected void convert(BaseViewHolder helper, String item) {
-                TextView tvSeries = helper.getView(R.id.tvSeriesFlag);
+                TextView tvSeries = helper.getView(R.id.tvSeriesGroup);
                 tvSeries.setText(item);
-                helper.getView(R.id.tvSeriesFlagSelect).setVisibility(helper.getLayoutPosition() == selectedSeriesGroupPosition ? View.VISIBLE : View.GONE);
         //        if (helper.getLayoutPosition() == getData().size() - 1) {   //xuameng 选集分组
         //            helper.itemView.setNextFocusRightId(R.id.tvPlay);
         //        }
@@ -608,7 +605,7 @@ public class DetailActivity extends BaseActivity {
         mSeriesGroupView.setOnItemListener(new TvRecyclerView.OnItemListener() {
             @Override
             public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-                TextView txtView = itemView.findViewById(R.id.tvSeriesFlag);
+                TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
                 txtView.setTextColor(Color.WHITE);
 //                currentSeriesGroupView = null;
             }
@@ -616,7 +613,8 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
                 if (mGridFocusHolding) return;   //xuameng 锁定期间避免触发刷新
-                selectSeriesGroup(itemView, position);
+                TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
+                txtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
                 if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     int targetPos = position * GroupCount+1;
                     customSeriesScrollPos(targetPos);
@@ -633,14 +631,15 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
-                selectSeriesGroup(view, position);
+                TextView newTxtView = view.findViewById(R.id.tvSeriesGroup);
+                newTxtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
                 if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     int targetPos =  position * GroupCount+1;
 //                    mGridView.scrollToPosition(targetPos);
                     customSeriesScrollPos(targetPos);
                 }
                 if(currentSeriesGroupView != null) {
-                    TextView txtView = currentSeriesGroupView.findViewById(R.id.tvSeriesFlag);
+                    TextView txtView = currentSeriesGroupView.findViewById(R.id.tvSeriesGroup);
                     txtView.setTextColor(Color.WHITE);
                 }
                 currentSeriesGroupView = view;
@@ -664,17 +663,8 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
-    private void selectSeriesGroup(View selectedView, int position) {
-        if (selectedSeriesGroupPosition == position) return;
-        View previousView = mSeriesGroupView.getLayoutManager().findViewByPosition(selectedSeriesGroupPosition);
-        if (previousView != null) previousView.findViewById(R.id.tvSeriesFlagSelect).setVisibility(View.GONE);
-        selectedSeriesGroupPosition = position;
-        selectedView.findViewById(R.id.tvSeriesFlagSelect).setVisibility(View.VISIBLE);
-    }
-
     //解决类似海贼王的超长动漫 焦点滚动失败的问题
     void customSeriesScrollPos(int targetPos) {   //xuameng 确保一定滚动
-        if (targetPos < 0) return;
         // 如果 LayoutManager 为空，延迟重试
         if (mGridView == null) return;
         if (mGridViewLayoutMgr == null) {
@@ -1165,7 +1155,6 @@ public class DetailActivity extends BaseActivity {
             }
 //            if(vodInfo.reverseSort) Collections.reverse(seriesGroupOptions);
 
-            selectedSeriesGroupPosition = Math.max(0, Math.min(vodInfo.playIndex / GroupCount, seriesGroupOptions.size() - 1));
             seriesGroupAdapter.notifyDataSetChanged();
         }else {
             mSeriesGroupView.setVisibility(View.GONE);
