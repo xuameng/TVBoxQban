@@ -16,6 +16,7 @@ import java.util.ArrayList;
  * @author pj567
  * @date :2020/12/22
  * @description:
+ * @ 2026/12/18 xuameng 源列表高亮唯一化
  */
 public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, BaseViewHolder> {
     public SeriesFlagAdapter() {
