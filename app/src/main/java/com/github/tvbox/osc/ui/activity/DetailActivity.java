@@ -362,7 +362,6 @@ public class DetailActivity extends BaseActivity {
             public boolean onLongClick(View v) {
                 FastClickCheckUtil.check(v);
                 // 调用提取的方法
-                holdFocusOnGrid();  //xuameng焦点锁定控制
                 switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
                 App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
                 return true;
@@ -854,7 +853,9 @@ public class DetailActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
                 || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
-                || keyCode == KeyEvent.KEYCODE_BACK;
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_BACK
+                || keyCode == KeyEvent.KEYCODE_ENTER;
     }
 
     //判断子 View 是否位于选集网格这棵子树里
