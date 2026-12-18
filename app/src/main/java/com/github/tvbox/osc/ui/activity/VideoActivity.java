@@ -2006,7 +2006,7 @@ public class VideoActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
                 seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                switchToPlayingSourceAndScroll() //xuameng 支持跨源滚动到当前剧集
+                switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
             }
         }
     }
