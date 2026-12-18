@@ -2027,16 +2027,17 @@ public class DetailActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
         
-            // 1.4 切换到播放源
+            // 1.3 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
         
-            // 1.5 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
+            // 1.4 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
             seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
         
-            // 1.6 滚动源列表到播放源位置
+            // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
+                    // 滚动源列表到播放源位置
                     mGridViewFlag.scrollToPosition(i);
                     break;
                 }
@@ -2080,13 +2081,13 @@ public class DetailActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
     
-            // 1.4 切换到播放源
+            // 1.3 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
     
-            // 1.5 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
+            // 1.4 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
             seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
     
-            // 1.6 设置播放源在源列表中的选中状态
+            // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
