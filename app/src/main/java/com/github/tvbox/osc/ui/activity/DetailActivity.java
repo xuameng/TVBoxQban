@@ -770,12 +770,6 @@ public class DetailActivity extends BaseActivity {
                     ? mGroupDescendantFocusability
                     : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
-        if (mGridView != null) {
-            mGridView.setFocusable(focusable);
-            mGridView.setDescendantFocusability(focusable
-                    ? mGroupDescendantFocusability
-                    : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        }
     }
 
     //xuameng焦点锁定控制
@@ -785,6 +779,12 @@ public class DetailActivity extends BaseActivity {
         mGridFocusHoldRetry = 0;
         mGridFocusHoldStable = 0;
         mPullFocusBackCount = 0;
+        if (mGridView != null) {
+            mGridView.setFocusable(true);
+            if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
+                mGridView.requestFocus();
+            }
+        }
         setDetailButtonsFocusable(false);
         setSideListsFocusable(false);
         mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
@@ -805,6 +805,9 @@ public class DetailActivity extends BaseActivity {
                 mGridFocusHoldStable = 0;
                 return;
             }
+            if (!mGridView.hasFocus()) {
+                mGridView.requestFocus();
+            }
             boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
                     && !mGridView.isScrolling()
@@ -814,6 +817,7 @@ public class DetailActivity extends BaseActivity {
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
                     mGridFocusHolding = false;
                     mGridFocusHoldStable = 0;
+                    if (!mGridView.hasFocus()) mGridView.requestFocus();
                     setDetailButtonsFocusable(true);
                     setSideListsFocusable(true);
                     return;
@@ -849,6 +853,7 @@ public class DetailActivity extends BaseActivity {
             if (!mGridFocusHolding) return;
             if (mGridView.hasFocus()) return;
             if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
+            mGridView.requestFocus();
         }
     };
 
@@ -2069,9 +2074,6 @@ public class DetailActivity extends BaseActivity {
     private void safeRefreshListAndsafeSelectMGridView() {      //xuameng 自动滚动与选择播放剧集
         if (fullWindows) return;
         safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
-        if (mGridView != null) {
-            mGridView.setFocusable(true);
-        }
         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
