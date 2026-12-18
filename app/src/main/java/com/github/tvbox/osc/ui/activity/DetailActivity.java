@@ -509,43 +509,40 @@ public class DetailActivity extends BaseActivity {
                 if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
-                String newFlag = seriesFlagAdapter.getData().get(position).name;
-                // 保存旧的显示源
-                String oldFlag = vodInfo.playFlag;
-
-                // 重要：只更新显示源，绝对不更新 currentPlayFlag
-                // currentPlayFlag 应该只在用户点击播放时更新（在 jumpToPlay() 中）
-                vodInfo.playFlag = newFlag;
-
-                // 清除旧显示源的高亮状态（剧集）
-                if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
-                    vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
-                }
-
-                // 关键修复：源列表高亮统一重置
-                // 不再依赖 vodInfo.playFlag 去查找上一个源：只要 playFlag 被长按切源、焦点移动、
-                // 读取历史等多处改写，或源列表存在同名项，旧高亮的 selected 就会漏清；
-                // 这里把所有源的 selected 统一重置，只保留本次点击的源为选中态。
-                boolean flagChanged = false;
-                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                    boolean shouldSelect = (i == position);
-                    if (flag.selected != shouldSelect) {
-                        flag.selected = shouldSelect;
-                        flagChanged = true;
-                    }
-                }
-                // 全量刷新，屏幕外、被回收复用的旧高亮项也会一并清掉
-                if (flagChanged) {
-                    seriesFlagAdapter.notifyDataSetChanged();
-                }
-
-                //xuameng 焦点锁定期间不再刷新剧集列表防止死循环（源高亮统一重置已在上方完成）
+                //xuameng 焦点锁定期间不能刷新防止死循环
                 if (mGridFocusHolding) {
                     return;
                 }
+                String newFlag = seriesFlagAdapter.getData().get(position).name;
+                // 保存旧的显示源
+                String oldFlag = vodInfo.playFlag;
+        
+                // 重要：只更新显示源，绝对不更新 currentPlayFlag
+                // currentPlayFlag 应该只在用户点击播放时更新（在 jumpToPlay() 中）
+                vodInfo.playFlag = newFlag;
+        
+                // 清除旧显示源的高亮状态
+                if (vodInfo.seriesMap.containsKey(oldFlag) && vodInfo.playIndex < vodInfo.seriesMap.get(oldFlag).size()) {
+                    vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
+                }
+        
+                // 更新选中状态
+                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                    if (flag.name.equals(oldFlag)) {
+                        flag.selected = false;
+                        seriesFlagAdapter.notifyItemChanged(i);
+                        break;
+                    }
+                }
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
+                flag.selected = true;
+                seriesFlagAdapter.notifyItemChanged(position);
+        
+                // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
+                // 播放源的切换应该在 jumpToPlay() 中处理
                 // 刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
-                safeRefreshList();
+                safeRefreshList(); 
 
                 seriesFlagFocus = itemView;
             }
@@ -784,7 +781,7 @@ public class DetailActivity extends BaseActivity {
         if (mGridView != null) {
             mGridView.setFocusable(true);
             if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
-                mGridView.requestFocus();
+               
             }
         }
         setDetailButtonsFocusable(false);
@@ -808,7 +805,7 @@ public class DetailActivity extends BaseActivity {
                 return;
             }
             if (!mGridView.hasFocus()) {
-                mGridView.requestFocus();
+               
             }
             boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
@@ -819,7 +816,7 @@ public class DetailActivity extends BaseActivity {
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
                     mGridFocusHolding = false;
                     mGridFocusHoldStable = 0;
-                    if (!mGridView.hasFocus()) mGridView.requestFocus();
+                  
                     setDetailButtonsFocusable(true);
                     setSideListsFocusable(true);
                     return;
@@ -834,7 +831,7 @@ public class DetailActivity extends BaseActivity {
                 mGridFocusHolding = false;
                 mGridFocusHoldStable = 0;
                 if (getCurrentFocus() == null) {
-                    mGridView.requestFocus();
+                   
                 }
                 setDetailButtonsFocusable(true);
                 setSideListsFocusable(true);
@@ -855,7 +852,7 @@ public class DetailActivity extends BaseActivity {
             if (!mGridFocusHolding) return;
             if (mGridView.hasFocus()) return;
             if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
-            mGridView.requestFocus();
+          
         }
     };
 
@@ -995,7 +992,7 @@ public class DetailActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
 
@@ -1988,7 +1985,7 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
@@ -2019,7 +2016,7 @@ public class DetailActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
                 seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                switchToPlayingSourceAndScroll(); //xuameng 自动滚动与选择播放剧集
+                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
