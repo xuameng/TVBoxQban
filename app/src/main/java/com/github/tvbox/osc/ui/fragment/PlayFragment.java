@@ -118,7 +118,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.RejectedExecutionException;  //xuameng 线程池防崩溃
 import java.util.concurrent.atomic.AtomicInteger;
 import java.net.URLEncoder;
 import me.jessyan.autosize.utils.AutoSizeUtils;  //xuameng 音柱全屏与小窗口时大小变化
@@ -2381,10 +2381,10 @@ public class PlayFragment extends BaseLazyFragment {
         OkGo.getInstance().cancelTag("lrc_load");
         parseGeneration++;
         final ExecutorService old = parseThreadPool;
-        parseThreadPool = null;   // 先置空，避免其他线程再往里提交
+        parseThreadPool = null;   // xuameng先置空，避免其他线程再往里提交
         if (old != null) {
             try {
-                old.shutdownNow();    // 原来用 shutdown()，切源时残留任务会跑完，可按需保留
+                old.shutdownNow();    // xuameng切源时残留任务会跑完
             } catch (Throwable th) {
                 th.printStackTrace();
             }
@@ -2392,7 +2392,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     ExecutorService parseThreadPool;
-    private volatile int parseGeneration = 0;
+    private volatile int parseGeneration = 0; //xuameng 线程池防崩溃
 
     private void doParse(ParseBean pb) {
         if(mVideoView!= null) mVideoView.release();  //XUAMENG修复嗅探换源闪退
@@ -2589,7 +2589,7 @@ public class PlayFragment extends BaseLazyFragment {
                                         }
                                     });
                                 } catch (RejectedExecutionException ignored) {
-                                    // 已经切源或退出，这个并发子任务直接放弃
+                                    // xuameng已经切源或退出，这个并发子任务直接放弃
                                 }
                             }
                         } else {
