@@ -143,6 +143,7 @@ public class DetailActivity extends BaseActivity {
     boolean seriesSelect = false;
     boolean isPushUrl = false;   //xuameng 判断推送内容
     boolean isShowConfig = false;  //xuameng 配置中心判断
+    boolean mNewIndex = false; 
     private View seriesFlagFocus = null;
     private String preFlag="";
     private String realUrl="";
@@ -1052,8 +1053,11 @@ public class DetailActivity extends BaseActivity {
         bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
+if (mNewIndex)
+{
+	        customSeriesScrollPos(vodInfo.playIndex);  //xuameng 直接滚动
+}
 
-        customSeriesScrollPos(vodInfo.playIndex);  //xuameng 直接滚动
     }
 
     // xuameng给没有名字的剧集补一个默认名称
@@ -1077,6 +1081,7 @@ public class DetailActivity extends BaseActivity {
         if (seriesAdapter.getData() != list) {
             // 列表对象变了（首次绑定、换源或重载），必须整表绑定
             seriesAdapter.setNewData(list);
+mNewIndex = true; 
         } else if (mBoundSeriesPlayIndex != newIndex) {
             // 同一份列表，仅高亮位置变化，只刷新变化的两项
             if (mBoundSeriesPlayIndex >= 0 && mBoundSeriesPlayIndex < list.size()) {
@@ -1085,6 +1090,7 @@ public class DetailActivity extends BaseActivity {
             if (newIndex >= 0 && newIndex < list.size()) {
                 seriesAdapter.notifyItemChanged(newIndex);
             }
+mNewIndex = false; 
         }
         mBoundSeriesPlayIndex = newIndex;
     }
@@ -2026,7 +2032,11 @@ public class DetailActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称（同源换集只刷新变化项，避免整表重绑导致焦点跳动）
                 bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
+				if (mNewIndex)
+				{
+					                switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
+				}
+
             }
         }
     }
