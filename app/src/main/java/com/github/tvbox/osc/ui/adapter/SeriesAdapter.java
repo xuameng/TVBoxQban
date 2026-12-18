@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.view.View;
 import android.widget.TextView;
+import android.text.TextUtils;
 
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
@@ -34,7 +35,10 @@ public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewH
         } else {
             tvSeries.setTextColor(Color.WHITE);
         }
-        helper.setText(R.id.tvSeries, item.name);
+        // xuameng 显示兜底：源名称为空时显示占位文字，避免只剩一个无字空框
+        // 只改显示、不改 item.name，点击回调仍按原 name 取源
+        String showName = TextUtils.isEmpty(item.name) ? "🥇聚汇影视" : item.name;
+        helper.setText(R.id.tvSeriesFlag, showName);
 
         View mGridViewFlag = ((Activity) helper.itemView.getContext()).findViewById(R.id.mGridViewFlag);
         View mSeriesGroupView = ((Activity) helper.itemView.getContext()).findViewById(R.id.mSeriesGroupView);
