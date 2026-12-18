@@ -527,8 +527,18 @@ public class DetailActivity extends BaseActivity {
                     vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
                 }
         
-                // xuameng 源列表高亮唯一化：除 newFlag 外全部置为未选中，避免旧高亮残留出现两个高亮
-                seriesFlagAdapter.setSelectedFlag(newFlag);
+                // 更新选中状态
+                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                    if (flag.name.equals(oldFlag)) {
+                        flag.selected = false;
+                        seriesFlagAdapter.notifyItemChanged(i);
+                        break;
+                    }
+                }
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
+                flag.selected = true;
+                seriesFlagAdapter.notifyItemChanged(position);
         
                 // 重要：不再检查是否切换播放源，因为用户只是查看，不是播放
                 // 播放源的切换应该在 jumpToPlay() 中处理
@@ -2007,7 +2017,7 @@ public class DetailActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称
                 seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                switchToPlayingSourceAndScroll(); //xuameng 自动滚动与选择播放剧集
+                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
@@ -2028,16 +2038,26 @@ public class DetailActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
         
+            // 1.3 清除旧显示源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(oldFlag)) {
+                    flag.selected = false;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    break;
+                }
+            }
+        
             // 1.4 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
         
-            // 1.3+1.5 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
-            seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
-        
-            // 1.5 滚动源列表到播放源位置
+            // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
+                    flag.selected = true;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    // 滚动源列表到播放源位置
                     mGridViewFlag.scrollToPosition(i);
                     break;
                 }
@@ -2081,16 +2101,25 @@ public class DetailActivity extends BaseActivity {
                 vodInfo.seriesMap.get(oldFlag).get(vodInfo.playIndex).selected = false;
             }
     
+            // 1.3 清除旧显示源在源列表中的选中状态
+            for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                if (flag.name.equals(oldFlag)) {
+                    flag.selected = false;
+                    seriesFlagAdapter.notifyItemChanged(i);
+                    break;
+                }
+            }
+    
             // 1.4 切换到播放源
             vodInfo.playFlag = vodInfo.currentPlayFlag;
-    
-            // 1.3+1.5 源列表高亮唯一化：除播放源外全部取消选中，避免残留旧高亮出现两个高亮
-            seriesFlagAdapter.setSelectedFlag(vodInfo.playFlag);
     
             // 1.5 设置播放源在源列表中的选中状态
             for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
                 VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
                 if (flag.name.equals(vodInfo.playFlag)) {
+                    flag.selected = true;
+                    seriesFlagAdapter.notifyItemChanged(i);
                     // 滚动源列表到播放源位置
                     mGridViewFlag.scrollToPosition(i);
                     // 选中源列表到播放源位置
