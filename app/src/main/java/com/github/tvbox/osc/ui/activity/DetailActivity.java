@@ -363,6 +363,7 @@ public class DetailActivity extends BaseActivity {
             public boolean onLongClick(View v) {
                 FastClickCheckUtil.check(v);
                 // 调用提取的方法
+                holdFocusOnGrid();  //xuameng焦点锁定控制
                 switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
                 App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
                 return true;
@@ -854,9 +855,7 @@ public class DetailActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
                 || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
-                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
-                || keyCode == KeyEvent.KEYCODE_BACK
-                || keyCode == KeyEvent.KEYCODE_ENTER;
+                || keyCode == KeyEvent.KEYCODE_BACK;
     }
 
     //判断子 View 是否位于选集网格这棵子树里
@@ -1074,10 +1073,7 @@ public class DetailActivity extends BaseActivity {
     private void bindSeriesDataIfNeeded(List<VodInfo.VodSeries> list) {
         if (list == null || seriesAdapter == null) return;
         int newIndex = (vodInfo == null) ? -1 : vodInfo.playIndex;
-        if (seriesAdapter.getData() != list) {
-            // 列表对象变了（首次绑定、换源或重载），必须整表绑定
-            seriesAdapter.setNewData(list);
-        } else if (mBoundSeriesPlayIndex != newIndex) {
+        if (mBoundSeriesPlayIndex != newIndex) {
             // 同一份列表，仅高亮位置变化，只刷新变化的两项
             if (mBoundSeriesPlayIndex >= 0 && mBoundSeriesPlayIndex < list.size()) {
                 seriesAdapter.notifyItemChanged(mBoundSeriesPlayIndex);
@@ -2026,7 +2022,7 @@ public class DetailActivity extends BaseActivity {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
                 // xuameng给没有名字的剧集补一个默认名称（同源换集只刷新变化项，避免整表重绑导致焦点跳动）
                 bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
-                switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
+               // switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集
             }
         }
     }
