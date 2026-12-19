@@ -1047,8 +1047,8 @@ public class DetailActivity extends BaseActivity {
         if(offset <=2) offset =2;
         if(offset > 6) offset =6;
         mGridViewLayoutMgr.setSpanCount(offset);
-        // xuameng给没有名字的剧集补一个默认名称（同源换集只刷新变化项，避免整表重绑导致焦点跳动）
-        bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
+        // xuameng给没有名字的剧集补一个默认名称
+        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
 
