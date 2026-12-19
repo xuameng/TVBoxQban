@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.os.Build;                        //xuameng 搜索加速（按系统版本设置线程池上限，来自SearchActivity1）
+import android.os.Build;  
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -71,10 +71,10 @@ import java.util.HashMap;
 import java.util.List;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;                //xuameng 搜索加速（超时/放行调度，来自SearchActivity1）
-import java.util.concurrent.RejectedExecutionException;  //xuameng 搜索加速（线程池拒绝，来自SearchActivity1）
-import java.util.concurrent.ScheduledExecutorService;    //xuameng 搜索加速（来自SearchActivity1）
-import java.util.concurrent.SynchronousQueue;        //xuameng 搜索加速（小容量高并发，来自SearchActivity1）
+import java.util.concurrent.Executors;                //xuameng 搜索加速（超时/放行调度）
+import java.util.concurrent.RejectedExecutionException;  //xuameng 搜索加速（线程池拒绝）
+import java.util.concurrent.ScheduledExecutorService;    //xuameng 搜索加速
+import java.util.concurrent.SynchronousQueue;        //xuameng 搜索加速（小容量高并发）
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ArrayBlockingQueue;   //xuameng 线程池
 import java.util.concurrent.ThreadPoolExecutor;  //xuameng 线程池
@@ -146,7 +146,7 @@ public class SearchActivity extends BaseActivity {
     private boolean isTopSearchStage = true;
     // xuameng新增：返回栈（核心完成）
 
-    // ==================== xuameng 搜索加速（移植自 SearchActivity1） ====================
+    // ==================== xuameng 搜索加速 ====================
     private static final int SEARCH_THREAD_COUNT = 6;   // 首批并发投放的搜索源数量
     private static final int SEARCH_MAX_THREAD_COUNT = Build.VERSION.SDK_INT >= 35 ? 24 : Build.VERSION.SDK_INT >= 30 ? 18 : 12;   // 线程池最大线程（即并发上限）
     private static final int SEARCH_NEXT_BATCH_SECONDS = 3;    // 单个搜索源占槽最长时间（3秒未回则放行下一个）
@@ -727,7 +727,7 @@ public class SearchActivity extends BaseActivity {
         completedSearchCount.set(0);
         allRunCount.set(searchTasks.size());
         showLoading();
-        // 关键修改点：改用 SearchActivity1 的加速方案
+        // 关键修改点：改用新的加速方案
         // 小容量高并发线程池（SynchronousQueue，无排队积压）+ 分批投放 + 3秒放行 / 15秒超时
         searchExecutorService = createSearchExecutor();
         searchTimeoutExecutor = Executors.newSingleThreadScheduledExecutor();
@@ -737,7 +737,7 @@ public class SearchActivity extends BaseActivity {
         startNextSearchBatch();
     }
 
-    // ==================== xuameng 搜索加速方法（移植自 SearchActivity1） ====================
+    // ==================== xuameng 搜索加速方法 ====================
 
     /**
      * 小容量高并发线程池：不再用大队列把并发卡死在 CPU 核数上
@@ -1187,7 +1187,7 @@ public class SearchActivity extends BaseActivity {
         }
     }
 
-    public void ContinueSearchExecutor() {  //继续搜索（移植 SearchActivity1 的分批续跑方式）
+    public void ContinueSearchExecutor() {  //继续搜索（分批续跑方式）
         if (isActivityDestroyed) {
             return;
         }
@@ -1234,7 +1234,7 @@ public class SearchActivity extends BaseActivity {
 
     /**
      * xuameng 搜索加速：单个搜索源的投放任务
-     * 移植自 SearchActivity1 的 SearchTask，但沿用本类原有的 getSearch(sourceKey, title) 与进度统计方式
+     * SearchTask，但沿用本类原有的 getSearch(sourceKey, title) 与进度统计方式
      */
     private class SearchTask implements Runnable {
         private final String sourceKey;
