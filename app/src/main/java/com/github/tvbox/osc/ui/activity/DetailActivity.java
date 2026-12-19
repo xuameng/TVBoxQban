@@ -155,7 +155,6 @@ public class DetailActivity extends BaseActivity {
     private int mRefreshListRetryCount = 0; // safeRefreshList
     private int mSelectRetryCount = 0;      // safeSelectMGridView
     private int mSelectFlagRetryCount = 0;  // safeSelectMGridViewFlag
-    private int mBoundSeriesPlayIndex = -1; // xuameng 上次绑定到 seriesAdapter 的显示源高亮位置
 
     private HashMap<String, String> mCheckSources = null;
     private final ArrayList<String> seriesGroupOptions = new ArrayList<>();
@@ -1069,7 +1068,7 @@ public class DetailActivity extends BaseActivity {
         return list;
     }
 
-    // xuameng 同源换集只刷新变化项：由调用方传入旧位置，只刷新变化的两项，避免整表重绑导致焦点跳动
+    // xuameng 换集只刷新变化项：由调用方传入旧位置，只刷新变化的两项，避免整表重绑导致焦点跳动
     private void bindSeriesDataIfNeeded(List<VodInfo.VodSeries> list, int oldIndex) {
         if (list == null || seriesAdapter == null) return;
         int newIndex = (vodInfo == null) ? -1 : vodInfo.playIndex;
@@ -1478,9 +1477,9 @@ public class DetailActivity extends BaseActivity {
                     if (event.obj instanceof Integer) {
                         int newIndex = (int) event.obj;
                         if (vodInfo != null) {
-                            // 1. 保存当前显示源，用于后续UI更新
+                            // 1. 保存当前显示源、上次播放剧集用于后续UI更新
                             String originalDisplayFlag = vodInfo.playFlag;
-                            int oldDisplayPlayIndex = vodInfo.playIndex;   // 【新增】切集前的旧高亮位置，供增量刷新通知旧项
+                            int oldDisplayPlayIndex = vodInfo.playIndex; 
                     
                             // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
                             if (vodInfo.currentPlayFlag == null) { 
@@ -1987,11 +1986,6 @@ public class DetailActivity extends BaseActivity {
           url = "聚汇影视提示您：播放地址为空！";
       }	
       setTextShow(tvPlayUrl, "播放地址：", url);
-    }
-
-    //xuameng 优化后的UI刷新方法
-    public void updateSeriesAdapterData() {
-        updateSeriesAdapterData(-1);  // 无旧位置信息时按“无旧高亮”处理
     }
 
     public void updateSeriesAdapterData(int oldPlayIndex) {
