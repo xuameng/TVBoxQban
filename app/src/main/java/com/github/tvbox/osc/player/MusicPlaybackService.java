@@ -54,6 +54,8 @@ public class MusicPlaybackService extends Service {
     private static final String EXTRA_DURATION = "duration";
     private static final String EXTRA_PLAYING = "playing";
     private static final String EXTRA_SEEK = "seek";
+    //xuameng 小窗/媒体会话点击来源标记，宿主 Activity 据此切回播放页继续播放
+    public static final String EXTRA_FROM_MUSIC = "com.github.tvbox.osc.music.FROM_MUSIC";
 
     private static MusicPlaybackService instance;
     private static WeakReference<PlayFragment> owner;
@@ -172,6 +174,10 @@ public class MusicPlaybackService extends Service {
         }, new Handler(Looper.getMainLooper()));
         Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launchIntent != null) {
+            //xuameng 复用已有任务栈：SINGLE_TOP+CLEAR_TOP 让已在后台的页面被拉回，而不是重建 App
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            //xuameng 带上来源标记，宿主 Activity 收到后切回播放页继续播放
+            launchIntent.putExtra(EXTRA_FROM_MUSIC, true);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
             sessionActivity = PendingIntent.getActivity(this, 0, launchIntent, flags);
