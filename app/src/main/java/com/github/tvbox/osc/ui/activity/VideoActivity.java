@@ -2019,8 +2019,10 @@ public class VideoActivity extends BaseActivity {
         if (vodInfo != null && vodInfo.playFlag != null) {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+                //holdFocusOnGrid(); //xuameng焦点锁定控制 如果要滚动并选中当前剧集取消注释
                 // xuameng给没有名字的剧集补一个默认名称（换集只刷新变化项，避免整表重绑导致焦点跳动）
                 bindSeriesDataIfNeeded(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)), oldPlayIndex);
+                //switchToPlayingSourceAndScroll(); //xuameng 支持跨源滚动到当前剧集 如果要滚动并选中当前剧集取消注释
             }
         }
     }
