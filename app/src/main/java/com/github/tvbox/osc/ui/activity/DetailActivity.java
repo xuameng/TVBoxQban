@@ -770,12 +770,6 @@ public class DetailActivity extends BaseActivity {
         mGridFocusHoldRetry = 0;
         mGridFocusHoldStable = 0;
         mPullFocusBackCount = 0;
-        if (mGridView != null) {
-            mGridView.setFocusable(true);
-            if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
-                mGridView.requestFocus();
-            }
-        }
         setDetailButtonsFocusable(false);
         setSideListsFocusable(false);
         mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
@@ -796,9 +790,6 @@ public class DetailActivity extends BaseActivity {
                 mGridFocusHoldStable = 0;
                 return;
             }
-            if (!mGridView.hasFocus()) {
-                mGridView.requestFocus();
-            }
             boolean stableNow = mGridView.hasFocus()
                     && !mGridView.isComputingLayout()
                     && !mGridView.isScrolling()
@@ -808,7 +799,6 @@ public class DetailActivity extends BaseActivity {
                 if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
                     mGridFocusHolding = false;
                     mGridFocusHoldStable = 0;
-                    if (!mGridView.hasFocus()) mGridView.requestFocus();
                     setDetailButtonsFocusable(true);
                     setSideListsFocusable(true);
                     return;
@@ -844,7 +834,7 @@ public class DetailActivity extends BaseActivity {
             if (!mGridFocusHolding) return;
             if (mGridView.hasFocus()) return;
             if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
-            mGridView.requestFocus();
+           // mGridView.requestFocus();
         }
     };
 
