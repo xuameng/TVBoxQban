@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -54,6 +55,13 @@ public class MusicPlaybackService extends Service {
     private static final String EXTRA_DURATION = "duration";
     private static final String EXTRA_PLAYING = "playing";
     private static final String EXTRA_SEEK = "seek";
+    //xuameng 回到正在播放的页面用的 action，供宿主 Activity 识别（不改宿主也不影响下面的实例复用）
+    private static final String ACTION_SHOW_PLAY_PAGE = "com.github.tvbox.osc.action.SHOW_PLAY_PAGE";
+    //xuameng 小窗/媒体会话点击来源标记
+    public static final String EXTRA_FROM_MUSIC = "com.github.tvbox.osc.music.FROM_MUSIC";
+    //xuameng 承载 PlayFragment 的播放页 Activity 候选，运行时按 Manifest 注册情况自动选
+    private static final String PLAY_PAGE_ACTIVITY_DETAIL = ".ui.activity.DetailActivity";
+    private static final String PLAY_PAGE_ACTIVITY_VIDEO = ".ui.activity.VideoActivity";
 
     private static MusicPlaybackService instance;
     private static WeakReference<PlayFragment> owner;
@@ -170,13 +178,48 @@ public class MusicPlaybackService extends Service {
                 if (fragment != null) fragment.seekFromMediaSession(pos);
             }
         }, new Handler(Looper.getMainLooper()));
-        Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        //xuameng 点击小窗/媒体面板统一回到正在播放的页面，不再用 App 启动入口 Intent（那是桌面图标语义，系统会重置任务栈，表现为重启）
+        Intent launchIntent = buildSessionActivityIntent();
         if (launchIntent != null) {
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            //xuameng requestCode 换成 1001，系统里的旧 PendingIntent 记录（启动入口版）不会被复用，新 flags 才会真正生效
+            //xuameng 用 CANCEL_CURRENT：FLAG_UPDATE_CURRENT 只替换 extras，不更新已存在记录的 flags
+            int flags = PendingIntent.FLAG_CANCEL_CURRENT;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-            sessionActivity = PendingIntent.getActivity(this, 0, launchIntent, flags);
+            sessionActivity = PendingIntent.getActivity(this, 1001, launchIntent, flags);
             mediaSession.setSessionActivity(sessionActivity);
         }
+    }
+
+    //xuameng 构造回到正在播放的页面的 Intent：优先指向承载 PlayFragment 的播放页 Activity，全部候选都没命中才退回入口页面
+    private Intent buildSessionActivityIntent() {
+        String pkg = getPackageName();
+        Intent intent = null;
+        for (String cls : new String[]{pkg + PLAY_PAGE_ACTIVITY_DETAIL, pkg + PLAY_PAGE_ACTIVITY_VIDEO}) {
+            try {
+                //xuameng 只有已注册在 Manifest 里的 Activity 才查得到，避免点击时 ActivityNotFound
+                getPackageManager().getActivityInfo(new ComponentName(pkg, cls), 0);
+                intent = new Intent();
+                intent.setClassName(pkg, cls);
+                break;
+            } catch (Exception ignore) {
+                //xuameng 该候选不存在，继续试下一个
+            }
+        }
+        if (intent == null) {
+            //xuameng 才退回入口 Intent，避免点击完全没有反应
+            intent = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (intent == null) return null;
+            //xuameng 退回入口页也要去掉桌面图标语义，否则系统仍按启动应用处理任务栈
+            intent.removeCategory(Intent.CATEGORY_LAUNCHER);
+            intent.setAction(ACTION_SHOW_PLAY_PAGE);
+        }
+        //xuameng 复用栈内已有实例：SINGLE_TOP 命中已有实例走 onNewIntent，REORDER_TO_FRONT 把已在后台的实例提到前台，都不重建
+        //xuameng 不加 CLEAR_TOP：standard 模式下它会销毁播放页及其上页面并重建，表现就是重启 App
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        intent.putExtra(EXTRA_FROM_MUSIC, true);
+        return intent;
     }
 
     @Override
@@ -301,6 +344,8 @@ public class MusicPlaybackService extends Service {
                 .setActions(action)
                 .setState(state, position, playing ? 1f : 0f)
                 .build());
+        //xuameng 每次刷新会话时同步一次点击入口，避免系统侧长期持旧对象
+        if (sessionActivity != null) mediaSession.setSessionActivity(sessionActivity);
         mediaSession.setActive(true);
     }
 
