@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.os.Build;  
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -71,10 +70,6 @@ import java.util.HashMap;
 import java.util.List;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;                //xuameng 搜索加速（超时/放行调度）
-import java.util.concurrent.RejectedExecutionException;  //xuameng 搜索加速（线程池拒绝）
-import java.util.concurrent.ScheduledExecutorService;    //xuameng 搜索加速
-import java.util.concurrent.SynchronousQueue;        //xuameng 搜索加速（小容量高并发）
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ArrayBlockingQueue;   //xuameng 线程池
 import java.util.concurrent.ThreadPoolExecutor;  //xuameng 线程池
@@ -145,18 +140,6 @@ public class SearchActivity extends BaseActivity {
     // 是否处于「全局搜索结果阶段」
     private boolean isTopSearchStage = true;
     // xuameng新增：返回栈（核心完成）
-
-    // ==================== xuameng 搜索加速 ====================
-    private static final int SEARCH_THREAD_COUNT = 6;   // 首批并发投放的搜索源数量
-    private static final int SEARCH_MAX_THREAD_COUNT = Build.VERSION.SDK_INT >= 35 ? 24 : Build.VERSION.SDK_INT >= 30 ? 18 : 12;   // 线程池最大线程（即并发上限）
-    private static final int SEARCH_NEXT_BATCH_SECONDS = 3;    // 单个搜索源占槽最长时间（3秒未回则放行下一个）
-    private static final int SEARCH_SITE_TIMEOUT_SECONDS = 15; // 单个搜索源超时时间
-    private ScheduledExecutorService searchTimeoutExecutor = null;   // 放行/超时调度线程池
-    private final List<SearchTask> waitingSearchTasks = Collections.synchronizedList(new ArrayList<SearchTask>()); // 待投放搜索任务
-    private final List<SearchTask> inFlightSearchTasks = Collections.synchronizedList(new ArrayList<SearchTask>()); // 已投放未结算任务
-    private int totalSearchTask = 0;    // 本轮搜索源总数（统计进度用）
-    private final AtomicInteger completedSearchCount = new AtomicInteger(0);  // 已投放计数（统计进度用）
-    // ==================== xuameng 搜索加速（核心完成） ====================
 
     @Override
     protected int getLayoutResID() {
@@ -686,30 +669,42 @@ public class SearchActivity extends BaseActivity {
                 searchExecutorService = null;
                 JsLoader.stopAll();
             }
-            if (searchTimeoutExecutor != null) {
-                searchTimeoutExecutor.shutdownNow();
-                searchTimeoutExecutor = null;
-            }
         } catch (Throwable th) {
             th.printStackTrace();
         } finally {
             searchAdapter.setNewData(new ArrayList<>());
             allRunCount.set(0);
-            synchronized (waitingSearchTasks) {
-                waitingSearchTasks.clear();
-            }
-            inFlightSearchTasks.clear();
-            completedSearchCount.set(0);
-            totalSearchTask = 0;
         }
+        // 优化线程池配置（核心修改点）
+        searchExecutorService = new ThreadPoolExecutor(
+        Runtime.getRuntime().availableProcessors(), // 核心线程数=CPU核数
+        Runtime.getRuntime().availableProcessors() * 2, // 最大线程数
+            30L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(1000),  // 队列容量调整为1000
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable r) {
+                    // 关键优化：设置256KB栈大小
+                    Thread t = new Thread(null, r, "search-pool", 256 * 1024);
+                    t.setPriority(Thread.NORM_PRIORITY - 1);
+                    return t;
+                }
+            },
+            new ThreadPoolExecutor.DiscardOldestPolicy()  // 超限直接丢弃
+        );
         // 原有数据准备逻辑（完全保留）
         List<SourceBean> searchRequestList = new ArrayList<>();
         searchRequestList.addAll(ApiConfig.get().getSourceBeanList());
         SourceBean home = ApiConfig.get().getHomeSourceBean();
         searchRequestList.remove(home);
         searchRequestList.add(0, home);
-        // 组装本轮搜索任务（沿用原有可搜索源筛选规则）
-        List<SearchTask> searchTasks = new ArrayList<>();
+        ArrayList<String> siteKey = new ArrayList<>();
+        // 创建计数器（新增）
+        final AtomicInteger completedCount = new AtomicInteger(0);
+        final int totalTasks = (int) searchRequestList.stream()
+            .filter(bean -> bean.isSearchable() && 
+                   (mCheckSources == null || mCheckSources.containsKey(bean.getKey())))
+            .count();
         for (SourceBean bean : searchRequestList) {
             if (!bean.isSearchable()) {
                 continue;
@@ -717,180 +712,32 @@ public class SearchActivity extends BaseActivity {
             if (mCheckSources != null && !mCheckSources.containsKey(bean.getKey())) {
                 continue;
             }
-            searchTasks.add(new SearchTask(bean.getKey(), searchTitle));
+            siteKey.add(bean.getKey());
+            allRunCount.incrementAndGet();
         }
-        if (searchTasks.size() <= 0) {
+        if (siteKey.size() <= 0) {
             App.showToastShort(SearchActivity.this, "聚汇影视提示：请指定搜索源！");
             return;
         }
-        totalSearchTask = searchTasks.size();
-        completedSearchCount.set(0);
-        allRunCount.set(searchTasks.size());
         showLoading();
-        // 关键修改点：改用新的加速方案
-        // 小容量高并发线程池（SynchronousQueue，无排队积压）+ 分批投放 + 3秒放行 / 15秒超时
-        searchExecutorService = createSearchExecutor();
-        searchTimeoutExecutor = Executors.newSingleThreadScheduledExecutor();
-        synchronized (waitingSearchTasks) {
-            waitingSearchTasks.addAll(searchTasks);
-        }
-        startNextSearchBatch();
-    }
-
-    // ==================== xuameng 搜索加速方法 ====================
-
-    /**
-     * 小容量高并发线程池：不再用大队列把并发卡死在 CPU 核数上
-     */
-    private ExecutorService createSearchExecutor() {
-        return new ThreadPoolExecutor(0, SEARCH_MAX_THREAD_COUNT, 30L, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());
-    }
-
-    /**
-     * 首批一次性投放 SEARCH_THREAD_COUNT 个搜索源
-     */
-    private void startNextSearchBatch() {
-        for (int i = 0; i < SEARCH_THREAD_COUNT; i++) {
-            if (!startNextSearchTask()) {
-                return;
-            }
-        }
-    }
-
-    /**
-     * 从待投队列取一个搜索源投放；线程池满则回收，等有槽位再投放
-     */
-    private boolean startNextSearchTask() {
-        if (isActivityDestroyed) {
-            return false;
-        }
-        if (searchExecutorService == null || searchExecutorService.isShutdown()) {
-            return false;
-        }
-        SearchTask task = takeNextSearchTask();
-        if (task == null) {
-            return false;
-        }
-        if (!submitSearchTask(task)) {
-            synchronized (waitingSearchTasks) {
-                waitingSearchTasks.add(0, task);
-            }
-            return false;
-        }
-        return true;
-    }
-
-    private SearchTask takeNextSearchTask() {
-        synchronized (waitingSearchTasks) {
-            if (waitingSearchTasks.isEmpty()) {
-                return null;
-            }
-            return waitingSearchTasks.remove(0);
-        }
-    }
-
-    private boolean submitSearchTask(SearchTask task) {
-        ExecutorService executor = searchExecutorService;
-        if (executor == null || executor.isShutdown()) {
-            return false;
-        }
-        leaseSearchSlot(task);
-        try {
-            executor.execute(task);
-        } catch (RejectedExecutionException e) {
-            unleaseSearchSlot(task);
-            return false;
-        }
-        scheduleSearchAdvance(task);
-        scheduleSearchTimeout(task);
-        return true;
-    }
-
-    private void leaseSearchSlot(SearchTask task) {
-        synchronized (inFlightSearchTasks) {
-            inFlightSearchTasks.add(task);
-        }
-    }
-
-    private void unleaseSearchSlot(SearchTask task) {
-        synchronized (inFlightSearchTasks) {
-            inFlightSearchTasks.remove(task);
-        }
-    }
-
-    /**
-     * 结算一个搜索任务（回结果、放行、超时都走这里，保证只结算一次）
-     */
-    private boolean resolveSearchTask(SearchTask task) {
-        if (task == null) {
-            return false;
-        }
-        synchronized (inFlightSearchTasks) {
-            if (task.resolved) {
-                return false;
-            }
-            task.resolved = true;
-            inFlightSearchTasks.remove(task);
-            return true;
-        }
-    }
-
-    /**
-     * 放行调度：某个搜索源占用槽位超过 3 秒仍未回，直接放行下一个，避免个别慢站拖住整体
-     */
-    private void scheduleSearchAdvance(final SearchTask task) {
-        if (searchTimeoutExecutor == null || searchTimeoutExecutor.isShutdown()) {
-            return;
-        }
-        searchTimeoutExecutor.schedule(new Runnable() {
-            @Override
-            public void run() {
-                if (resolveSearchTask(task)) {
-                    startNextSearchTask();
+        // 执行搜索任务（添加完成回调）
+        for (String key : siteKey) {
+            searchExecutorService.execute(() -> {
+                try {
+                    if (!isActivityDestroyed) { //xuameng 退出就不搜索了
+                        sourceViewModel.getSearch(key, searchTitle);
+                    }
+                } finally {
+                    // 实时进度更新（每完成10%或最后一项）
+                    int current = completedCount.incrementAndGet();
+                    if (!isActivityDestroyed && 
+                       (current % Math.max(1, totalTasks/10) == 0 || current == totalTasks)) {
+                        runOnUiThread(() -> updateProgress(current, totalTasks));
+                    }
                 }
-            }
-        }, SEARCH_NEXT_BATCH_SECONDS, TimeUnit.SECONDS);
-    }
-
-    /**
-     * 超时调度：单个搜索源最多占用槽位 15 秒
-     */
-    private void scheduleSearchTimeout(final SearchTask task) {
-        if (searchTimeoutExecutor == null || searchTimeoutExecutor.isShutdown()) {
-            return;
-        }
-        searchTimeoutExecutor.schedule(new Runnable() {
-            @Override
-            public void run() {
-                if (resolveSearchTask(task)) {
-                    startNextSearchTask();
-                }
-            }
-        }, SEARCH_SITE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-    }
-
-    /**
-     * 某站回结果了：立即空出槽位并投放下一个，从而把并发拉满（最多 SEARCH_MAX_THREAD_COUNT）
-     */
-    private void notifySearchResultReceived() {
-        if (searchExecutorService == null || searchExecutorService.isShutdown()) {
-            return;
-        }
-        SearchTask done = null;
-        synchronized (inFlightSearchTasks) {
-            for (SearchTask task : inFlightSearchTasks) {
-                if (!task.resolved) {
-                    done = task;
-                    break;
-                }
-            }
-        }
-        if (done != null && resolveSearchTask(done)) {
-            startNextSearchTask();
+            });
         }
     }
-
-    // ==================== xuameng 搜索加速方法（核心完成） ====================
 
     private void updateProgress(int current, int total) {   // xuameng任务完成计数（新增）
         String message = (current == total) 
@@ -918,7 +765,6 @@ public class SearchActivity extends BaseActivity {
     }
 
     private void searchData(AbsXml absXml) {  //xuameng重要BUG如果快速模式直接返回
-        notifySearchResultReceived();  //xuameng 搜索加速：结果一到就空出槽位放行下一个搜索源
         if(Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)){
             return;
         }
@@ -974,15 +820,6 @@ public class SearchActivity extends BaseActivity {
 
     private void cancel() {
         OkGo.getInstance().cancelTag("search");
-        // xuameng：彻底取消时清空待投放队列，避免返回时误续跑
-        synchronized (waitingSearchTasks) {
-            waitingSearchTasks.clear();
-        }
-        inFlightSearchTasks.clear();
-        if (searchTimeoutExecutor != null) {
-            searchTimeoutExecutor.shutdownNow();
-            searchTimeoutExecutor = null;
-        }
     }
 
     @Override
@@ -1178,90 +1015,35 @@ public class SearchActivity extends BaseActivity {
                 searchExecutorService = null;
                 JsLoader.stopAll();
             }
-            if (searchTimeoutExecutor != null) {
-                searchTimeoutExecutor.shutdownNow();
-                searchTimeoutExecutor = null;
-            }
         } catch (Throwable th) {
             th.printStackTrace();
         }
     }
 
-    public void ContinueSearchExecutor() {  //继续搜索（分批续跑方式）
-        if (isActivityDestroyed) {
-            return;
-        }
-        if (searchExecutorService != null && !searchExecutorService.isShutdown()) {
-            return;   // 已经在跑，避免重复投放
-        }
-        List<SearchTask> resumeTasks = new ArrayList<>();
-        if (pauseRunnable != null) {
+    public void ContinueSearchExecutor() {  //继续搜索
+        if (pauseRunnable != null && pauseRunnable.size() > 0) {
+            searchExecutorService = new ThreadPoolExecutor(
+            Runtime.getRuntime().availableProcessors(), // 核心线程数=CPU核数
+            Runtime.getRuntime().availableProcessors() * 2, // 最大线程数
+                30L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(1000),  // 队列容量调整为1000
+                new ThreadFactory() {
+                    @Override
+                    public Thread newThread(Runnable r) {
+                        // 关键优化：设置256KB栈大小
+                        Thread t = new Thread(null, r, "search-pool", 256 * 1024);
+                        t.setPriority(Thread.NORM_PRIORITY - 1);
+                        return t;
+                    }
+                },
+                new ThreadPoolExecutor.DiscardOldestPolicy()  // 超限直接丢弃
+            );
+            allRunCount.set(pauseRunnable.size());
             for (Runnable runnable : pauseRunnable) {
-                if (runnable instanceof SearchTask) {
-                    resumeTasks.add((SearchTask) runnable);
-                }
+                searchExecutorService.execute(runnable);
             }
             pauseRunnable.clear();
             pauseRunnable = null;
-        }
-        synchronized (waitingSearchTasks) {
-            for (SearchTask task : waitingSearchTasks) {
-                if (!resumeTasks.contains(task)) {
-                    resumeTasks.add(task);
-                }
-            }
-            waitingSearchTasks.clear();
-        }
-        if (resumeTasks.isEmpty()) {
-            return;
-        }
-        for (SearchTask task : resumeTasks) {
-            task.resolved = false;
-        }
-        inFlightSearchTasks.clear();
-        allRunCount.set(resumeTasks.size());
-        totalSearchTask = resumeTasks.size();
-        completedSearchCount.set(0);
-        searchExecutorService = createSearchExecutor();
-        if (searchTimeoutExecutor == null || searchTimeoutExecutor.isShutdown()) {
-            searchTimeoutExecutor = Executors.newSingleThreadScheduledExecutor();
-        }
-        synchronized (waitingSearchTasks) {
-            waitingSearchTasks.addAll(resumeTasks);
-        }
-        startNextSearchBatch();
-    }
-
-    /**
-     * xuameng 搜索加速：单个搜索源的投放任务
-     * SearchTask，但沿用本类原有的 getSearch(sourceKey, title) 与进度统计方式
-     */
-    private class SearchTask implements Runnable {
-        private final String sourceKey;
-        private final String title;
-        private volatile boolean resolved = false;
-
-        private SearchTask(String sourceKey, String title) {
-            this.sourceKey = sourceKey;
-            this.title = title;
-        }
-
-        @Override
-        public void run() {
-            try {
-                if (!isActivityDestroyed) { //xuameng 退出就不搜索了
-                    sourceViewModel.getSearch(sourceKey, title);
-                }
-            } finally {
-                // 实时进度更新（每完成10%或最后一项）
-                int current = completedSearchCount.incrementAndGet();
-                if (!isActivityDestroyed
-                        && (current % Math.max(1, totalSearchTask / 10) == 0 || current == totalSearchTask)) {
-                    final int cur = current;
-                    final int total = totalSearchTask;
-                    runOnUiThread(() -> updateProgress(cur, total));
-                }
-            }
         }
     }
 
