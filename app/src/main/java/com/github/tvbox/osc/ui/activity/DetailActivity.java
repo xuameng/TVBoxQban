@@ -1989,6 +1989,7 @@ public class DetailActivity extends BaseActivity {
       setTextShow(tvPlayUrl, "播放地址：", url);
     }
 
+    //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData(int oldPlayIndex) {
         if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
