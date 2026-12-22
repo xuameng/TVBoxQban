@@ -9,6 +9,7 @@ import android.os.Build;
 import android.util.Log;
 
 import com.tencent.smtt.sdk.QbSdk;
+import com.tencent.smtt.sdk.TbsCommonCode;
 import com.tencent.smtt.sdk.TbsDownloader;
 import com.tencent.smtt.sdk.TbsListener;
 
@@ -21,6 +22,10 @@ import java.util.HashMap;
 public class X5Utils {
 
     private static final String TAG = "X5Utils";
+
+    //xuameng 关键：TBS内核一个进程只允许发起一次下载，重复发起会被SDK直接以127拒绝，
+    //xuameng 所以这里做一次性开关，避免"初始化"与"强制下载"两条路径叠加发起，从而复现127
+    private static volatile boolean sDownloadRequested = false;
 
     public interface X5State {
         void success();
@@ -43,6 +48,11 @@ public class X5Utils {
 
     public static void setProgress(X5Progress progress) {
         sProgress = progress;
+    }
+
+    //xuameng 本进程是否已经发起过内核下载，界面可据此提示"已发起，等待完成"
+    public static boolean isDownloadRequested() {
+        return sDownloadRequested;
     }
 
     //xuameng 本机是否已经存在可用的腾讯X5内核（版本号大于0即表示已经下载并安装好）
@@ -111,14 +121,65 @@ public class X5Utils {
         }
     }
 
+    //xuameng 把SDK返回的错误码翻译成人话，日志和界面都能一眼看出卡在哪一步
+    //xuameng 这里的码值均已对照 tbssdk-44286 中的 TbsCommonCode 常量核对（124=DOWNLOAD_REDIRECT_EMPTY）
+    public static String codeText(int code) {
+        switch (code) {
+            case TbsCommonCode.DOWNLOAD_SUCCESS:
+                return "下载成功(100)";
+            case TbsCommonCode.NETWORK_UNAVAILABLE:
+                return "网络不可用(101)";
+            case TbsCommonCode.DOWNLOAD_CANCEL_NOT_WIFI:
+                return "非WiFi不发起下载(111)，已用setDownloadWithoutWifi(true)放开";
+            case 124:
+                return "CDN重定向为空(124)，本次请求没拿到下载地址";
+            case TbsCommonCode.STARTDOWNLOAD_OUT_OF_MAXTIME:
+                return "同一进程已发起过下载，再次发起被拒(127)";
+            case TbsCommonCode.DOWNLOAD_CANCEL_REQUESTING:
+                return "下载请求进行中，不重复发起(133)";
+            case TbsCommonCode.DOWNLOAD_CANCEL_PRIVATE_CDN_MODE:
+                return "被切到私有CDN，不发起下载(135)";
+            case TbsCommonCode.DOWNLOAD_FLOW_CANCEL:
+                return "带宽流控，下载取消(-134)，过段时间再试";
+            case TbsCommonCode.DOWNLOAD_NO_NEED_REQUEST:
+                return "触发条件不满足，不发起下载请求(-122)，距上次请求不足24小时";
+            case TbsCommonCode.INSTALL_SUCCESS:
+                return "安装成功(200)，重启应用后生效";
+            case TbsCommonCode.INSTALL_FOR_PREINIT_CALLBACK:
+                return "预初始化阶段安装完成(243)";
+            case 110:
+                return "本次无需下载或命中流控(110)";
+            case 102:
+                return "服务端错误(102)";
+            case 104:
+                return "写磁盘失败(104)";
+            case 105:
+                return "磁盘空间不足(105)";
+            case 108:
+                return "内核校验失败(108)";
+            case 128:
+                return "下载被中断(128)";
+            default:
+                return "未知状态码(" + code + ")";
+        }
+    }
+
+    //xuameng 便于界面判断：这些码属于"请求被拒/取消"，不是网络或磁盘故障，需要等待或改走离线内核
+    public static boolean isRequestRejected(int code) {
+        return code == TbsCommonCode.STARTDOWNLOAD_OUT_OF_MAXTIME
+                || code == TbsCommonCode.DOWNLOAD_CANCEL_REQUESTING
+                || code == TbsCommonCode.DOWNLOAD_NO_NEED_REQUEST
+                || code == TbsCommonCode.DOWNLOAD_FLOW_CANCEL
+                || code == 124;
+    }
+
     //xuameng 注册内核下载回调，把下载、安装、进度全部打出来，方便定位卡在哪一步
     private static void setTbsListener() {
         try {
             QbSdk.setTbsListener(new TbsListener() {
                 @Override
                 public void onDownloadFinish(int code) {
-                    //xuameng code=110 一般是命中腾讯流控或服务维护，需要稍后重试或改用离线内核
-                    Log.d(TAG, "onDownloadFinish code=" + code);
+                    Log.d(TAG, "onDownloadFinish " + codeText(code));
                     if (sProgress != null) sProgress.onDownloadFinish(code);
                 }
 
@@ -130,7 +191,7 @@ public class X5Utils {
 
                 @Override
                 public void onInstallFinish(int code) {
-                    Log.d(TAG, "onInstallFinish code=" + code);
+                    Log.d(TAG, "onInstallFinish " + codeText(code));
                     if (sProgress != null) sProgress.onInstallFinish(code);
                 }
             });
@@ -145,6 +206,19 @@ public class X5Utils {
         setTbsListener();
         //xuameng 允许在非WiFi网络下静默下载内核，电视盒子多为有线网，不开这个永远下不到内核
         QbSdk.setDownloadWithoutWifi(true);
+        try {
+            //xuameng 内核最低版本，避免下发到过旧的兼容性不好的内核
+            QbSdk.setCoreMinVersion(QbSdk.CORE_VER_ENABLE_202112);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
+    //xuameng 一次性开关：同一进程只允许发起一次下载，返回true表示这次抢到了发起权
+    private static synchronized boolean beginRequest() {
+        if (sDownloadRequested) return false;
+        sDownloadRequested = true;
+        return true;
     }
 
     //xuameng 启动预热：必须在创建任何X5 WebView之前调用，否则内核加载会一直失败。
@@ -169,7 +243,7 @@ public class X5Utils {
     }
 
     /**
-     * 初始化腾讯X5内核。
+     * 初始化腾讯X5内核（唯一入口，内部保证一个进程最多只发起一次下载）。
      * X5内核由TBS SDK在后台自动下载并安装，不需要手动下载zip再解压：
      * 已有可用内核直接回调 success；
      * 无网络、无存储权限、无设备标识权限等无法下载的情况回调 ignore，由调用方回落系统WebView；
@@ -179,26 +253,35 @@ public class X5Utils {
      */
     public static void tryUseX5(Context context, X5State state) {
         if (state == null) return;
-        if (QbSdk.getTbsVersion(context) > 0) {
-            state.success();
+        Context app = context.getApplicationContext();
+        if (QbSdk.getTbsVersion(app) > 0) {
+            //xuameng 已经有内核，直接看能不能加载；能加载才算真正可用
+            if (canLoadX5(app)) state.success();
+            else state.fail();
             return;
         }
-        if (!isNetworkAvailable(context)) {
+        if (!isNetworkAvailable(app)) {
             state.ignore();
             return;
         }
         //xuameng 没有存储权限时内核无法下载和加载，直接回落系统WebView，避免误判为初始化失败
-        if (!hasStoragePermission(context)) {
+        if (!hasStoragePermission(app)) {
             state.ignore();
             return;
         }
         //xuameng 缺少设备标识权限时TBS不会下发内核，这一次注定拿不到，直接回落系统WebView
-        if (!hasPhoneStatePermission(context)) {
+        if (!hasPhoneStatePermission(app)) {
             state.ignore();
             return;
         }
         prepare();
-        QbSdk.initX5Environment(context.getApplicationContext(), new QbSdk.PreInitCallback() {
+        //xuameng 本进程已发起过下载就不再重复发起，否则会被SDK以127拒绝，反而一无所获
+        if (!beginRequest()) {
+            Log.d(TAG, "本进程已发起过内核下载，跳过重复发起（127保护）");
+            state.ignore();
+            return;
+        }
+        QbSdk.initX5Environment(app, new QbSdk.PreInitCallback() {
             @Override
             public void onCoreInitFinished() {
                 //xuameng 内核组件加载完成，此时还未接管WebView，以 onViewInitFinished 的结果为准
@@ -207,13 +290,13 @@ public class X5Utils {
 
             @Override
             public void onViewInitFinished(boolean success) {
-                Log.d(TAG, "onViewInitFinished success=" + success + " tbsVersion=" + QbSdk.getTbsVersion(context));
+                Log.d(TAG, "onViewInitFinished success=" + success + " tbsVersion=" + QbSdk.getTbsVersion(app));
                 if (success) {
                     state.success();
                     return;
                 }
                 //xuameng 已经有内核版本号却加载不起来，才算真正的失败
-                if (QbSdk.getTbsVersion(context) > 0) {
+                if (QbSdk.getTbsVersion(app) > 0) {
                     state.fail();
                 } else {
                     //xuameng 内核尚未下载完成，属于首次安装的正常现象，回落系统WebView，稍后重启即可用上
@@ -224,23 +307,35 @@ public class X5Utils {
     }
 
     /**
-     * 手动强制触发一次内核下载。
-     * SDK 会把"要不要下载"的决策缓存下来，同一台设备在一段时间内不会重复发起下载，
-     * 先 reset 清掉这份缓存，再调用 startDownload，才会真正重新走一遍下载流程。
+     * 强制发起一次内核下载（仅供确实需要主动触发的场景使用，一个进程只会真正执行一次）。
+     * 用法要点：
+     * 1、SDK 会把"要不要下载"的决策缓存下来，必须先 reset 清掉这份缓存，否则会直接返回 -122（不发起下载请求）；
+     * 2、startDownload 要用双参重载，第二个参数置 true 才是真正"强制发起下载"，单参版本在冷却期内不会真正下载；
+     * 3、同一进程只允许发起一次下载，第二次会被 127 拒绝，所以这里用 beginRequest() 做保护；
+     * 注意：本方法与 tryUseX5 共用同一个一次性开关，二者不要在同一进程里前后脚都调，否则必然触发127。
      */
     public static void forceDownload(Context context) {
+        Context app = context.getApplicationContext();
         try {
             prepare();
-            QbSdk.reset(context.getApplicationContext());
-            TbsDownloader.startDownload(context.getApplicationContext());
-            Log.d(TAG, "forceDownload 已强制发起内核下载");
+            if (TbsDownloader.isDownloading()) {
+                Log.d(TAG, "内核正在下载中，无需重复发起");
+                return;
+            }
+            if (!beginRequest()) {
+                Log.d(TAG, "本进程已发起过内核下载，跳过（一次进程只允许一次，再发会被127拒绝）");
+                return;
+            }
+            QbSdk.reset(app);
+            TbsDownloader.startDownload(app, true);
+            Log.d(TAG, "已发起内核下载 reset+startDownload(force=true)");
         } catch (Throwable e) {
             e.printStackTrace();
         }
     }
 
     /**
-     * 离线内核安装，官方下载通道不稳定（限流、服务维护）时的兜底方案。
+     * 离线内核安装，官方下载通道不稳定（限流、24小时冷却、服务维护）时的兜底方案。
      * 内核包可从已经成功下载过内核的设备上取：/data/data/包名/app_tbs/core_private/x5.tbs，
      * 约40M，加个 .apk 后缀即可；位数必须与当前APK的架构一致
      * （armeabi / armeabi-v7a 用32位内核，arm64-v8a 用64位内核）。
