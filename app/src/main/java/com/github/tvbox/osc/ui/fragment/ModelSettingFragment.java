@@ -32,7 +32,7 @@ import com.github.tvbox.osc.ui.dialog.ApiDialog;
 import com.github.tvbox.osc.ui.dialog.BackupDialog;
 import com.github.tvbox.osc.ui.dialog.SearchRemoteTvDialog;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
-import com.github.tvbox.osc.ui.dialog.XWalkInitDialog;      //xuamengXWalk
+import com.github.tvbox.osc.ui.dialog.X5InitDialog;      //xuameng腾讯X5
 import com.github.tvbox.osc.ui.dialog.ResetDialog;  //xuameng重置
 import com.owen.tvrecyclerview.widget.TvRecyclerView;  //xuameng优化首页数据源列表
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager; //xuameng优化首页数据源列表
@@ -172,7 +172,7 @@ public class ModelSettingFragment extends BaseLazyFragment {
         tvApiLine = findViewById(R.id.tvApiLine);
         tvMediaCodec.setText(Hawk.get(HawkConfig.IJK_CODEC, ""));
         tvDebugOpen.setText(Hawk.get(HawkConfig.DEBUG_OPEN, false) ? "已打开" : "已关闭");
-        tvParseWebView.setText(Hawk.get(HawkConfig.PARSE_WEBVIEW, true) ? "系统自带" : "XWalkView");
+        tvParseWebView.setText(Hawk.get(HawkConfig.PARSE_WEBVIEW, true) ? "系统自带" : "腾讯X5");
         tvApi.setText(Hawk.get(HawkConfig.API_URL, ""));
         refreshApiLineText();  //xuameng 多仓
         tvDns.setText(OkGoHelper.dnsHttpsList.get(Hawk.get(HawkConfig.DOH_URL, 0)));
@@ -200,11 +200,11 @@ public class ModelSettingFragment extends BaseLazyFragment {
                 FastClickCheckUtil.check(v);
                 boolean useSystem = !Hawk.get(HawkConfig.PARSE_WEBVIEW, true);
                 Hawk.put(HawkConfig.PARSE_WEBVIEW, useSystem);
-                tvParseWebView.setText(Hawk.get(HawkConfig.PARSE_WEBVIEW, true) ? "系统自带" : "XWalkView");
+                tvParseWebView.setText(Hawk.get(HawkConfig.PARSE_WEBVIEW, true) ? "系统自带" : "腾讯X5");
                 if (!useSystem) {
-                    App.showToastLong(getContext(), "注意: XWalkView只适用于部分低Android版本，Android5.0以上推荐使用系统自带");
-                    XWalkInitDialog dialog = new XWalkInitDialog(mContext);
-                    dialog.setOnListener(new XWalkInitDialog.OnListener() {
+                    App.showToastLong(getContext(), "注意: 腾讯X5内核首次使用需联网下载，初始化失败会自动切换为系统自带");
+                    X5InitDialog dialog = new X5InitDialog(mContext);
+                    dialog.setOnListener(new X5InitDialog.OnListener() {
                         @Override
                         public void onchange() {
                         }
