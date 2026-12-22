@@ -22,7 +22,6 @@ import android.webkit.CookieManager;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.SslErrorHandler;
-import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -77,7 +76,7 @@ import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.PlayerHelper;
 import com.github.tvbox.osc.util.VideoParseRuler;
-import com.github.tvbox.osc.util.XWalkUtils;
+import com.github.tvbox.osc.util.X5Utils;  //xuameng 腾讯X5内核
 import com.github.tvbox.osc.util.thunder.Jianpian;
 import com.github.tvbox.osc.util.thunder.Thunder;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
@@ -99,13 +98,6 @@ import org.jetbrains.annotations.NotNull;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONArray;  //xuameng 修复B站base64视频解析URL为 JSON的情况
-import org.xwalk.core.XWalkJavascriptResult;
-import org.xwalk.core.XWalkResourceClient;
-import org.xwalk.core.XWalkSettings;
-import org.xwalk.core.XWalkUIClient;
-import org.xwalk.core.XWalkView;
-import org.xwalk.core.XWalkWebResourceRequest;
-import org.xwalk.core.XWalkWebResourceResponse;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -2686,7 +2678,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     // webview
-    private XWalkView mXwalkWebView;
+    private com.tencent.smtt.sdk.WebView mX5WebView;
     private WebView mSysWebView;
     private final Map<String, Boolean> loadedUrls = new HashMap<>();
     private LinkedList<String> loadFoundVideoUrls = new LinkedList<>();
@@ -2694,10 +2686,10 @@ public class PlayFragment extends BaseLazyFragment {
     private final AtomicInteger loadFoundCount = new AtomicInteger(0);
 
     void loadWebView(String url) {
-        if (mSysWebView == null && mXwalkWebView == null) {
+        if (mSysWebView == null && mX5WebView == null) {
             boolean useSystemWebView = Hawk.get(HawkConfig.PARSE_WEBVIEW, true);
             if (!useSystemWebView) {
-               XWalkUtils.tryUseXWalk(mContext, new XWalkUtils.XWalkState() {
+               X5Utils.tryUseX5(mContext, new X5Utils.X5State() {
                   @Override
                    public void success() {
                        initWebView(false);
@@ -2706,14 +2698,14 @@ public class PlayFragment extends BaseLazyFragment {
 
                    @Override
                    public void fail() {
-                       App.showToastShort(mContext, "XWalkView不兼容，已替换为系统自带WebView");
+                       App.showToastShort(mContext, "腾讯X5内核不兼容，已替换为系统自带WebView");
                        initWebView(true);
                        loadUrl(url);
                    }
 
                     @Override
                     public void ignore() {
-                       App.showToastShort(mContext, "XWalkView运行组件未下载，已替换为系统自带WebView");
+                       App.showToastShort(mContext, "腾讯X5内核未就绪，已替换为系统自带WebView");
                        initWebView(true);
                        loadUrl(url);
                 }
@@ -2732,8 +2724,8 @@ public class PlayFragment extends BaseLazyFragment {
             mSysWebView = new MyWebView(mContext);
             configWebViewSys(mSysWebView);
         } else {
-            mXwalkWebView = new MyXWalkView(mContext);
-            configWebViewX5(mXwalkWebView);
+            mX5WebView = new MyX5WebView(mContext);
+            configWebViewX5(mX5WebView);
         }
     }
 
@@ -2742,16 +2734,16 @@ public class PlayFragment extends BaseLazyFragment {
         requireActivity().runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (mXwalkWebView != null) {
-                    mXwalkWebView.stopLoading();
+                if (mX5WebView != null) {
+                    mX5WebView.stopLoading();
                     if(webUserAgent != null) {
-                        mXwalkWebView.getSettings().setUserAgentString(webUserAgent);
+                        mX5WebView.getSettings().setUserAgentString(webUserAgent);
                     }
-  //                  mXwalkWebView.clearCache(true);
+  //                  mX5WebView.clearCache(true);
                     if(webHeaderMap != null){
-                        mXwalkWebView.loadUrl(url,webHeaderMap);
+                        mX5WebView.loadUrl(url,webHeaderMap);
                     }else {
-                        mXwalkWebView.loadUrl(url);
+                        mX5WebView.loadUrl(url);
                     }
                 }
                 if (mSysWebView != null) {
@@ -2777,14 +2769,14 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void run() {
 
-                if (mXwalkWebView != null) {
-                    mXwalkWebView.stopLoading();
-                    mXwalkWebView.loadUrl("about:blank");
+                if (mX5WebView != null) {
+                    mX5WebView.stopLoading();
+                    mX5WebView.loadUrl("about:blank");
                     if (destroy) {
-                        mXwalkWebView.clearCache(true);
-                        mXwalkWebView.removeAllViews();
-                        mXwalkWebView.onDestroy();
-                        mXwalkWebView = null;
+                        mX5WebView.clearCache(true);
+                        mX5WebView.removeAllViews();
+                        mX5WebView.destroy();
+                        mX5WebView = null;
                     }
                 }
                 if (mSysWebView != null) {
@@ -2836,8 +2828,8 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
-    class MyXWalkView extends XWalkView {
-        public MyXWalkView(Context context) {
+    class MyX5WebView extends com.tencent.smtt.sdk.WebView {
+        public MyX5WebView(Context context) {
             super(context);
         }
 
@@ -3041,7 +3033,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private void configWebViewX5(XWalkView webView) {
+    private void configWebViewX5(com.tencent.smtt.sdk.WebView webView) {
         if (webView == null) {
             return;
         }
@@ -3055,7 +3047,7 @@ public class PlayFragment extends BaseLazyFragment {
         if(!isAdded())return;
         requireActivity().addContentView(webView, layoutParams);
         /* 添加webView配置 */
-        final XWalkSettings settings = webView.getSettings();
+        final com.tencent.smtt.sdk.WebSettings settings = webView.getSettings();
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccess(true);
         settings.setAllowUniversalAccessFromFileURLs(true);
@@ -3085,49 +3077,39 @@ public class PlayFragment extends BaseLazyFragment {
         // settings.setUserAgentString(ANDROID_UA);
 
         webView.setBackgroundColor(Color.BLACK);
-        webView.setUIClient(new XWalkUIClient(webView) {
+        webView.setWebChromeClient(new com.tencent.smtt.sdk.WebChromeClient() {
             @Override
-            public boolean onConsoleMessage(XWalkView view, String message, int lineNumber, String sourceId, ConsoleMessageType messageType) {
+            public boolean onConsoleMessage(com.tencent.smtt.export.external.interfaces.ConsoleMessage consoleMessage) {
                 return false;
             }
 
             @Override
-            public boolean onJsAlert(XWalkView view, String url, String message, XWalkJavascriptResult result) {
+            public boolean onJsAlert(com.tencent.smtt.sdk.WebView view, String url, String message, com.tencent.smtt.export.external.interfaces.JsResult result) {
                 return true;
             }
 
             @Override
-            public boolean onJsConfirm(XWalkView view, String url, String message, XWalkJavascriptResult result) {
+            public boolean onJsConfirm(com.tencent.smtt.sdk.WebView view, String url, String message, com.tencent.smtt.export.external.interfaces.JsResult result) {
                 return true;
             }
 
             @Override
-            public boolean onJsPrompt(XWalkView view, String url, String message, String defaultValue, XWalkJavascriptResult result) {
+            public boolean onJsPrompt(com.tencent.smtt.sdk.WebView view, String url, String message, String defaultValue, com.tencent.smtt.export.external.interfaces.JsPromptResult result) {
                 return true;
             }
         });
-        XWalkWebClient mX5WebClient = new XWalkWebClient(webView);
-        webView.setResourceClient(mX5WebClient);
+        X5WebClient mX5WebClient = new X5WebClient(webView);
+        webView.setWebViewClient(mX5WebClient);
     }
 
-    private class XWalkWebClient extends XWalkResourceClient {
-        public XWalkWebClient(XWalkView view) {
-            super(view);
+    private class X5WebClient extends com.tencent.smtt.sdk.WebViewClient {
+        public X5WebClient(com.tencent.smtt.sdk.WebView view) {
+            super();
         }
 
         @Override
-        public void onDocumentLoadedInFrame(XWalkView view, long frameId) {
-            super.onDocumentLoadedInFrame(view, frameId);
-        }
-
-        @Override
-        public void onLoadStarted(XWalkView view, String url) {
-            super.onLoadStarted(view, url);
-        }
-
-        @Override
-        public void onLoadFinished(XWalkView view, String url) {
-            super.onLoadFinished(view, url);
+        public void onPageFinished(com.tencent.smtt.sdk.WebView view, String url) {
+            super.onPageFinished(view, url);
             LOG.i("echo-onLoadFinished url:" + url);
             if(!url.equals("about:blank")){
                 mController.evaluateScript(sourceBean,url,null,view);
@@ -3135,18 +3117,13 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         @Override
-        public void onProgressChanged(XWalkView view, int progressInPercent) {
-            super.onProgressChanged(view, progressInPercent);
-        }
-
-        @Override
-        public XWalkWebResourceResponse shouldInterceptLoadRequest(XWalkView view, XWalkWebResourceRequest request) {
+        public com.tencent.smtt.export.external.interfaces.WebResourceResponse shouldInterceptRequest(com.tencent.smtt.sdk.WebView view, com.tencent.smtt.export.external.interfaces.WebResourceRequest request) {
             String url = request.getUrl().toString();
             LOG.i("echo-shouldInterceptLoadRequest url:" + url);
             // suppress favicon requests as we don't display them anywhere
             if (url.endsWith("/favicon.ico")) {
                 if (url.startsWith("http://127.0.0.1")) {
-                    return createXWalkWebResourceResponse("image/x-icon", "UTF-8", null);
+                    return new com.tencent.smtt.export.external.interfaces.WebResourceResponse("image/x-icon", "UTF-8", null);
                 }
                 return null;
             }
@@ -3186,25 +3163,25 @@ public class PlayFragment extends BaseLazyFragment {
                         SuperParse.stopJsonJx();
                         mHandler.removeMessages(100);
                         url = loadFoundVideoUrls.poll();
-                        String cookie = CookieManager.getInstance().getCookie(url);
+                        String cookie = com.tencent.smtt.sdk.CookieManager.getInstance().getCookie(url);
                         if(!TextUtils.isEmpty(cookie))webHeaders.put("Cookie", " " + cookie);//携带cookie
                         playUrl(url, webHeaders);
                     }
                 }
             }
             return ad || loadFoundCount.get() > 0 ?
-                    createXWalkWebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream("".getBytes())) :
+                    new com.tencent.smtt.export.external.interfaces.WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream("".getBytes())) :
                     null;
         }
 
         @Override
-        public boolean shouldOverrideUrlLoading(XWalkView view, String s) {
+        public boolean shouldOverrideUrlLoading(com.tencent.smtt.sdk.WebView view, String s) {
             return false;
         }
 
         @Override
-        public void onReceivedSslError(XWalkView view, ValueCallback<Boolean> callback, SslError error) {
-            callback.onReceiveValue(true);
+        public void onReceivedSslError(com.tencent.smtt.sdk.WebView view, com.tencent.smtt.export.external.interfaces.SslErrorHandler handler, com.tencent.smtt.export.external.interfaces.SslError error) {
+            handler.proceed();
         }
     }
 
