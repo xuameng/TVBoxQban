@@ -133,12 +133,13 @@
     void *(**On*Event);
     void *(**On*Listener);
 }
-#腾讯X5
--keep class com.tencent.smtt.** { *; }
--keep class com.tencent.tbs.** { *; }
--dontwarn com.tencent.smtt.**
--dontwarn dalvik.**
--keepattributes *Annotation*
+#xwalk
+-keep class org.xwalk.core.** { *; }
+-keep class org.crosswalk.engine.** { *; }
+-keep class org.chromium.** { *; }
+-dontwarn android.view.**
+-dontwarn android.media.**
+-dontwarn org.chromium.**
 #okhttp
 -dontwarn okhttp3.**
 -keep class okhttp3.**{*;}
