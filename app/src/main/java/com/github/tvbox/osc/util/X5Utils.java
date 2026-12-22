@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.tencent.smtt.sdk.QbSdk;
@@ -30,6 +32,47 @@ public class X5Utils {
     //xuameng 关键：TBS内核一个进程只允许发起一次下载，重复发起会被SDK直接以127拒绝，
     //xuameng 所以这里做一次性开关，避免"初始化"与"强制下载"两条路径叠加发起，从而复现127
     private static volatile boolean sDownloadRequested = false;
+
+    //xuameng 修复崩溃：TBS的下载回调(onDownloadFinish等)运行在SDK自己的子线程上，
+    //xuameng 在回调里直接 setText / showToast / new WebView 会抛
+    //xuameng "Only the original thread that created a view hierarchy can touch its views" 把进程搞崩，
+    //xuameng 所以这里统一把回调转投到主线程再交给调用方，调用方怎么写界面都不会崩
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static void post(Runnable runnable) {
+        try {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                runnable.run();
+            } else {
+                MAIN.post(runnable);
+            }
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
+    //xuameng 状态回调同样要主线程化：PlayFragment 的 success() 里会直接 new WebView，
+    //xuameng 子线程里创建视图同样是致命的
+    private static final int STATE_SUCCESS = 1;
+    private static final int STATE_FAIL = 2;
+    private static final int STATE_IGNORE = 3;
+
+    private static void notifyState(final X5State state, final int what) {
+        if (state == null) return;
+        post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (what == STATE_SUCCESS) state.success();
+                    else if (what == STATE_FAIL) state.fail();
+                    else state.ignore();
+                } catch (Throwable e) {
+                    //xuameng 调用方的界面代码即使抛异常，也不能让下载线程上的异常把进程带崩
+                    e.printStackTrace();
+                }
+            }
+        });
+    }
 
     public interface X5State {
         void success();
@@ -184,21 +227,64 @@ public class X5Utils {
         try {
             QbSdk.setTbsListener(new TbsListener() {
                 @Override
-                public void onDownloadFinish(int code) {
-                    Log.d(TAG, "onDownloadFinish " + codeText(code));
-                    if (sProgress != null) sProgress.onDownloadFinish(code);
+                public void onDownloadFinish(final int code) {
+                    //xuameng 这里运行在TBS的子线程，只打日志；界面相关一律post到主线程执行
+                    try {
+                        Log.d(TAG, "onDownloadFinish " + codeText(code));
+                    } catch (Throwable e) {
+                        e.printStackTrace();
+                    }
+                    post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                X5Progress progress = sProgress;
+                                if (progress != null) progress.onDownloadFinish(code);
+                            } catch (Throwable e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    });
                 }
 
                 @Override
-                public void onDownloadProgress(int percent) {
-                    Log.d(TAG, "onDownloadProgress=" + percent + "%");
-                    if (sProgress != null) sProgress.onDownloadProgress(percent);
+                public void onDownloadProgress(final int percent) {
+                    try {
+                        Log.d(TAG, "onDownloadProgress=" + percent + "%");
+                    } catch (Throwable e) {
+                        e.printStackTrace();
+                    }
+                    post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                X5Progress progress = sProgress;
+                                if (progress != null) progress.onDownloadProgress(percent);
+                            } catch (Throwable e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    });
                 }
 
                 @Override
-                public void onInstallFinish(int code) {
-                    Log.d(TAG, "onInstallFinish " + codeText(code));
-                    if (sProgress != null) sProgress.onInstallFinish(code);
+                public void onInstallFinish(final int code) {
+                    try {
+                        Log.d(TAG, "onInstallFinish " + codeText(code));
+                    } catch (Throwable e) {
+                        e.printStackTrace();
+                    }
+                    post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                X5Progress progress = sProgress;
+                                if (progress != null) progress.onInstallFinish(code);
+                            } catch (Throwable e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    });
                 }
             });
         } catch (Throwable e) {
@@ -262,51 +348,61 @@ public class X5Utils {
         Context app = context.getApplicationContext();
         if (QbSdk.getTbsVersion(app) > 0) {
             //xuameng 已经有内核，直接看能不能加载；能加载才算真正可用
-            if (canLoadX5(app)) state.success();
-            else state.fail();
+            if (canLoadX5(app)) notifyState(state, STATE_SUCCESS);
+            else notifyState(state, STATE_FAIL);
             return;
         }
         if (!isNetworkAvailable(app)) {
-            state.ignore();
+            notifyState(state, STATE_IGNORE);
             return;
         }
         //xuameng 没有存储权限时内核无法下载和加载，直接回落系统WebView，避免误判为初始化失败
         if (!hasStoragePermission(app)) {
-            state.ignore();
+            notifyState(state, STATE_IGNORE);
             return;
         }
         //xuameng 缺少设备标识权限时TBS不会下发内核，这一次注定拿不到，直接回落系统WebView
         if (!hasPhoneStatePermission(app)) {
-            state.ignore();
+            notifyState(state, STATE_IGNORE);
             return;
         }
         prepare();
         //xuameng 本进程已发起过下载就不再重复发起，否则会被SDK以127拒绝，反而一无所获
         if (!beginRequest()) {
             Log.d(TAG, "本进程已发起过内核下载，跳过重复发起（127保护）");
-            state.ignore();
+            notifyState(state, STATE_IGNORE);
             return;
         }
         QbSdk.initX5Environment(app, new QbSdk.PreInitCallback() {
             @Override
             public void onCoreInitFinished() {
                 //xuameng 内核组件加载完成，此时还未接管WebView，以 onViewInitFinished 的结果为准
-                Log.d(TAG, "onCoreInitFinished");
+                try {
+                    Log.d(TAG, "onCoreInitFinished");
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                }
             }
 
             @Override
             public void onViewInitFinished(boolean success) {
-                Log.d(TAG, "onViewInitFinished success=" + success + " tbsVersion=" + QbSdk.getTbsVersion(app));
+                //xuameng 该回调也在TBS的子线程上，先把版本号取到局部变量，再统一转主线程回调调用方
+                final int tbsVersion = QbSdk.getTbsVersion(app);
+                try {
+                    Log.d(TAG, "onViewInitFinished success=" + success + " tbsVersion=" + tbsVersion);
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                }
                 if (success) {
-                    state.success();
+                    notifyState(state, STATE_SUCCESS);
                     return;
                 }
                 //xuameng 已经有内核版本号却加载不起来，才算真正的失败
-                if (QbSdk.getTbsVersion(app) > 0) {
-                    state.fail();
+                if (tbsVersion > 0) {
+                    notifyState(state, STATE_FAIL);
                 } else {
                     //xuameng 内核尚未下载完成，属于首次安装的正常现象，回落系统WebView，稍后重启即可用上
-                    state.ignore();
+                    notifyState(state, STATE_IGNORE);
                 }
             }
         });
