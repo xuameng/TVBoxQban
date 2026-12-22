@@ -211,7 +211,7 @@
     {
       "tvid": "28",
       "epgid": "CCTV-卫生健康",
-      "name": "CCTV-卫生健康,卫生健康,卫视健康,CCTV-衛生健康,衛生健康,卫生健康台,衛生健康台,衛視健康,卫视健康台,衛視健康台,CCTV-卫生健康台,CCTV-衛生健康台",
+      "name": "CCTV-卫生健康,卫生健康,卫视健康,CCTV-衛生健康,衛生健康,卫生健康台,衛生健康台,衛視健康,卫视健康台,衛視健康台,CCTV-卫生健康台,CCTV-衛生健康台,CCTV卫生健康",
       "status": "1",
       "note": "CCTV-卫生健康",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/卫生健康.png"
@@ -243,7 +243,7 @@
     {
       "tvid": "32",
       "epgid": "CCTV-娱乐",
-      "name": "CCTV-娱乐,CCTV-娛樂,CCTV-娱乐台,CCTV-娛樂台",
+      "name": "CCTV-娱乐,CCTV-娛樂,CCTV-娱乐台,CCTV-娛樂台,CCTV娱乐,CCTV-娛樂,CCTV娱乐台,CCTV娛樂台",
       "status": "1",
       "note": "CCTV-娱乐",
       "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVyule.png"
@@ -259,7 +259,7 @@
     {
       "tvid": "34",
       "epgid": "CCTV-戏曲",
-      "name": "CCTV-戏曲,CCTV-戲曲,CCTV-戏曲台,CCTV-戲曲台",
+      "name": "CCTV-戏曲,CCTV-戲曲,CCTV-戏曲台,CCTV-戲曲台,CCTV戏曲,CCTV戲曲,CCTV戏曲台,CCTV戲曲台",
       "status": "1",
       "note": "CCTV-戏曲",
       "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVxiqu.png"
@@ -267,15 +267,15 @@
     {
       "tvid": "35",
       "epgid": "CCTV-文化精品",
-      "name": "CCTV文化精品,文化精品,文化精品台,CCTV文化精品台",
+      "name": "CCTV文化精品,文化精品,文化精品台,CCTV文化精品台,CCTV-文化精品,CCTV-文化精品台",
       "status": "1",
       "note": "CCTV-文化精品",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/文化精品.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVwenhuajingpin.png"
     },
     {
       "tvid": "36",
       "epgid": "CCTV-电影",
-      "name": "CCTV-电影,CCTV-電影,CCTV-电影台,CCTV-電影台",
+      "name": "CCTV-电影,CCTV-電影,CCTV-电影台,CCTV-電影台,CCTV电影,CCTV電影,CCTV电影台,CCTV電影台",
       "status": "1",
       "note": "CCTV-电影",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE12.jpg"
@@ -286,7 +286,7 @@
       "name": "CCTV-电视指南,电视指南,CCTV-電視指南,電視指南,电视指南台,電視指南台,CCTV-电视指南台,CCTV-電視指南台",
       "status": "1",
       "note": "CCTV-电视指南",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/电视指南.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVdianshizhinan.png"
     },
     {
       "tvid": "38",
@@ -331,10 +331,10 @@
     {
       "tvid": "43",
       "epgid": "中学生",
-      "name": "CCTV中学生,CCTV中學生,CCTV中学生台,CCTV中學生台",
+      "name": "CCTV中学生,CCTV中學生,CCTV中学生台,CCTV中學生台,CCTV-中学生,CCTV-中學生,",
       "status": "1",
       "note": "CCTV中学生频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV中学生.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVzhongxuesheng.png"
     },
     {
       "tvid": "44",
@@ -398,7 +398,7 @@
       "name": "CCTV电视指南,CCTV電視指南,CCTV电视指南台,CCTV電視指南台",
       "status": "1",
       "note": "CCTV电视指南",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/电视指南.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVdianshizhinan.png"
     },
     {
       "tvid": "52",
@@ -955,7 +955,7 @@
     {
       "tvid": "121",
       "epgid": "卫视卡式台",
-      "name": "卫视卡式台,衛視卡式台",
+      "name": "卫视卡式台,衛視卡式台,卫视卡式,衛視卡式",
       "status": "1",
       "note": "卫视卡式台",
       "logo": null
@@ -971,7 +971,7 @@
     {
       "tvid": "123",
       "epgid": "卫视电影台",
-      "name": "卫视电影台,衛視電影台",
+      "name": "卫视电影台,衛視電影台,卫视电影,衛視電影",
       "status": "1",
       "note": "卫视电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/StarChineseMovies.png"
@@ -979,7 +979,7 @@
     {
       "tvid": "124",
       "epgid": "卫视电影台（港）",
-      "name": "卫视电影台（港）,卫视电影,衛視電影台（港）,衛視電影",
+      "name": "卫视电影台（港）,卫视电影,衛視電影台（港）",
       "status": "1",
       "note": "卫视电影台（港）",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/StarChineseMovies.png"
@@ -1011,7 +1011,7 @@
     {
       "tvid": "128",
       "epgid": "BTV影视",
-      "name": "BTV影视,BTV影視,BTV影视台,BTV影視台",
+      "name": "BTV影视,BTV影視,BTV影视台,BTV影視台,北京影视,北京影視,北京影视台,北京影視台",
       "status": "1",
       "note": "BTV影视",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV影视.png"
@@ -1019,7 +1019,7 @@
     {
       "tvid": "129",
       "epgid": "BTV文艺",
-      "name": "BTV文艺,BTV文藝,BTV文艺台,BTV文藝台",
+      "name": "BTV文艺,BTV文藝,BTV文艺台,BTV文藝台,北京文艺,北京文藝,北京文艺台,北京文藝台",
       "status": "1",
       "note": "BTV文艺",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV文艺.png"
@@ -1035,7 +1035,7 @@
     {
       "tvid": "131",
       "epgid": "BTV生活",
-      "name": "BTV生活,BTV生活台",
+      "name": "BTV生活,BTV生活台,北京生活,北京生活台",
       "status": "1",
       "note": "BTV生活",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV生活.png"
@@ -1043,7 +1043,7 @@
     {
       "tvid": "132",
       "epgid": "BTV科教",
-      "name": "BTV科教,BTV科教台",
+      "name": "BTV科教,BTV科教台,北京科教,北京科教台",
       "status": "1",
       "note": "BTV科教",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV科教.png"
@@ -1051,7 +1051,7 @@
     {
       "tvid": "133",
       "epgid": "BTV财经",
-      "name": "BTV财经,BTV財經,BTV财经台,BTV財經台",
+      "name": "BTV财经,BTV財經,BTV财经台,BTV財經台,北京财经,北京財經,北京财经台,北京財經台",
       "status": "1",
       "note": "BTV财经",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV财经.png"
@@ -1059,7 +1059,7 @@
     {
       "tvid": "134",
       "epgid": "BTV青年",
-      "name": "BTV青年,BTV青年台",
+      "name": "BTV青年,BTV青年台,北京青年,北京青年台",
       "status": "1",
       "note": "BTV青年",
       "logo": "http://epg.51zmt.top:8000/tb1/sheng/BTV青年.png"
@@ -1170,8 +1170,8 @@
     },
     {
       "tvid": "148",
-      "epgid": "上视新闻频道",
-      "name": "上视新闻频道,上視新聞頻道,上视新闻频道台,上視新聞頻道台",
+      "epgid": "上海新闻频道",
+      "name": "上海新闻频道,上海新聞頻道,上海新闻频道台,上海新聞頻道台",
       "status": "1",
       "note": "上视新闻频道",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/shangshixinwen.png"
@@ -2411,7 +2411,7 @@
     {
       "tvid": "304",
       "epgid": "iNews新闻台",
-      "name": "iNews新闻台,iNews新聞台",
+      "name": "iNews新闻台,iNews新聞台,三立iNEWS",
       "status": "1",
       "note": "iNews新闻台",
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/iNews新闻台.png"
@@ -2611,7 +2611,7 @@
     {
       "tvid": "329",
       "epgid": "BabyTV",
-      "name": "BabyTV(台湾),BabyTV(台灣)",
+      "name": "BabyTV(台湾),BabyTV(台灣),BabyTV",
       "status": "1",
       "note": "BabyTV(台湾)",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/BabyTV.png"
@@ -2619,7 +2619,7 @@
     {
       "tvid": "330",
       "epgid": "CatchPlay电影",
-      "name": "CatchPlay电影台,CatchPlay電影台",
+      "name": "CatchPlay电影台,CatchPlay電影台,CatchPlay电影,CatchPlay電影",
       "status": "1",
       "note": "CatchPlay电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/catchplay.png"
@@ -2627,7 +2627,7 @@
     {
       "tvid": "331",
       "epgid": "ELTV",
-      "name": "ELTV生活英语台,ELTV生活英語台",
+      "name": "ELTV生活英语台,ELTV生活英語台,ELTV生活英语,ELTV生活英語",
       "status": "1",
       "note": "ELTV生活英语台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/eltv.png"
@@ -2635,7 +2635,7 @@
     {
       "tvid": "332",
       "epgid": "Ettoday",
-      "name": "ETtoday综合台,ETtoday綜合台",
+      "name": "ETtoday综合台,ETtoday綜合台,ETtoday综合,ETtoday綜合",
       "status": "1",
       "note": "ETtoday综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/etoday.png"
@@ -2643,7 +2643,7 @@
     {
       "tvid": "333",
       "epgid": "EYE戏剧",
-      "name": "EYETV戏剧台,EYETV戲劇台",
+      "name": "EYETV戏剧台,EYETV戲劇台,EYETV戏剧,EYETV戲劇",
       "status": "1",
       "note": "EYETV戏剧台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/eyexiju.png"
@@ -2651,7 +2651,7 @@
     {
       "tvid": "334",
       "epgid": "EYE旅游",
-      "name": "EYETV旅游台,EYETV旅遊台",
+      "name": "EYETV旅游台,EYETV旅遊台,EYETV旅游,EYETV旅遊",
       "status": "1",
       "note": "EYETV旅游台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/eyelvyou.png"
@@ -2659,7 +2659,7 @@
     {
       "tvid": "335",
       "epgid": "JET综合台",
-      "name": "JET综合台,JET綜合台",
+      "name": "JET综合台,JET綜合台,JET综合,JET綜合",
       "status": "1",
       "note": "JET综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/JETVariety.png"
@@ -2675,7 +2675,7 @@
     {
       "tvid": "337",
       "epgid": "LSTime电影台",
-      "name": "LSTime龙祥時代电影台,LSTime龍祥時代電影台",
+      "name": "LSTime龙祥時代电影台,LSTime龍祥時代電影台,龙祥电影,龙祥电影台,龍祥時代電影台,龍祥時代電影",
       "status": "1",
       "note": "LSTime龙祥時代电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/LSTIME.png"
@@ -2691,7 +2691,7 @@
     {
       "tvid": "339",
       "epgid": "MOMO亲子台",
-      "name": "MOMO亲子台,MOMO親子台",
+      "name": "MOMO亲子台,MOMO親子台,MOMO亲子,MOMO親子",
       "status": "1",
       "note": "MOMO亲子台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/MOMOkids.png"
@@ -2699,7 +2699,7 @@
     {
       "tvid": "340",
       "epgid": "MOMO追剧",
-      "name": "MOMO追剧台,MOMO追劇台",
+      "name": "MOMO追剧台,MOMO追劇台,MOMO追剧,MOMO追劇",
       "status": "1",
       "note": "MOMO追剧台",
       "logo": null
@@ -2707,7 +2707,7 @@
     {
       "tvid": "341",
       "epgid": "MY101综合",
-      "name": "MY101综合台,MY101綜合台",
+      "name": "MY101综合台,MY101綜合台,MY101综合,MY101綜合",
       "status": "1",
       "note": "MY101综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/my101.png"
@@ -2755,7 +2755,7 @@
     {
       "tvid": "347",
       "epgid": "TVBS精采台",
-      "name": "TVBS精采台",
+      "name": "TVBS精采台,TVBS精采",
       "status": "1",
       "note": "TVBS精采台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/TVBS精采.png"
@@ -2771,7 +2771,7 @@
     {
       "tvid": "349",
       "epgid": "iFun2",
-      "name": "i-Fun动漫2台,i-Fun動漫2台",
+      "name": "i-Fun动漫1台,i-Fun動漫1台",
       "status": "1",
       "note": "i-Fun动漫2台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ifun3.png"
@@ -2787,7 +2787,7 @@
     {
       "tvid": "351",
       "epgid": "iFun1",
-      "name": "i-Fun动漫台,i-Fun動漫台",
+      "name": "i-Fun动漫台,i-Fun動漫台,i-Fun动漫,i-Fun動漫",
       "status": "1",
       "note": "i-Fun动漫台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ifun1.png"
@@ -3083,7 +3083,7 @@
     {
       "tvid": "388",
       "epgid": "中天亚洲台",
-      "name": "中天亚洲台,中天亞洲台",
+      "name": "中天亚洲台,中天亞洲台,中天亚洲,中天亞洲",
       "status": "1",
       "note": "中天亚洲台",
       "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/CTI4.png"
@@ -3139,7 +3139,7 @@
     {
       "tvid": "395",
       "epgid": "中视菁采台",
-      "name": "中视菁采台,中視菁採台",
+      "name": "中视菁采台,中視菁採台,中视菁采,中視菁採",
       "status": "1",
       "note": "中视菁采台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/中视菁采.png"
@@ -3147,7 +3147,7 @@
     {
       "tvid": "396",
       "epgid": "亚洲旅游台",
-      "name": "亚洲旅游台,亞洲旅遊台",
+      "name": "亚洲旅游台,亞洲旅遊台,亚洲旅游,亞洲旅遊",
       "status": "1",
       "note": "亚洲旅游台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/asiatravel.png"
@@ -3179,7 +3179,7 @@
     {
       "tvid": "400",
       "epgid": "信吉电视台",
-      "name": "信吉电视台,信吉電視台",
+      "name": "信吉电视台,信吉電視台,信吉电视,信吉電視",
       "status": "1",
       "note": "信吉电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/SinJiTVHD.png"
@@ -3195,7 +3195,7 @@
     {
       "tvid": "402",
       "epgid": "全大电视台",
-      "name": "全大电视台,全大電視台",
+      "name": "全大电视台,全大電視台,全大电视,全大電視",
       "status": "1",
       "note": "全大电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/CostarTV.png"
@@ -3251,7 +3251,7 @@
     {
       "tvid": "409",
       "epgid": "公视三台",
-      "name": "公视三台,公視三台",
+      "name": "公视三台,公視三台,公视三,公視三,公视3,公視3,公视3台,公視3台",
       "status": "1",
       "note": "公视三台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/PublicTV3HD.png"
@@ -3259,17 +3259,17 @@
     {
       "tvid": "410",
       "epgid": "公视2",
-      "name": "公视台语台(公视2),公視台語台(公視2)",
+      "name": "公视台语台(公视2),公視台語台(公視2),公视2,公視2,公视2台,公視2台",
       "status": "1",
       "note": "公视台语台(公视2)",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/PublicTV2.png"
     },
     {
       "tvid": "411",
-      "epgid": "冠军梦想台",
-      "name": "冠军梦想台,冠軍夢想台",
+      "epgid": "冠军梦想",
+      "name": "冠军梦想,冠軍夢想",
       "status": "1",
-      "note": "冠军梦想台",
+      "note": "冠军梦想",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ChampionTV2.png"
     },
     {
@@ -3283,7 +3283,7 @@
     {
       "tvid": "413",
       "epgid": "凯亚综合台",
-      "name": "凯亚综合台,凱亞綜合台",
+      "name": "凯亚综合台,凱亞綜合台,凯亚综合,凱亞綜合",
       "status": "1",
       "note": "凯亚综合台",
       "logo": null
@@ -3315,7 +3315,7 @@
     {
       "tvid": "417",
       "epgid": "华艺台湾台",
-      "name": "华艺台湾台,華藝台灣台",
+      "name": "华艺台湾台,華藝台灣台,华艺台湾,華藝台灣",
       "status": "1",
       "note": "华艺台湾台",
       "logo": null
@@ -3379,7 +3379,7 @@
     {
       "tvid": "425",
       "epgid": "博斯高球1台",
-      "name": "博斯高球1台,博斯高球1,博斯高球一",
+      "name": "博斯高球1台,博斯高球1,博斯高球一,博斯高球1",
       "status": "1",
       "note": "博斯高球1台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sports-golfch.png"
@@ -3387,7 +3387,7 @@
     {
       "tvid": "426",
       "epgid": "博斯高球2台",
-      "name": "博斯高球2台,博斯高球2,博斯高球二台,博斯高球二",
+      "name": "博斯高球2台,博斯高球2,博斯高球二台,博斯高球二,博斯高球2",
       "status": "1",
       "note": "博斯高球2台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport-golfplus.png"
@@ -3395,7 +3395,7 @@
     {
       "tvid": "427",
       "epgid": "博斯魅力网",
-      "name": "博斯魅力网,博斯魅力網,博斯魅力网台,博斯魅力網台",
+      "name": "博斯魅力网,博斯魅力網,博斯魅力网台,博斯魅力網台,博斯魅力,博斯魅力",
       "status": "1",
       "note": "博斯魅力网",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport-trendsport.png"
@@ -3419,7 +3419,7 @@
     {
       "tvid": "430",
       "epgid": "台湾戏剧",
-      "name": "台湾戏剧台,台灣戲劇台",
+      "name": "台湾戏剧台,台灣戲劇台,台湾戏剧,台灣戲劇",
       "status": "1",
       "note": "台湾戏剧台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/taiwanxiju.png"
@@ -3507,7 +3507,7 @@
     {
       "tvid": "441",
       "epgid": "大爱1台",
-      "name": "大爱1台,大愛1台,大爱1,大愛1",
+      "name": "大爱1台,大愛1台,大爱1,大愛1,大爱频道,大愛频道",
       "status": "1",
       "note": "大爱1台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/daai.png"
@@ -3515,7 +3515,7 @@
     {
       "tvid": "442",
       "epgid": "大爱2台",
-      "name": "大爱2台,大愛2台,大爱2,大愛2",
+      "name": "大爱2台,大愛2台,大爱2,大愛2,大爱频道2,大愛频道2",
       "status": "1",
       "note": "大爱2台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/daai2.png"
@@ -3531,7 +3531,7 @@
     {
       "tvid": "444",
       "epgid": "大爱一台",
-      "name": "大爱电视台,大愛電視台,大爱一台,大愛一台",
+      "name": "大爱电视台,大愛電視台,大爱一台,大愛一台,大爱一,大愛一",
       "status": "1",
       "note": "大爱电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/daai.png"
@@ -3571,7 +3571,7 @@
     {
       "tvid": "449",
       "epgid": "GoodTV",
-      "name": "好消息频道,好消息頻道,好消息频道台,好消息頻道台,好消息",
+      "name": "好消息频道,好消息頻道,好消息频道台,好消息頻道台,好消息,好消息1",
       "status": "1",
       "note": "好消息频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/GoodTV.png"
@@ -3627,7 +3627,7 @@
     {
       "tvid": "456",
       "epgid": "年代MUCH",
-      "name": "年代MUCHTV,年代MUCHTV台",
+      "name": "年代MUCHTV,年代MUCHTV台,年代MUCH,年代MUCH台",
       "status": "1",
       "note": "年代MUCHTV",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/年代MUCH.png"
@@ -3643,7 +3643,7 @@
     {
       "tvid": "458",
       "epgid": "幸福空间居家台",
-      "name": "幸福空间居家台,幸福空間居家台",
+      "name": "幸福空间居家台,幸福空間居家台,幸福空间居家,幸福空間居家",
       "status": "1",
       "note": "幸福空间居家台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/gstv.png"
@@ -3651,7 +3651,7 @@
     {
       "tvid": "459",
       "epgid": "影迷数位电影",
-      "name": "影迷数位电影台,影迷數位電影台",
+      "name": "影迷数位电影台,影迷數位電影台,影迷数位电影,影迷數位電影",
       "status": "1",
       "note": "影迷数位电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/影迷电影.png"
@@ -3659,7 +3659,7 @@
     {
       "tvid": "460",
       "epgid": "影迷数位纪实",
-      "name": "影迷数位纪实台,影迷數位紀實台",
+      "name": "影迷数位纪实台,影迷數位紀實台,影迷数位纪实,影迷數位紀實",
       "status": "1",
       "note": "影迷数位纪实台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/影迷纪实.png"
@@ -3699,7 +3699,7 @@
     {
       "tvid": "465",
       "epgid": "正德电视台",
-      "name": "正德电视台,正德電視台",
+      "name": "正德电视台,正德電視台,正德电视,正德電視",
       "status": "1",
       "note": "正德电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ChengTeTV.png"
@@ -3795,7 +3795,7 @@
     {
       "tvid": "477",
       "epgid": "爱尔达娱乐台",
-      "name": "爱尔达娱乐台,愛爾達娛樂台",
+      "name": "爱尔达娱乐台,愛爾達娛樂台,爱尔达娱乐,愛爾達娛樂",
       "status": "1",
       "note": "爱尔达娱乐台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ELTA_Ent.png"
@@ -3835,7 +3835,7 @@
     {
       "tvid": "482",
       "epgid": "番薯台",
-      "name": "番薯台",
+      "name": "番薯台,番薯,台湾番薯台",
       "status": "1",
       "note": "番薯台",
       "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/fanshutv.png"
@@ -3899,7 +3899,7 @@
     {
       "tvid": "490",
       "epgid": "美食星球",
-      "name": "美食星球频道,美食星球頻道,美食星球频道台,美食星球頻道台",
+      "name": "美食星球频道,美食星球頻道,美食星球频道台,美食星球頻道台,美食星球",
       "status": "1",
       "note": "美食星球频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/fooldplanet.png"
@@ -4171,7 +4171,7 @@
     {
       "tvid": "524",
       "epgid": "AMC电影台",
-      "name": "AMC电影台,AMC电影,AMC電影台,AMC電影",
+      "name": "AMC电影台,AMC电影,AMC電影台,AMC電影,AMC最爱电影",
       "status": "1",
       "note": "AMC电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/AMC.png"
@@ -4187,7 +4187,7 @@
     {
       "tvid": "526",
       "epgid": "AXN",
-      "name": "AXN,AXN台",
+      "name": "AXN,AXN台,AxnHD",
       "status": "1",
       "note": "AXN",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/AXN.png"
@@ -4219,7 +4219,7 @@
     {
       "tvid": "530",
       "epgid": "BBCEarth",
-      "name": "BBCEarth,BBCEarth台",
+      "name": "BBCEarth,BBCEarth台,BBCEarthHD,国家地理",
       "status": "1",
       "note": "BBCEarth",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/BBCEarth.png"
@@ -4227,7 +4227,7 @@
     {
       "tvid": "531",
       "epgid": "BBCLifestyle",
-      "name": "BBCLifestyle,BBCLifestyle台",
+      "name": "BBCLifestyle,BBCLifestyle台,国家地理野生",
       "status": "1",
       "note": "BBCLifestyle",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/BBCLifestyle.png"
@@ -4315,7 +4315,7 @@
     {
       "tvid": "542",
       "epgid": "CNN",
-      "name": "CNN国际新闻频道,CNN國際新聞頻道,CNN国际新闻频道台,CNN國際新聞頻道台",
+      "name": "CNN国际新闻频道,CNN國際新聞頻道,CNN国际新闻频道台,CNN國際新聞頻道台,CNN",
       "status": "1",
       "note": "CNN国际新闻频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/CNNNews.png"
@@ -4355,7 +4355,7 @@
     {
       "tvid": "547",
       "epgid": "DW",
-      "name": "DW德国之声,DW德國之聲,DW德国之声台,DW德國之聲台",
+      "name": "DW德国之声,DW德國之聲,DW德国之声台,DW德國之聲台,DW",
       "status": "1",
       "note": "DW德国之声",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/DW.png"
@@ -4371,7 +4371,7 @@
     {
       "tvid": "549",
       "epgid": "Discovery科学",
-      "name": "Discovery科学频道,Discovery科學頻道,Discovery科学频道台,Discovery科學頻道台",
+      "name": "Discovery科学频道,Discovery科學頻道,Discovery科学频道台,Discovery科學頻道台,Discovery",
       "status": "1",
       "note": "Discovery科学频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/Discovery科学.png"
@@ -5787,7 +5787,7 @@
     {
       "tvid": "726",
       "epgid": "Discovery",
-      "name": "探索发现频道,探索发现,探索發現頻道,探索发现频道台,探索發現頻道台,探索發現,探索发现台,探索發現台",
+      "name": "探索发现频道,探索发现,探索發現頻道,探索发现频道台,探索發現頻道台,探索發現,探索发现台,探索發現台,DiscoveryHD",
       "status": "1",
       "note": "探索发现频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/DiscoveryHD.png"
@@ -5803,7 +5803,7 @@
     {
       "tvid": "728",
       "epgid": "中国教育1台",
-      "name": "教育1台",
+      "name": "教育1台,CETV-1,CETV1",
       "status": "1",
       "note": "教育1台",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/中国教育1台.png"
@@ -5811,7 +5811,7 @@
     {
       "tvid": "729",
       "epgid": "中国教育2台",
-      "name": "教育2台",
+      "name": "教育2台,CETV-2,CETV2",
       "status": "1",
       "note": "教育2台",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/中国教育2台.png"
@@ -5819,10 +5819,18 @@
     {
       "tvid": "730",
       "epgid": "中国教育3台",
-      "name": "教育3台",
+      "name": "教育3台,CETV-3,CETV3",
       "status": "1",
       "note": "教育3台",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/中国教育3台.png"
+    },
+    {
+      "tvid": "819",
+      "epgid": "中国教育4台",
+      "name": "教育4台,CETV-4,CETV4",
+      "status": "1",
+      "note": "教育4台",
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/中国教育4台.png"
     },
     {
       "tvid": "731",
