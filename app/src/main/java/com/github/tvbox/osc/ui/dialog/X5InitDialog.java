@@ -46,17 +46,16 @@ public class X5InitDialog extends BaseDialog {
 
             @Override
             public void onDownloadFinish(int code) {
-                //xuameng code=110 一般是命中腾讯流控或服务维护，过一段时间重试即可
-                if (code == 110) {
-                    showTip("内核下载被腾讯限流(code=110)，稍后重试即可");
-                } else {
-                    showTip("内核下载结束(code=" + code + ")");
+                //xuameng 把SDK状态码翻译成人话：127=本进程重复发起被拒，-122=24小时冷却内不再请求，-134=流控
+                showTip(X5Utils.codeText(code));
+                if (X5Utils.isRequestRejected(code)) {
+                    App.showToastShort(context, "腾讯内核下发被限（24小时内只下发一次），可稍后再试或改用系统自带WebView");
                 }
             }
 
             @Override
             public void onInstallFinish(int code) {
-                showTip("内核安装结束(code=" + code + ")，重启应用后生效");
+                showTip(X5Utils.codeText(code) + "，重启应用后生效");
             }
         });
 
@@ -81,14 +80,15 @@ public class X5InitDialog extends BaseDialog {
                 }
                 setTextEnable(false);
                 downText.setText("正在初始化...");
-                //xuameng 手动点击时先强制发起一次下载，清掉SDK缓存的下载决策，避免"点了也不下载"
-                X5Utils.forceDownload(context);
+                //xuameng 只走"初始化"这一条路，内部保证一个进程最多只发起一次下载；
+                //xuameng 不要再额外单独调 forceDownload，两条路叠加会被SDK以127拒绝（这正是之前秒回失败码的原因）
                 X5Utils.tryUseX5(context, new X5Utils.X5State() {
                     @Override
                     public void success() {
                         downText.setText("重新初始化");
                         downTip.setText("初始化腾讯X5内核\n当前内核版本:" + X5Utils.getTbsVersion(context));
                         setTextEnable(true);
+                        App.showToastShort(context, "腾讯X5内核已就绪");
                         if (listener != null)
                             listener.onchange();
                         dismiss();
@@ -96,18 +96,21 @@ public class X5InitDialog extends BaseDialog {
 
                     @Override
                     public void fail() {
-                        App.showToastShort(context, "腾讯X5内核加载失败，已切换为系统自带WebView");
+                        //xuameng 已经有内核版本号却加载不起来，属于真正需要提示的情况
+                        App.showToastShort(context, "腾讯X5内核加载失败，已切换为系统自带WebView，可重启应用重试");
                         downText.setText("重新初始化");
                         setTextEnable(true);
                     }
 
                     @Override
                     public void ignore() {
-                        //xuameng 这里不代表失败：多数是内核还在下载或本次尚未就绪，重启应用后生效
+                        //xuameng 这里不代表失败：多数是内核还在下载、或本次受下发限制尚未就绪，重启应用后生效
                         if (X5Utils.canUseX5(context)) {
                             App.showToastShort(context, "腾讯X5内核已下载，重启应用后生效");
+                        } else if (X5Utils.isDownloadRequested()) {
+                            App.showToastShort(context, "内核正在下载，完成并重启应用后生效，暂时使用系统自带WebView");
                         } else {
-                            App.showToastShort(context, "腾讯X5内核正在下载，下载完成后重启应用生效，暂时使用系统自带WebView");
+                            App.showToastShort(context, "本次未能获取内核，暂时使用系统自带WebView");
                         }
                         downText.setText("重新初始化");
                         downTip.setText("初始化腾讯X5内核\n当前内核版本:" + X5Utils.getTbsVersion(context));
