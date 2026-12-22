@@ -961,7 +961,6 @@
     </style>
     <style name="ButtonCompat" parent="@style/ButtonCompatBase">
         <item name="android:textStyle">bold</item>
-        <item name="android:background">@drawable/button_compat_shape</item>
     </style>
     <style name="ButtonCompatBase">
         <item name="android:textSize">14.0sp</item>
@@ -1006,7 +1005,6 @@
         <item name="android:backgroundDimEnabled">true</item>
     </style>
     <style name="DropdownPopupWindow" parent="@android:style/Widget.ListPopupWindow">
-        <item name="android:popupBackground">@drawable/dropdown_popup_background</item>
     </style>
     <style name="FileChooserButtonStyle" parent="@style/Widget.AppCompat.Button.ButtonBar.AlertDialog">
         <item name="android:textColor">@color/material_deep_teal_500</item>
@@ -1296,10 +1294,8 @@
         <item name="android:paddingRight">@dimen/abc_action_bar_overflow_padding_end_material</item>
     </style>
     <style name="SelectActionMenuShare">
-        <item name="android:icon">@drawable/ic_menu_share_holo_light</item>
     </style>
     <style name="SelectActionMenuWebSearch">
-        <item name="android:icon">@drawable/ic_search</item>
     </style>
     <style name="SelectPopupDialog">
     </style>
