@@ -25,6 +25,8 @@
         <item name="buttonIconDimen">@dimen/abc_alert_dialog_button_dimen</item>
         <item name="listItemLayout">@layout/select_dialog_item_material</item>
         <item name="listLayout">@layout/abc_select_dialog_material</item>
+        <item name="multiChoiceItemLayout">@layout/select_dialog_multichoice_material</item>
+        <item name="singleChoiceItemLayout">@layout/select_dialog_singlechoice_material</item>
     </style>
     <style name="Base.AlertDialog.AppCompat.Light" parent="@style/Base.AlertDialog.AppCompat" />
     <style name="Base.Animation.AppCompat.Dialog" parent="@android:style/Animation">
@@ -961,6 +963,7 @@
     </style>
     <style name="ButtonCompat" parent="@style/ButtonCompatBase">
         <item name="android:textStyle">bold</item>
+        <item name="android:background">@drawable/button_compat_shape</item>
     </style>
     <style name="ButtonCompatBase">
         <item name="android:textSize">14.0sp</item>
@@ -1005,6 +1008,7 @@
         <item name="android:backgroundDimEnabled">true</item>
     </style>
     <style name="DropdownPopupWindow" parent="@android:style/Widget.ListPopupWindow">
+        <item name="android:popupBackground">@drawable/dropdown_popup_background</item>
     </style>
     <style name="FileChooserButtonStyle" parent="@style/Widget.AppCompat.Button.ButtonBar.AlertDialog">
         <item name="android:textColor">@color/material_deep_teal_500</item>
@@ -1294,10 +1298,14 @@
         <item name="android:paddingRight">@dimen/abc_action_bar_overflow_padding_end_material</item>
     </style>
     <style name="SelectActionMenuShare">
+        <item name="android:icon">@drawable/ic_menu_share_holo_light</item>
     </style>
     <style name="SelectActionMenuWebSearch">
+        <item name="android:icon">@drawable/ic_search</item>
     </style>
     <style name="SelectPopupDialog">
+        <item name="select_dialog_multichoice">@android:layout/select_dialog_multichoice</item>
+        <item name="select_dialog_singlechoice">@android:layout/select_dialog_singlechoice</item>
     </style>
     <style name="TextAppearance.AppCompat" parent="@style/Base.TextAppearance.AppCompat" />
     <style name="TextAppearance.AppCompat.Body1" parent="@style/Base.TextAppearance.AppCompat.Body1" />
