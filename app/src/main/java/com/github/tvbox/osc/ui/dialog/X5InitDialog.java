@@ -1,7 +1,9 @@
 package com.github.tvbox.osc.ui.dialog;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.view.View;
 import android.widget.TextView;
 
@@ -27,6 +29,14 @@ public class X5InitDialog extends BaseDialog {
 
         downTip.setText("初始化腾讯X5内核\n当前内核版本:" + X5Utils.getTbsVersion(context));
 
+        //xuameng 点这一行小字打开腾讯官方内核调试页，可在其中直接用"安装线上内核"，绕开24小时冷却与流控
+        downTip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openDebugPage(context);
+            }
+        });
+
         if (X5Utils.canUseX5(context)) {
             downText.setText("重新初始化");
         }
@@ -49,7 +59,7 @@ public class X5InitDialog extends BaseDialog {
                 //xuameng 把SDK状态码翻译成人话：127=本进程重复发起被拒，-122=24小时冷却内不再请求，-134=流控
                 showTip(X5Utils.codeText(code));
                 if (X5Utils.isRequestRejected(code)) {
-                    App.showToastShort(context, "腾讯内核下发被限（24小时内只下发一次），可稍后再试或改用系统自带WebView");
+                    App.showToastShort(context, "内核下发被限（24小时内只下发一次），可点上方小字打开内核调试页安装，或稍后再试");
                 }
             }
 
@@ -119,6 +129,18 @@ public class X5InitDialog extends BaseDialog {
                 });
             }
         });
+    }
+
+    //xuameng 打开腾讯官方内核调试页（debugtbs.qq.com），用于绕开内核下发的冷却与流控
+    private void openDebugPage(Context context) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(X5Utils.DEBUG_PAGE_URL));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Throwable e) {
+            e.printStackTrace();
+            App.showToastShort(context, "无法打开内核调试页，请手动在浏览器访问 " + X5Utils.DEBUG_PAGE_URL);
+        }
     }
 
     public X5InitDialog setOnListener(OnListener listener) {
