@@ -23,6 +23,10 @@ public class X5Utils {
 
     private static final String TAG = "X5Utils";
 
+    //xuameng 腾讯官方的内核调试入口：内核下发被限（-122/-134）时，可在其中点"安装线上内核"直接装内核；
+    //xuameng 注意该入口在周五、周六 18:00-21:00 会因服务端维护而下不到内核
+    public static final String DEBUG_PAGE_URL = "http://debugtbs.qq.com";
+
     //xuameng 关键：TBS内核一个进程只允许发起一次下载，重复发起会被SDK直接以127拒绝，
     //xuameng 所以这里做一次性开关，避免"初始化"与"强制下载"两条路径叠加发起，从而复现127
     private static volatile boolean sDownloadRequested = false;
@@ -122,7 +126,9 @@ public class X5Utils {
     }
 
     //xuameng 把SDK返回的错误码翻译成人话，日志和界面都能一眼看出卡在哪一步
-    //xuameng 这里的码值均已对照 tbssdk-44286 中的 TbsCommonCode 常量核对（124=DOWNLOAD_REDIRECT_EMPTY）
+    //xuameng 已对照腾讯公开的 TbsCommonCode 码表：-122=条件不满足不发起请求，-134=带宽流控，
+    //xuameng 127=同进程重复发起被拒，100=下载成功，200=安装成功；
+    //xuameng 注意 -124 这类带负号的内部状态码不在公开码表内，只能按"请求未落地"处理
     public static String codeText(int code) {
         switch (code) {
             case TbsCommonCode.DOWNLOAD_SUCCESS:
@@ -131,8 +137,8 @@ public class X5Utils {
                 return "网络不可用(101)";
             case TbsCommonCode.DOWNLOAD_CANCEL_NOT_WIFI:
                 return "非WiFi不发起下载(111)，已用setDownloadWithoutWifi(true)放开";
-            case 124:
-                return "CDN重定向为空(124)，本次请求没拿到下载地址";
+            case -124:
+                return "内核请求未落地(-124)，本次没拿到下载地址（该值不在腾讯公开码表中）";
             case TbsCommonCode.STARTDOWNLOAD_OUT_OF_MAXTIME:
                 return "同一进程已发起过下载，再次发起被拒(127)";
             case TbsCommonCode.DOWNLOAD_CANCEL_REQUESTING:
@@ -170,7 +176,7 @@ public class X5Utils {
                 || code == TbsCommonCode.DOWNLOAD_CANCEL_REQUESTING
                 || code == TbsCommonCode.DOWNLOAD_NO_NEED_REQUEST
                 || code == TbsCommonCode.DOWNLOAD_FLOW_CANCEL
-                || code == 124;
+                || code == -124;
     }
 
     //xuameng 注册内核下载回调，把下载、安装、进度全部打出来，方便定位卡在哪一步
