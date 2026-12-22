@@ -16,7 +16,7 @@ public class HawkConfig {
     public static final String HOME_API = "home_api";     //xuameng首页数据源
     public static final String DEFAULT_PARSE = "parse_default";     //xuameng 默认解析
     public static final String DEBUG_OPEN = "debug_open"; //xuameng调试
-    public static final String PARSE_WEBVIEW = "parse_webview"; // true 系统 false 腾讯X5
+    public static final String PARSE_WEBVIEW = "parse_webview"; // true 系统 false xwalk
     public static final String IJK_CODEC = "ijk_codec";   //硬解软解
     public static final String PLAY_TYPE = "play_type";//0 系统 1 ijk 2 exo 10 MXPlayer
     public static final String LIVE_PLAY_TYPE = "live_play_type";//0 系统 1 ijk 2 exo 10 MXPlayer     xuameng升级直播JSON中可以指定播放器类型
