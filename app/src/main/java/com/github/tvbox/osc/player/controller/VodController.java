@@ -102,7 +102,7 @@ import android.os.Build;
 import android.webkit.WebView;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.util.VideoParseRuler;
-// xuameng 腾讯X5内核：X5类型统一使用全限定名 com.tencent.smtt.sdk.WebView
+import org.xwalk.core.XWalkView;
 public class VodController extends BaseController {
     public VodController(@NonNull @NotNull Context context) {
         super(context);
@@ -2787,7 +2787,7 @@ public class VodController extends BaseController {
         return url;
     }
 
-    public void evaluateScript(SourceBean sourceBean, String url, WebView web_view, com.tencent.smtt.sdk.WebView x5_view) {
+    public void evaluateScript(SourceBean sourceBean, String url, WebView web_view, XWalkView xWalk_view) {
         String clickSelector = sourceBean.getClickSelector().trim();
         clickSelector = clickSelector.isEmpty() ? VideoParseRuler.getHostScript(url) : clickSelector;
         if(!clickSelector.isEmpty()) {
@@ -2813,9 +2813,9 @@ public class VodController extends BaseController {
                     web_view.loadUrl("javascript:" + js);
                 }
             }
-            if(x5_view != null) {
-                //腾讯X5内核全部支持这种写法
-                x5_view.evaluateJavascript(js, null);
+            if(xWalk_view != null) {
+                //4.0+开始全部支持这种写法
+                xWalk_view.evaluateJavascript(js, null);
             }
         }
     }
