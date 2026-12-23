@@ -133,9 +133,11 @@ dependencies {
     implementation 'com.googlecode.juniversalchardet:juniversalchardet:1.0.3'
     implementation 'com.github.ctiao:DanmakuFlameMaster:0.9.25'
     //支持http3
-    implementation ('com.google.net.cronet:cronet-okhttp:0.1.0')
-//    implementation 'com.google.android.gms:play-services-cronet:18.0.1'
-    implementation ('org.chromium.net:cronet-embedded:101.4951.41')
+    implementation("org.chromium.net:cronet-embedded:101.4951.41") {
+        exclude group: 'org.chromium.net', module: 'cronet-common'
+        exclude group: 'org.chromium.net', module: 'cronet-api'
+        exclude group: 'com.squareup.okhttp3'
+    }
     implementation 'org.brotli:dec:0.1.2'
     //工具类
     implementation 'com.blankj:utilcodex:1.31.0'
