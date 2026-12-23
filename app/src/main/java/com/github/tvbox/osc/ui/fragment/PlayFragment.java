@@ -120,6 +120,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;  //xuameng 线程池防崩溃
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;  //xuameng歌词URL端口转换用
+import java.util.regex.Pattern; //xuameng歌词URL端口转换用
 import java.net.URLEncoder;
 import me.jessyan.autosize.utils.AutoSizeUtils;  //xuameng 音柱全屏与小窗口时大小变化
 import me.jessyan.autosize.AutoSize;
@@ -2396,7 +2398,6 @@ public class PlayFragment extends BaseLazyFragment {
 
     private void doParse(ParseBean pb) {
         if(mVideoView!= null) mVideoView.release();  //XUAMENG修复嗅探换源闪退
-        rememberCurrentParseSource(pb);  //xuameng 记录本次解析的源名与类型，用于统一提示来源
         stopParse();
         initParseLoadFound();           
         if (pb.getType() == 4) {
@@ -2491,14 +2492,11 @@ public class PlayFragment extends BaseLazyFragment {
             final ExecutorService pool = Executors.newSingleThreadExecutor();
             parseThreadPool = pool;
             LinkedHashMap<String, String> jxs = new LinkedHashMap<>();
-            HashMap<String, Integer> types = new HashMap<>();
             for (ParseBean p : ApiConfig.get().getParseBeanList()) {
                 if (p.getType() == 1) {
                     jxs.put(p.getName(), p.mixUrl());
-                    types.put(p.getName(), p.getType());  //xuameng 记录源类型，用于统一提示来源
                 }
             }
-            parseSourceTypes = types;   //xuameng 记录本次扩展解析涉及的源类型
             final int gen = parseGeneration;
             pool.execute(new Runnable() {
                 @Override
@@ -2510,7 +2508,15 @@ public class PlayFragment extends BaseLazyFragment {
                         setTip("解析地址错误", false, true);
                     } else {
                         HashMap<String, String> headers = getHeaders(rs);
-                        tipParseFrom(rs.optString("jxFrom"));   //xuameng 统一提示来源，嗅探源显示"嗅探来自"
+                        if (rs.has("jxFrom")) {
+                            if(!isAdded())return;
+                            requireActivity().runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    App.showToastShort(mContext, "解析来自:" + rs.optString("jxFrom"));
+                                }
+                            });
+                        }
                         boolean parseWV = rs.optInt("parse", 0) == 1;
                         if (parseWV) {
                             String wvUrl = DefaultConfig.checkReplaceProxy(rs.optString("url", ""));
@@ -2546,7 +2552,6 @@ public class PlayFragment extends BaseLazyFragment {
                 json_jxs.put(p.getName(), p.mixUrl());
             }
         }
-        rememberMixSourceTypes(jxs);   //xuameng 记录聚合/超级解析里各源的名称与类型
         String finalExtendName = extendName;
         final int gen = parseGeneration;
         pool.execute(new Runnable() {
@@ -2625,88 +2630,21 @@ public class PlayFragment extends BaseLazyFragment {
         });
     }
 
-    //xuameng 统一"解析来自/嗅探来自"提示：嗅探源也显示来源
-    private volatile String currentParseSourceName = null;      //xuameng 本次解析的源名
-    private volatile int currentParseSourceType = -1;           //xuameng 本次解析的源类型
-    private volatile HashMap<String, Integer> parseSourceTypes = new HashMap<>(); //xuameng 聚合/扩展解析涉及的源名 -> 类型
-    private volatile List<String> currentSniffSourceNames = new LinkedList<>();   //xuameng 本次聚合/超级解析涉及的嗅探源名
-
-    private void rememberCurrentParseSource(ParseBean pb) {     //xuameng 记录本次解析的源名与类型
-        currentSniffSourceNames = new LinkedList<>();           //xuameng 先清空上一次的嗅探源记录，避免残留误报
-        if (pb == null) {
-            currentParseSourceName = null;
-            currentParseSourceType = -1;
-            return;
-        }
-        currentParseSourceName = pb.getName();
-        currentParseSourceType = pb.getType();
-    }
-
-    private void rememberMixSourceTypes(LinkedHashMap<String, HashMap<String, String>> jxs) {   //xuameng 记录聚合/超级解析里各源的名称与类型
-        HashMap<String, Integer> types = new HashMap<>();
-        List<String> sniffNames = new LinkedList<>();            //xuameng 收集聚合/超级解析里参与的嗅探源名
-        if (jxs != null) {
-            for (Map.Entry<String, HashMap<String, String>> entry : jxs.entrySet()) {
-                int type = 1;
-                HashMap<String, String> data = entry.getValue();
-                if (data != null && data.get("type") != null) {
-                    try {
-                        type = Integer.parseInt(data.get("type"));
-                    } catch (Throwable ignored) {
-                    }
-                }
-                types.put(entry.getKey(), type);
-                if (type == 0) sniffNames.add(entry.getKey());  //xuameng 只有嗅探源才需要"嗅探来自"提示
-            }
-        }
-        parseSourceTypes = types;
-        currentSniffSourceNames = sniffNames;
-    }
-
-    private boolean isSniffSource(String sourceName) {          //xuameng 判断该源名是否为嗅探类型
-        if (TextUtils.isEmpty(sourceName)) return false;
-        HashMap<String, Integer> types = parseSourceTypes;
-        Integer type = types == null ? null : types.get(sourceName);
-        if (type != null) return type == 0;
-        //xuameng 单源嗅探没有解析端回传的源名，按当前源类型判断
-        return currentParseSourceType == 0 && TextUtils.equals(sourceName, currentParseSourceName);
-    }
-
-    private void tipParseFrom(String from) {                    //xuameng 解析结果提示：源类型为嗅探显示"嗅探来自"，其它显示"解析来自"
-        if (TextUtils.isEmpty(from)) return;
-        showParseTip((isSniffSource(from) ? "嗅探来自:" : "解析来自:") + from);
-    }
-
-    private void tipSniffFrom() {                               //xuameng WebView 嗅探命中提示：仅聚合/超级解析显示，单源嗅探不显示
-        List<String> sniffNames = currentSniffSourceNames;
-        if (sniffNames == null || sniffNames.isEmpty()) return;
-        StringBuilder sb = new StringBuilder();
-        for (String name : sniffNames) {
-            if (TextUtils.isEmpty(name)) continue;
-            if (sb.length() > 0) sb.append("、");
-            sb.append(name);
-        }
-        if (sb.length() == 0) return;
-        showParseTip("嗅探来自:" + sb.toString());
-    }
-
-    private void showParseTip(final String tip) {               //xuameng 来源提示统一在主线程弹出
-        if (!isAdded()) return;
-        requireActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                App.showToastShort(mContext, tip);
-            }
-        });
-    }
-
     private void rsJsonJX(JSONObject rs,boolean isSuper){
         if(isSuper){
             if(rs==null || !rs.has("url"))return;
             stopLoadWebView(false);
         }
         HashMap<String, String> headers = getHeaders(rs);
-        tipParseFrom(rs.optString("jxFrom"));   //xuameng 统一提示来源，嗅探源显示"嗅探来自"
+        if (rs.has("jxFrom")) {
+            if(!isAdded())return;
+            requireActivity().runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    App.showToastShort(mContext, "解析来自:" + rs.optString("jxFrom"));
+                }
+            });
+        }
         playUrl(rs.optString("url", ""), headers);
     }
 
@@ -3059,7 +2997,6 @@ public class PlayFragment extends BaseLazyFragment {
                         SuperParse.stopJsonJx();
                         url = loadFoundVideoUrls.poll();
                         mHandler.removeMessages(100);
-                        tipSniffFrom();  //xuameng 嗅探命中提示来源：聚合/超级解析时显示参与嗅探的源名
                         String cookie = CookieManager.getInstance().getCookie(url);
                         if(!TextUtils.isEmpty(cookie))headers.put("Cookie", " " + cookie);//携带cookie
                         playUrl(url, headers);
@@ -3250,7 +3187,6 @@ public class PlayFragment extends BaseLazyFragment {
                         stopLoadWebView(false);
                         SuperParse.stopJsonJx();
                         mHandler.removeMessages(100);
-                        tipSniffFrom();  //xuameng 嗅探命中提示来源：聚合/超级解析时显示参与嗅探的源名
                         url = loadFoundVideoUrls.poll();
                         String cookie = CookieManager.getInstance().getCookie(url);
                         if(!TextUtils.isEmpty(cookie))webHeaders.put("Cookie", " " + cookie);//携带cookie
@@ -3338,13 +3274,8 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     private void loadLrcFromUrl(String lrcUrl) {        //xuameng LRC歌词从URL加载
-        if (lrcUrl.contains(":9976/")) {
-            // 将端口9976替换为9978
-            lrcUrl = lrcUrl.replace(":9976/", ":9978/");
-        } else if (lrcUrl.contains(":0/")) {
-            // 将端口0替换为9978
-            lrcUrl = lrcUrl.replace(":0/", ":9978/");
-        }
+        // xuameng将端口替换为9978
+        lrcUrl = fixLrcPort(lrcUrl); 
         OkGo.<String>get(lrcUrl)
             .tag("lrc_load")
             .execute(new AbsCallback<String>() {
@@ -3379,6 +3310,21 @@ public class PlayFragment extends BaseLazyFragment {
                     return response.body().string();
                 }
             });
+    }
+
+    // xuameng 把LRC歌词地址中"主机后"的端口统一改成9978；无端口或已是9978则原样返回
+    private String fixLrcPort(String lrcUrl) {
+        if (lrcUrl == null) return null;
+        Pattern p = Pattern.compile("(?i)^(https?://)((?:[^/?#@]*@)?)(\$[^\$]+\\]|[^/:?#]+)(?::(\\d+))?([/?#].*)?$");
+        Matcher m = p.matcher(lrcUrl);
+        if (m.matches()) {
+            String port = m.group(4);
+            if (port != null && !"9978".equals(port)) {
+                return m.group(1) + m.group(2) + m.group(3) + ":9978"
+                        + (m.group(5) == null ? "" : m.group(5));
+            }
+        }
+        return lrcUrl;
     }
 
 }
