@@ -5,7 +5,10 @@ import android.content.res.AssetFileDescriptor;
 import android.util.Log;  //xuameng 错误日志
 import android.view.Surface;
 import android.view.SurfaceHolder;
+import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
 import androidx.annotation.NonNull;  //xuameng用于显示字幕等
+import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
+import android.media.AudioManager;  //xuameng播放详情：读取设备音频输出缓冲
 
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.DefaultLoadControl;
@@ -28,6 +31,11 @@ import com.google.android.exoplayer2.ui.SubtitleView;  //xuameng用于显示字�
 import com.google.android.exoplayer2.text.Cue;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;  //xuameng用于显示字幕
 import com.google.android.exoplayer2.mediacodec.MediaCodecSelector;
+import com.google.android.exoplayer2.Format; //xuameng播放详情
+import com.google.android.exoplayer2.decoder.DecoderReuseEvaluation; //xuameng播放详情
+import com.google.android.exoplayer2.decoder.DecoderCounters; //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
+import com.google.android.exoplayer2.video.VideoFrameMetadataListener; //xuameng播放详情：逐帧渲染回调
+import com.google.android.exoplayer2.analytics.AnalyticsListener; //xuameng播放详情
 
 import android.graphics.Color;     //xuameng用于显示字幕
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
@@ -38,6 +46,7 @@ import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 import java.util.List;   //xuameng用于显示字幕
 import java.util.Map;
 import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
+import java.util.Locale; //xuameng播放详情
 
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.player.VideoViewManager;
@@ -73,9 +82,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void initPlayer() {
         // xuameng释放旧实例
         if (mMediaPlayer != null) {
+            mMediaPlayer.removeAnalyticsListener(mInfoCollector); //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
         }
+        mInfoAttached = false;      //xuameng播放详情：新实例要重新挂载采集器
+        mInfoCollector.reset();     //xuameng播放详情
 
         // xuameng渲染器配置  自动exoDecode=true为软解  false为硬解  手动exoSelect 0为没记录 1为硬解 2为软解。exoSelect优先
         boolean exoDecode = Hawk.get(HawkConfig.EXO_PLAYER_DECODE, false);
@@ -141,13 +153,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 new DefaultAnalyticsCollector(Clock.DEFAULT))
                 .build();
         setOptions();
-
-        //播放器日志
-        if (VideoViewManager.getConfig().mIsEnableLog && mTrackSelector instanceof MappingTrackSelector) {
-            mMediaPlayer.addAnalyticsListener(new EventLogger((MappingTrackSelector) mTrackSelector, "ExoPlayer"));
-        }
-
         mMediaPlayer.addListener(this);
+        attachInfoCollector();      //xuameng播放详情
     }
     public DefaultTrackSelector getTrackSelector() {
         return mTrackSelector;
@@ -242,10 +249,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void release() {
         if (mMediaPlayer != null) {
+            mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
             mMediaPlayer = null;
         }
+        mInfoAttached = false;
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
@@ -601,5 +610,571 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制 END=====================
+
+    // ======================== xuameng 播放详情采集（供播放页“详情”显示）============================================================
+    // 解码器名 / 丢帧 / 渲染偏移 来自 AnalyticsListener 事件；
+    // 轨道格式优先用事件里的 Format，事件没到则从当前选中轨道现取。
+    // ===============================================================================================================================
+
+    private static final int XU_TRACK_TYPE_VIDEO = 1;      // 等同 androidx.media3.common.C.TRACK_TYPE_VIDEO
+    private static final int XU_TRACK_TYPE_AUDIO = 2;      // 等同 androidx.media3.common.C.TRACK_TYPE_AUDIO
+
+    // 源色彩取值：与 androidx.media3.common.C 的 COLOR_SPACE_* / COLOR_RANGE_* / COLOR_TRANSFER_* 数值一致
+    // （C 里这些常量直接引用 android.media.MediaFormat 的同名常量，所以数值与平台一致；
+    //   这里写字面量而不是引用 C 的常量名，避免不同版本常量改名导致编译不过）
+    private static final int XU_COLOR_SPACE_BT709 = 1;        // C.COLOR_SPACE_BT709
+    private static final int XU_COLOR_SPACE_BT601_NTSC = 4;   // MediaFormat.COLOR_STANDARD_BT601_NTSC
+    private static final int XU_COLOR_SPACE_BT601_PAL = 5;    // C.COLOR_SPACE_BT601（= COLOR_STANDARD_BT601_PAL）
+    private static final int XU_COLOR_SPACE_BT2020 = 6;       // C.COLOR_SPACE_BT2020
+    private static final int XU_COLOR_RANGE_FULL = 1;         // C.COLOR_RANGE_FULL
+    private static final int XU_COLOR_RANGE_LIMITED = 2;      // C.COLOR_RANGE_LIMITED
+    private static final int XU_COLOR_TRANSFER_LINEAR = 1;    // C.COLOR_TRANSFER_LINEAR
+    private static final int XU_COLOR_TRANSFER_SRGB = 2;      // C.COLOR_TRANSFER_SRGB
+    private static final int XU_COLOR_TRANSFER_SDR = 3;       // C.COLOR_TRANSFER_SDR（SMPTE 170M）
+    private static final int XU_COLOR_TRANSFER_ST2084 = 6;    // C.COLOR_TRANSFER_ST2084（PQ）
+    private static final int XU_COLOR_TRANSFER_HLG = 7;       // C.COLOR_TRANSFER_HLG
+    private static final int XU_COLOR_TRANSFER_GAMMA22 = 10;  // C.COLOR_TRANSFER_GAMMA_2_2
+    private static final int XU_VALUE_UNSET = -1;             // Format.NO_VALUE
+
+    private final PlaybackInfoCollector mInfoCollector = new PlaybackInfoCollector();
+    private boolean mInfoAttached = false;
+
+    /** xuameng 挂载播放详情采集器，可重复调用 */
+    public void attachInfoCollector() {
+        if (mMediaPlayer != null && !mInfoAttached) {
+            mMediaPlayer.addAnalyticsListener(mInfoCollector);
+            // xuameng播放详情：逐帧渲染回调，实测帧率靠它统计；该回调不上报时自动回退到处理偏移帧数
+            mMediaPlayer.setVideoFrameMetadataListener(new VideoFrameMetadataListener() {
+                @Override
+                public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs,
+                                                          @NonNull Format format, MediaFormat mediaFormat) {
+                    mInfoCollector.onFrameRendered();
+                }
+            });
+            mInfoAttached = true;
+        }
+    }
+
+    /** xuameng 播放详情文本；即使当前不是 ExoPlayer 也会返回一行提示，保证浮层有内容 */
+    public String getMediaDebugInfo() {
+        if (mMediaPlayer == null) {
+            return "当前未使用 ExoPlayer 播放\n";
+        }
+        attachInfoCollector();
+        return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
+    }
+
+    /** xuameng 播放详情采集器 */
+    private static class PlaybackInfoCollector implements AnalyticsListener {
+
+        private volatile Format videoFormat;
+        private volatile Format audioFormat;
+        private volatile String videoDecoderName;
+        private volatile String audioDecoderName;
+        private volatile long droppedFrames;
+        private volatile long frameOffsetUs;
+        private volatile long frameOffsetFrames;
+        private volatile long renderedFrames;          //xuameng播放详情：逐帧渲染回调累计帧数(可靠)
+        private volatile long audioUnderruns;         //xuameng播放详情：音频欠载(underrun)次数，最接近“音频丢帧/卡顿”的指标
+        private volatile long audioBufferMs = -1L;    //xuameng播放详情：最近一次欠载时的音频缓冲时长
+        private volatile int audioBufferBytes;        //xuameng播放详情：最近一次欠载时的音频缓冲大小
+        private volatile long fpsSampleMs;            //xuameng播放详情：实测帧率上次采样时刻(ms)
+        private volatile long fpsSampleFrames;        //xuameng播放详情：实测帧率上次采样时的累计渲染帧数
+        private volatile float measuredFps = -1f;     //xuameng播放详情：实测渲染帧率，-1 表示尚未测出
+
+        void reset() {
+            videoFormat = null;
+            audioFormat = null;
+            videoDecoderName = null;
+            audioDecoderName = null;
+            droppedFrames = 0;
+            frameOffsetUs = 0;
+            frameOffsetFrames = 0;
+            audioUnderruns = 0;
+            audioBufferMs = -1L;
+            audioBufferBytes = 0;
+            fpsSampleMs = 0;
+            fpsSampleFrames = 0;
+            renderedFrames = 0;
+            measuredFps = -1f;
+        }
+
+        @Override
+        public void onVideoInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
+            videoFormat = format;
+        }
+
+        @Override
+        public void onVideoDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
+            videoDecoderName = decoderName;
+        }
+
+        @Override
+        public void onDroppedVideoFrames(EventTime eventTime, int count, long elapsedMs) {
+            droppedFrames += count;
+        }
+
+        @Override
+        public void onVideoFrameProcessingOffset(EventTime eventTime, long totalProcessingOffsetUs, int frameCount) {
+            frameOffsetUs += totalProcessingOffsetUs;
+            frameOffsetFrames += frameCount;
+        }
+
+        /** xuameng播放详情：每渲染一帧回调一次，用于可靠地统计实测帧率 */
+        void onFrameRendered() {
+            renderedFrames++;
+        }
+
+        @Override
+        public void onAudioInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
+            audioFormat = format;
+        }
+
+        @Override
+        public void onAudioDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
+            audioDecoderName = decoderName;
+        }
+
+        // xuameng播放详情：音频欠载(underrun)。ExoPlayer 不对音频统计“丢帧”，
+        // 欠载次数就是最接近“音频丢帧/卡顿”的指标；bufferSizeMs 为该时刻音频缓冲区时长。
+        @Override
+        public void onAudioUnderrun(EventTime eventTime, int bufferSize, long bufferSizeMs, long elapsedSinceLastFeedMs) {
+            audioUnderruns++;
+            audioBufferBytes = bufferSize;
+            audioBufferMs = bufferSizeMs;
+        }
+
+        String buildReport(ExoPlayer player, Context context) {
+            updateMeasuredFps(player);   //xuameng播放详情：先刷新实测帧率
+            Format vf = videoFormat != null ? videoFormat : findSelectedFormat(player, XU_TRACK_TYPE_VIDEO);
+            Format af = audioFormat != null ? audioFormat : findSelectedFormat(player, XU_TRACK_TYPE_AUDIO);
+            StringBuilder sb = new StringBuilder();
+
+            // ---------- 视频 ----------
+            sb.append("视频:\n");
+            sb.append("  编码: ").append(str(vf == null ? null : vf.sampleMimeType));
+            if (vf != null && !empty(vf.codecs)) {
+                sb.append(" (").append(vf.codecs).append(')');
+            }
+            sb.append('\n');
+
+            if (vf != null) {
+                sb.append("  动态范围: ").append(dynamicRange(vf)).append('\n');
+                if (vf.width > 0 && vf.height > 0) {
+                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height).append('\n');
+                }
+                sb.append("  帧率: ").append(frameRateDesc(vf)).append('\n');
+                sb.append("  位深: ").append(bitDepth(vf)).append('\n');
+                sb.append("  源色彩: ").append(colorDesc(vf)).append('\n');
+            }
+
+            sb.append("  解码器: ").append(str(videoDecoderName));
+            String vType = decoderType(videoDecoderName);
+            if (!empty(vType)) {
+                sb.append(" (").append(vType).append(')');
+            }
+            sb.append('\n');
+
+            int dvProfile = dolbyVisionProfile(vf);
+            if (dvProfile > 0) {
+                sb.append("  杜比视界: Profile ").append(dvProfile).append(" · ")
+                        .append(dvMapping(dvProfile, videoDecoderName)).append('\n');
+            }
+
+            sb.append("  丢帧: ").append(droppedFrames);
+            if (frameOffsetFrames > 0) {
+                sb.append(String.format(Locale.US, "   渲染偏移: %.2f ms 平均 (%d 帧)",
+                        frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
+            } else {
+                sb.append("   渲染偏移: 0.0 ms 平均 (0 帧)");
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：视频解码器计数(真实累计值)，对应音频段的"计数"行。
+            // 取自 ExoPlayer 的 DecoderCounters：queued=送入解码器的输入缓冲数、
+            // rendered=已渲染输出缓冲数、skipped=被丢弃的缓冲数、初始化=解码器重建次数。
+            // 与音频段用播放位置折算的"近似值"不同，这里是解码器上报的真实计数，故不标近似。
+            // DecoderCounters 由播放线程写入、任意线程可读，读前调用 ensureUpdated 保证可见性。
+            DecoderCounters vCounters = player == null ? null : player.getVideoDecoderCounters();
+            sb.append("  视频缓冲: ");
+            if (vCounters != null) {
+                vCounters.ensureUpdated();
+                sb.append("已入队 ").append(vCounters.queuedInputBufferCount)
+                        .append(" / 已输出 ").append(vCounters.renderedOutputBufferCount)
+                        .append(" / 被跳过 ").append(vCounters.droppedBufferCount)
+                        .append(" (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
+            } else {
+                sb.append("暂无信息  (视频渲染器未启用)");
+            }
+            sb.append('\n');
+
+            // ---------- 音频 ----------
+            sb.append("音频:\n");
+            sb.append("  编码: ").append(str(af == null ? null : af.sampleMimeType));
+            if (af != null && !empty(af.codecs)) {
+                sb.append(" (").append(af.codecs).append(')');
+            }
+            sb.append('\n');
+
+            sb.append("  声道 / 采样率: ");
+            if (af != null && af.channelCount > 0) {
+                sb.append(af.channelCount).append(" 声道");
+            } else {
+                sb.append("-");
+            }
+            if (af != null && af.sampleRate > 0) {
+                sb.append("   ").append(af.sampleRate).append(" Hz");
+            }
+            sb.append('\n');
+
+            sb.append("  解码器: ").append(str(audioDecoderName));
+            String aType = decoderType(audioDecoderName);
+            if (!empty(aType)) {
+                sb.append(" (").append(aType).append(')');
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：欠载(underrun)。Media3 只在"欠载发生的那一刻"上报一次，
+            // 正常播放期间从不回调，所以两个字段会一直保持初值；以前这里回填 0，
+            // 看上去像"缓冲恒为 0"，其实只是没触发过。未触发时改为明确文案。
+            sb.append("  欠载(underrun): ").append(audioUnderruns).append(" 次");
+            if (audioBufferMs >= 0) {
+                sb.append("   最近内部缓冲: ").append(audioBufferMs).append(" ms");
+                if (audioBufferBytes > 0) {
+                    sb.append(" (").append(audioBufferBytes).append(" 字节)");
+                }
+            } else {
+                sb.append("   最近内部缓冲: 未发生欠载");
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：音频计数（近似 Kodi 的 queued/rendered/skipped）。
+            // ExoPlayer 不公开音频渲染器内部环缓冲的 queued/rendered/skipped，这里用
+            // "播放位置"和"已缓冲位置"按采样率折算成样本数（实时可得、每秒在变），
+            // skipped 用欠载次数。口径与 Kodi 内部队列不同，故标注为近似。
+            int audioSr = (af != null && af.sampleRate > 0) ? af.sampleRate : 0;
+            if (audioSr > 0 && player != null) {
+                long renderedSamples = (long) ((double) player.getCurrentPosition() * audioSr / 1000.0);
+                long queuedSamples = (long) ((double) player.getBufferedPosition() * audioSr / 1000.0);
+                sb.append("  音频缓冲(近似): 已入队 ").append(queuedSamples)
+                        .append(" / 已输出 ").append(renderedSamples)
+                        .append(" / 被跳过 ").append(audioUnderruns)
+                        .append(" (样本数, 按播放位置折算)");
+            } else {
+                sb.append("  音频计数(近似): 0");
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：设备音频输出缓冲。AudioManager 的硬件层参数，实时可读，与是否欠载无关。
+            sb.append("  输出缓冲: ").append(hwAudioBufferDesc(context, audioSr)).append('\n');
+            return sb.toString();
+        }
+
+        /** xuameng播放详情：实测渲染帧率。用累计渲染帧数在采样区间内的差值计算，暂停时保留上次结果 */
+        private void updateMeasuredFps(ExoPlayer player) {
+            long now = SystemClock.elapsedRealtime();
+            // xuameng播放详情：优先用逐帧回调计数，未生效时回退到处理偏移帧数
+            long frames = renderedFrames > 0 ? renderedFrames : frameOffsetFrames;
+            if (player == null || !player.isPlaying()) {
+                fpsSampleMs = 0;   // 暂停时重置基准，恢复播放后重新采样
+                fpsSampleFrames = frames;
+                return;
+            }
+            if (fpsSampleMs == 0) {
+                fpsSampleMs = now;
+                fpsSampleFrames = frames;
+                return;
+            }
+            long dMs = now - fpsSampleMs;
+            if (dMs < 500) {
+                return;   // 采样区间太短，数值抖动大，暂不更新
+            }
+            long dFrames = frames - fpsSampleFrames;
+            if (dFrames > 0) {
+                measuredFps = dFrames * 1000f / dMs;
+            }
+            fpsSampleMs = now;
+            fpsSampleFrames = frames;
+        }
+
+        /** xuameng播放详情：帧率。容器声明的帧率 + 实测渲染帧率，据此可区分 30/60 帧片源 */
+        private String frameRateDesc(Format vf) {
+            StringBuilder sb = new StringBuilder();
+            if (vf != null && vf.frameRate > 0) {
+                sb.append(String.format(Locale.US, "%.3f fps (声明)", vf.frameRate));
+            } else {
+                sb.append("未声明 (容器未提供)");
+            }
+            if (measuredFps > 0) {
+                sb.append(String.format(Locale.US, " / %.2f fps (实测)", measuredFps));
+            }
+            return sb.toString();
+        }
+
+        private static Format findSelectedFormat(Player player, int trackType) {
+            if (player == null) {
+                return null;
+            }
+            Tracks tracks = player.getCurrentTracks();
+            if (tracks == null) {
+                return null;
+            }
+            for (Tracks.Group group : tracks.getGroups()) {
+                if (group.getType() == trackType && group.isSelected() && group.length > 0) {
+                    return group.getTrackFormat(0);
+                }
+            }
+            return null;
+        }
+
+        private static boolean empty(String s) {
+            return s == null || s.length() == 0 || "unknown".equalsIgnoreCase(s);
+        }
+
+        private static String str(String s) {
+            return empty(s) ? "-" : s;
+        }
+
+        /** 从 codec 字符串解析杜比视界 profile，非 DV 返回 -1。形如 dvhe.05.06 / dvh1.08.07 */
+        static int dolbyVisionProfile(Format format) {
+            if (format == null) {
+                return -1;
+            }
+            String codecs = format.codecs;
+            if (codecs == null) {
+                return -1;
+            }
+            int slash = codecs.indexOf('/');   // HLS 的 SUPPLEMENTAL-CODECS：dvh1.08.07/db4h
+            if (slash >= 0) {
+                codecs = codecs.substring(0, slash);
+            }
+            codecs = codecs.trim().toLowerCase(Locale.US);
+            for (String seg : codecs.split(",")) {
+                String s = seg.trim();
+                if (!(s.startsWith("dvhe") || s.startsWith("dvh1") || s.startsWith("dvav")
+                        || s.startsWith("dva1") || s.startsWith("dav1"))) {
+                    continue;
+                }
+                String[] parts = s.split("\\.");   // 注意：必须转义，写 "." 是按任意字符切分
+                if (parts.length < 2) {
+                    continue;
+                }
+                try {
+                    return Integer.parseInt(parts[1]);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            return -1;
+        }
+
+        /**
+         * 位深：优先用 Media3 已解析出的 luma/chroma 位深（Format.colorInfo.lumaBitdepth，
+         * 取不到时再从 codec 串推断）。注意 Format 本身没有 profile 字段，所以不能用 f.profile 判断。
+         */
+        private static String bitDepth(Format f) {
+            if (f.colorInfo != null && f.colorInfo.lumaBitdepth > 0) {
+                int luma = f.colorInfo.lumaBitdepth;
+                int chroma = f.colorInfo.chromaBitdepth;
+                return chroma > 0 ? (luma + "/" + chroma + " bit (luma/chroma)") : (luma + " bit");
+            }
+            String mime = f.sampleMimeType == null ? "" : f.sampleMimeType.toLowerCase(Locale.US);
+            String codecs = f.codecs == null ? "" : f.codecs.trim().toLowerCase(Locale.US);
+            if (mime.contains("dolby-vision")) {
+                // 杜比视界除 Profile 9（AVC 8bit）外均为 10bit
+                return dolbyVisionProfile(f) == 9 ? "8 bit (Dolby Vision)" : "10 bit (Dolby Vision)";
+            }
+            if (mime.contains("hevc") || mime.contains("h265")) {
+                // 形如 hvc1.2.4.L153.B0：第二段是 profile_idc，1=Main(8bit)、2=Main10(10bit)
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 2) {
+                    if ("2".equals(parts[1])) {
+                        return "10 bit (HEVC Main10)";
+                    }
+                    if ("1".equals(parts[1])) {
+                        return "8 bit (HEVC Main)";
+                    }
+                }
+                return "8/10 bit (未声明)";
+            }
+            if (mime.contains("av01")) {
+                // 形如 av01.0.08M.08[.0.110.09.16.09.0]：第四段是位深
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 4) {
+                    try {
+                        return Integer.parseInt(parts[3]) + " bit (AV1)";
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                return "8/10 bit (未声明)";
+            }
+            if (mime.contains("vp9")) {
+                // 形如 vp09.02.10.10：第三段是位深
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 3) {
+                    try {
+                        return Integer.parseInt(parts[2]) + " bit (VP9)";
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                return "8/10 bit (未声明)";
+            }
+            return "未知";
+        }
+
+        /**
+         * 动态范围：杜比视界 / HDR10 / HLG / SDR。
+         * 依据是源色彩里的传输特性（PQ=ST2084、HLG）配合 BT.2020 色域；杜比视界优先判断，因为它也用 PQ。
+         */
+        private static String dynamicRange(Format f) {
+            if (f == null) {
+                return "未知";
+            }
+            int dvProfile = dolbyVisionProfile(f);
+            if (dvProfile > 0) {
+                return "杜比视界 Profile " + dvProfile;
+            }
+            if (f.colorInfo == null) {
+                return "未知";
+            }
+            int transfer = f.colorInfo.colorTransfer;
+            int space = f.colorInfo.colorSpace;
+            if (transfer == XU_COLOR_TRANSFER_ST2084) {
+                return space == XU_COLOR_SPACE_BT2020 ? "HDR10 (PQ/BT.2020)" : "HDR (PQ)";
+            }
+            if (transfer == XU_COLOR_TRANSFER_HLG) {
+                return space == XU_COLOR_SPACE_BT2020 ? "HLG (BT.2020)" : "HLG";
+            }
+            if (transfer == XU_VALUE_UNSET || transfer <= 0) {
+                return "未声明";
+            }
+            return "SDR";
+        }
+
+        /** 源色彩：色彩空间 / 范围 / 传输特性，取值域见类顶部 XU_COLOR_* 常量 */
+        private static String colorDesc(Format f) {
+            if (f.colorInfo == null) {
+                return "未知";
+            }
+            return colorSpaceName(f.colorInfo.colorSpace) + " / "
+                    + colorRangeName(f.colorInfo.colorRange) + " / "
+                    + colorTransferName(f.colorInfo.colorTransfer);
+        }
+
+        private static String colorSpaceName(int v) {
+            switch (v) {
+                case XU_COLOR_SPACE_BT709:
+                    return "BT.709";
+                case XU_COLOR_SPACE_BT601_NTSC:
+                    return "BT.601(NTSC)";
+                case XU_COLOR_SPACE_BT601_PAL:
+                    return "BT.601";
+                case XU_COLOR_SPACE_BT2020:
+                    return "BT.2020";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        private static String colorRangeName(int v) {
+            switch (v) {
+                case XU_COLOR_RANGE_FULL:
+                    return "Full";
+                case XU_COLOR_RANGE_LIMITED:
+                    return "Limited";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        private static String colorTransferName(int v) {
+            switch (v) {
+                case XU_COLOR_TRANSFER_LINEAR:
+                    return "Linear";
+                case XU_COLOR_TRANSFER_SRGB:
+                    return "sRGB";
+                case XU_COLOR_TRANSFER_SDR:
+                    return "SDR(SMPTE 170M)";
+                case XU_COLOR_TRANSFER_ST2084:
+                    return "ST2084(PQ)";
+                case XU_COLOR_TRANSFER_HLG:
+                    return "HLG";
+                case XU_COLOR_TRANSFER_GAMMA22:
+                    return "Gamma 2.2";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        /** xuameng播放详情：设备音频输出缓冲（AudioManager 硬件层参数，实时可读） */
+        private static String hwAudioBufferDesc(Context context, int sampleRate) {
+            if (context == null) {
+                return "-";
+            }
+            try {
+                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) {
+                    return "-";
+                }
+                int frames = 0;
+                int rate = 0;
+                String framesStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER);
+                String rateStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE);
+                if (framesStr != null) {
+                    try {
+                        frames = Integer.parseInt(framesStr.trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (rateStr != null) {
+                    try {
+                        rate = Integer.parseInt(rateStr.trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (frames <= 0) {
+                    return "-";
+                }
+                if (rate <= 0) {
+                    rate = sampleRate > 0 ? sampleRate : 48000;
+                }
+                return frames + " 帧 / " + String.format(Locale.US, "%.2f", frames * 1000f / rate) + " ms";
+            } catch (Throwable t) {
+                return "-";
+            }
+        }
+
+        private static String decoderType(String name) {
+            if (empty(name)) {
+                return "";
+            }
+            String n = name.toLowerCase(Locale.US);
+            if (n.contains("ffmpeg") || n.contains("avcodec") || n.startsWith("c2.android")
+                    || n.startsWith("omx.google") || n.contains(".sw.")) {
+                return "软解";
+            }
+            if (n.startsWith("c2.") || n.startsWith("omx.")) {
+                return "硬解";
+            }
+            return "";
+        }
+
+        private static String dvMapping(int profile, String decoderName) {
+            boolean nativeDv = false;
+            if (decoderName != null) {
+                String n = decoderName.toLowerCase(Locale.US);
+                nativeDv = n.contains("dolby") || n.contains(".dv.");
+            }
+            if (nativeDv) {
+                return "原生 DV 解码";
+            }
+            if (profile == 5) {
+                return "无 DV 解码器，按 HEVC 解码（IPT-PQ 未转换会偏色）";
+            }
+            return "未走 DV 解码器，已按兼容基础层解码";
+        }
+
+        // 协议(protocol) 已移到播放页的“PlayFragment.java”分组显示，这里不再输出
+    }
+    // ======================== xuameng 播放详情采集（供播放页“详情”显示）END============================================================
 
 }
