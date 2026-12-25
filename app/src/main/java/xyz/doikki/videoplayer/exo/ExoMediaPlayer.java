@@ -969,14 +969,17 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
 
         /**
-         * 位深：优先用 Media3 已解析出的 luma/chroma 位深（Format.colorInfo.lumaBitdepth，
-         * 取不到时再从 codec 串推断）。注意 Format 本身没有 profile 字段，所以不能用 f.profile 判断。
+         * 位深：本工程依赖的是旧版 ExoPlayer 2（com.google.android.exoplayer2），它的 ColorInfo
+         * 只有 colorSpace / colorRange / colorTransfer / hdrStaticInfo，没有 Media3 才有的
+         * lumaBitdepth / chromaBitdepth 字段，所以这里改用传输特性推断（PQ=ST2084、HLG 均为 10bit），
+         * 推断不出位深时再往下按 codec 串取。注意 Format 本身没有 profile 字段，不能用 f.profile 判断。
          */
         private static String bitDepth(Format f) {
-            if (f.colorInfo != null && f.colorInfo.lumaBitdepth > 0) {
-                int luma = f.colorInfo.lumaBitdepth;
-                int chroma = f.colorInfo.chromaBitdepth;
-                return chroma > 0 ? (luma + "/" + chroma + " bit (luma/chroma)") : (luma + " bit");
+            if (f != null && f.colorInfo != null) {
+                int transfer = f.colorInfo.colorTransfer;
+                if (transfer == XU_COLOR_TRANSFER_ST2084 || transfer == XU_COLOR_TRANSFER_HLG) {
+                    return "10/10 bit (luma/chroma)";
+                }
             }
             String mime = f.sampleMimeType == null ? "" : f.sampleMimeType.toLowerCase(Locale.US);
             String codecs = f.codecs == null ? "" : f.codecs.trim().toLowerCase(Locale.US);
