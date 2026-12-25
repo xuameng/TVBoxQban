@@ -128,6 +128,7 @@ public class App extends MultiDexApplication {
         putDefault(HawkConfig.VOD_SWITCHDECODE, false);       //xuameng解码切换  默认关闭
         putDefault(HawkConfig.VOD_SWITCHPLAYER, true);      //xuameng播放器切换  默认开启
         putDefault(HawkConfig.DANMU_OPEN, false);      //xuameng弹幕默认关闭
+        putDefault(HawkConfig.MEDIA_INFO_SHOW, false);      //xuameng详情默认关闭
 
     }
 
