@@ -806,7 +806,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                         .append(" / 被跳过 ").append(vCounters.droppedBufferCount)
                         .append(" (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
             } else {
-                sb.append("暂无信息  (视频渲染器未启用)");
+                sb.append("暂无信息 (视频渲染器未启用)");
             }
             sb.append('\n');
 
@@ -822,11 +822,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (af != null && af.channelCount > 0) {
                 sb.append(af.channelCount).append(" 声道");
             } else {
-                sb.append(" 未知");
+                sb.append("未知");
             }
             if (af != null && af.sampleRate > 0) {
                 sb.append("   采样率: ").append(af.sampleRate).append(" Hz")
-                        .append("   比特率:").append(bitrateDesc(af.bitrate));
+                        .append("   比特率: ").append(bitrateDesc(af.bitrate));
             }
             sb.append('\n');
 
