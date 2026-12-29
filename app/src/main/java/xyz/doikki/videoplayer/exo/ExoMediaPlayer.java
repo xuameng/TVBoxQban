@@ -762,7 +762,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (vf != null) {
                 sb.append("  动态范围: ").append(dynamicRange(vf)).append('\n');
                 if (vf.width > 0 && vf.height > 0) {
-                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height).append('\n');
+                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height)
+                            .append("    ").append(bitrateDesc(vf.bitrate)).append('\n');
                 }
                 sb.append("  帧率: ").append(frameRateDesc(vf)).append('\n');
                 sb.append("  位深: ").append(bitDepth(vf)).append('\n');
@@ -824,7 +825,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append(" 未知");
             }
             if (af != null && af.sampleRate > 0) {
-                sb.append("    采样率: ").append(af.sampleRate).append(" Hz");
+                sb.append("    采样率: ").append(af.sampleRate).append(" Hz")
+                        .append("    ").append(bitrateDesc(af.bitrate));
             }
             sb.append('\n');
 
@@ -910,6 +912,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append(String.format(Locale.US, " / %.2f fps (实测)", measuredFps));
             }
             return sb.toString();
+        }
+
+        /** xuameng播放详情：码率(bit/s)格式化为 Mbps；取不到有效值时显示未知 */
+        private static String bitrateDesc(int bitrate) {
+            if (bitrate <= 0) {
+                return "未知";
+            }
+            return String.format(Locale.US, "%.2f Mbps", bitrate / 1000000f);
         }
 
         private static Format findSelectedFormat(Player player, int trackType) {
