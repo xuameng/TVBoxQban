@@ -470,7 +470,7 @@ public class VodController extends BaseController {
             return;
         }
         mMediaInfoShowing = !mMediaInfoShowing;
-		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
+        Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
         mMediaInfoBtn.setText(mMediaInfoShowing ? "详情开" : "详情关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
@@ -615,7 +615,7 @@ public class VodController extends BaseController {
                 mHandler.postDelayed(this, 10);
             } else {
                 mHandler.postDelayed(this, 100);
-			}
+            }
         }
     };
     private Runnable myRunnableMusic = new Runnable() { //xuameng播放音频切换图片
@@ -625,33 +625,33 @@ public class VodController extends BaseController {
                 if(!ApiConfig.get().musicwallpaper.isEmpty()) {
                     String Url = ApiConfig.get().musicwallpaper;
                     Picasso.get().load(Url)
-                        //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                        // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                         .noPlaceholder() //不使用站位图，效果不好
                         				.resize(1920,1080)
-                        //				.centerCrop()
-                        //				.error(R.drawable.xumusic)
+                        // .centerCrop()
+                        // .error(R.drawable.xumusic)
                         .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
                     mHandler.postDelayed(this, 15000);
                     return;
                 } else if(!ApiConfig.get().wallpaper.isEmpty()) {
                     String Url = ApiConfig.get().wallpaper;
                     Picasso.get().load(Url)
-                        //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                        // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                         .noPlaceholder() //不使用站位图，效果不好
                         .resize(1920, 1080)
-                        //				.centerCrop()
-                        //				.error(R.drawable.xumusic)
+                        // .centerCrop()
+                        // .error(R.drawable.xumusic)
                         .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
                     mHandler.postDelayed(this, 15000);
                     return;
                 }
                 String Url = "https://www.dmoe.cc/random.php";
                 Picasso.get().load(Url)
-                    //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                    // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                     .noPlaceholder() //不使用站位图，效果不好
                     .resize(1920, 1080)
-                    //				.centerCrop()
-                    //				.error(R.drawable.xumusic)
+                    // .centerCrop()
+                    // .error(R.drawable.xumusic)
                     .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
             }
             mHandler.postDelayed(this, 15000);
@@ -1419,7 +1419,7 @@ public class VodController extends BaseController {
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
-                     //xuameng不用选中焦点       mPlayerBtn.requestFocus();
+                      //xuameng不用选中焦点       mPlayerBtn.requestFocus();
                       //xuameng不用选中焦点      mPlayerBtn.requestFocusFromTouch();
                         }
                         @Override
@@ -1744,13 +1744,13 @@ public class VodController extends BaseController {
         mZimuBtn.setNextFocusUpId(R.id.mxuplay);
         mAudioTrackBtn.setNextFocusUpId(R.id.mxuplay);
         mVideoTrackBtn.setNextFocusUpId(R.id.mxuplay);
-		mCastBtn.setNextFocusUpId(R.id.mxuplay);
+        mCastBtn.setNextFocusUpId(R.id.mxuplay);
         mPlayrender.setNextFocusUpId(R.id.mxuplay);
-		mPlayanimation.setNextFocusUpId(R.id.mxuplay);
-		mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
+        mPlayanimation.setNextFocusUpId(R.id.mxuplay);
+        mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSettingBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSearchUiBtn.setNextFocusUpId(R.id.mxuplay);
-        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
+        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 详情上键回到底部菜单播放键
         mLandscapePortraitBtn.setNextFocusUpId(R.id.mxuplay);  //xuameng底部菜单所有键上键都是播放完
 
         // xuameng防止上键乱跳
@@ -1805,7 +1805,7 @@ public class VodController extends BaseController {
                     mLandscapePortraitBtn.setText("横屏");
                     mLandscapePortraitBtn.setVisibility(View.VISIBLE);
                     mAudioTrackBtn.setNextFocusRightId(R.id.landscape_portrait);
-					return;
+                    return;
                 }
                 mLandscapePortraitBtn.setVisibility(View.GONE);
                 mAudioTrackBtn.setNextFocusRightId(R.id.play_next); //xuameng底部菜音轨右键是下一集
@@ -2041,7 +2041,7 @@ public class VodController extends BaseController {
             mControlWrapper.seekTo(simSeekPosition);
             if (mLrcView != null && mLrcView.getVisibility() == View.VISIBLE) mLrcView.setSeekPosition(simSeekPosition);  //xuameng解决歌词同步问题 暂停立即停止绘画，播放马上开始绘画
             //if(!mControlWrapper.isPlaying())
-                //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
+            //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
             simSlideStart = false;
             //simSeekPosition = 0;  //XUAMENG重要要不然重0播放
             simSlideOffset = 0;
@@ -2061,7 +2061,7 @@ public class VodController extends BaseController {
         //if(!mControlWrapper.isPlaying())
             //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
         simSlideStartXu = false;
-        //		simSeekPosition = 0;      //XUAMENG重要
+        // simSeekPosition = 0;      //XUAMENG重要
         simSlideOffset = 0;
     }
     public void tvSlideStart(int dir) {
@@ -2271,7 +2271,7 @@ public class VodController extends BaseController {
         MxuamengMusic.setVisibility(GONE);  //xuameng播放音乐背景
         iv_circle_bg.setVisibility(GONE); //xuameng音乐播放时图标
         customVisualizer.setVisibility(GONE); //xuameng播放音乐柱状图
-		mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
+        mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
         mPlayLoadNetSpeed.setVisibility(View.GONE); //xuameng 网速显示
         noHaveVideo = false;   //xuameng 判断是否有视频
     }
