@@ -471,7 +471,7 @@ public class VodController extends BaseController {
         }
         mMediaInfoShowing = !mMediaInfoShowing;
 		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
-        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关"); 
+        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情开" : "详情关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
             mMediaInfoView.setVisibility(VISIBLE);
