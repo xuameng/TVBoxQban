@@ -817,14 +817,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
-            sb.append("  声道 / 采样率: ");
+            sb.append("  声道: ");
             if (af != null && af.channelCount > 0) {
                 sb.append(af.channelCount).append(" 声道");
             } else {
-                sb.append("-");
+                sb.append(" 未知");
             }
             if (af != null && af.sampleRate > 0) {
-                sb.append("   ").append(af.sampleRate).append(" Hz");
+                sb.append("    采样率: ").append(af.sampleRate).append(" Hz");
             }
             sb.append('\n');
 
@@ -933,7 +933,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
 
         private static String str(String s) {
-            return empty(s) ? "-" : s;
+            return empty(s) ? "未知" : s;
         }
 
         /** 从 codec 字符串解析杜比视界 profile，非 DV 返回 -1。形如 dvhe.05.06 / dvh1.08.07 */
@@ -1112,12 +1112,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         /** xuameng播放详情：设备音频输出缓冲（AudioManager 硬件层参数，实时可读） */
         private static String hwAudioBufferDesc(Context context, int sampleRate) {
             if (context == null) {
-                return "-";
+                return "未知";
             }
             try {
                 AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
                 if (am == null) {
-                    return "-";
+                    return "未知";
                 }
                 int frames = 0;
                 int rate = 0;
@@ -1136,14 +1136,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     }
                 }
                 if (frames <= 0) {
-                    return "-";
+                    return "未知";
                 }
                 if (rate <= 0) {
                     rate = sampleRate > 0 ? sampleRate : 48000;
                 }
                 return frames + " 帧 / " + String.format(Locale.US, "%.2f", frames * 1000f / rate) + " ms";
             } catch (Throwable t) {
-                return "-";
+                return "未知";
             }
         }
 
