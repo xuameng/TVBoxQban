@@ -387,7 +387,7 @@ public class VodController extends BaseController {
 	private String videoPicUrl; //xuameng 新增给vod显示旋转图片用
     TextView mCastBtn;  //xuameng 投屏
 
-    // ===== xuameng 播放详情部分 =====
+    // ============================== xuameng 播放详情部分 ==============================
     private TextView mMediaInfoBtn;                 // 底部“详情”按钮
     private TextView mMediaInfoView;                // 左上角详情浮层
     private boolean mMediaInfoShowing = Hawk.get(HawkConfig.MEDIA_INFO_SHOW, false);    // 当前是否显示中
@@ -480,6 +480,8 @@ public class VodController extends BaseController {
             mMediaInfoView.setVisibility(GONE);
         }
     }
+    // ============================== xuameng 播放详情部分END ==============================
+
     private boolean hasDanmu = false; //xuameng弹幕
     private DanmakuView mDanmuView; //xuameng弹幕
     private DanmuLoadController danmuLoadController; //xuameng 弹幕
