@@ -1233,7 +1233,7 @@ public class ApiConfig {
 
     private final List<LiveSettingGroup> liveSettingGroupList = new ArrayList<>();
     private void initLiveSettings() {
-        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "画面比例", "播放解码", "超时换源", "偏好设置", "多源切换", "渲染方式", "直播音柱", "退出直播"));  //xuameng 换源
+        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "画面比例", "播放解码", "超时换源", "偏好设置", "多源切换", "渲染方式", "直播音柱", "播放详情", "退出直播"));  //xuameng 换源
         ArrayList < ArrayList < String >> itemsArrayList = new ArrayList < > ();
         ArrayList < String > sourceItems = new ArrayList < > ();
         ArrayList < String > scaleItems = new ArrayList < > (Arrays.asList("默认比例", "16:9比例", "4:3 比例", "填充比例", "原始比例", "裁剪比例"));
@@ -1243,6 +1243,7 @@ public class ApiConfig {
         ArrayList < String > yumItems = new ArrayList<>(Arrays.asList("聚汇直播"));   //xuameng新增 换源
         ArrayList < String > PlayrenderSettingItems = new ArrayList < > (Arrays.asList("Texture渲染", "Surface渲染"));   //xuameng渲染方式
         ArrayList < String > LiveMusicAnimationItems = new ArrayList < > (Arrays.asList("音柱开启", "音柱关闭"));   //xuameng音柱动画
+        ArrayList < String > PlayMediaInfoItems = new ArrayList < > (Arrays.asList("详情开启", "详情关闭"));   //xuameng播放详情
         ArrayList < String > ExitSettingItems = new ArrayList < > (Arrays.asList("确认退出"));   //xuameng退出直播
 
         itemsArrayList.add(sourceItems);
@@ -1253,6 +1254,7 @@ public class ApiConfig {
         itemsArrayList.add(yumItems);
         itemsArrayList.add(PlayrenderSettingItems);   //xuameng渲染方式
         itemsArrayList.add(LiveMusicAnimationItems);   //xuameng音柱动画
+        itemsArrayList.add(PlayMediaInfoItems);   //xuameng播放详情
         itemsArrayList.add(ExitSettingItems);   //xuameng退出直播
 
         liveSettingGroupList.clear();
@@ -1923,7 +1925,7 @@ public class ApiConfig {
     }
 
 	 /**xuameng
-     * 创建默认设置组（覆盖原业务中所有9个组，接口失败时兜底）
+     * 创建默认设置组（覆盖原业务中所有10个组，接口失败时兜底）
      */
     public List<LiveSettingGroup> createDefaultLiveSettingGroupList() {
         List<LiveSettingGroup> defaultList = new ArrayList<>();
@@ -2016,9 +2018,19 @@ public class ApiConfig {
         // 关键修改：强制转换
         musicGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) musicItems);
 
-        // ==================== 9. 退出直播（索引8） ====================
+        // ==================== 9. 播放详情（索引8） ====================
+        LiveSettingGroup playMediaInfoGroup = new LiveSettingGroup();
+        playMediaInfoGroup.setGroupIndex(8);
+        playMediaInfoGroup.setGroupName("播放详情");
+        List<LiveSettingItem> playMediaInfoItems = new ArrayList<>();
+        playMediaInfoItems.add(createLiveSettingItem(0, "详情开启"));
+        playMediaInfoItems.add(createLiveSettingItem(1, "详情关闭"));
+        // 关键修改：强制转换
+        playMediaInfoGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) playMediaInfoItems);
+
+        // ==================== 10. 退出直播（索引9） ====================
         LiveSettingGroup exitGroup = new LiveSettingGroup();
-        exitGroup.setGroupIndex(8);
+        exitGroup.setGroupIndex(9);
         exitGroup.setGroupName("退出直播");
         List<LiveSettingItem> exitItems = new ArrayList<>();
         exitItems.add(createLiveSettingItem(0, "确认退出"));
@@ -2034,7 +2046,8 @@ public class ApiConfig {
         defaultList.add(yumGroup);     // 索引5
         defaultList.add(renderGroup);  // 索引6
         defaultList.add(musicGroup);   // 索引7
-        defaultList.add(exitGroup);    // 索引8
+        defaultList.add(playMediaInfoGroup); // 索引8
+        defaultList.add(exitGroup);    // 索引9
 
         return defaultList;
     }
