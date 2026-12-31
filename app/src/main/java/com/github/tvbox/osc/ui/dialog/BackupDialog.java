@@ -23,6 +23,8 @@ import org.jetbrains.annotations.NotNull;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +33,11 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import com.github.tvbox.osc.util.HawkConfig;     //xuameng恢复判断
+/**
+ * @author xuameng
+ * @date :2026/12/31
+ * @description:  新增备份恢复 shared_prefs目录，以便保存音轨、字幕用户选中记录
+ */
 
 public class BackupDialog extends BaseDialog {
 
@@ -145,6 +152,10 @@ public class BackupDialog extends BaseDialog {
                         }
                         App.showToastShort(getContext(), "数据恢复成功！退出设置页面将重启应用！");
 						HawkConfig.ISrestore = true;  //xuameng恢复成功,请重启应用
+						// xuameng 恢复 SharedPreferences 的 XML 文件（Hawk2、audio_track_prefs 等）
+						if (restoreSharedPreferencesXml(backup)) {
+						    HawkConfig.ISrestore = true;  //xuameng恢复成功,请重启应用
+						}
                     } else {
                         App.showToastShort(getContext(), "Hawk恢复失败!");
                     }
@@ -182,6 +193,10 @@ public class BackupDialog extends BaseDialog {
                     backup.delete();
                     App.showToastShort(getContext(), "备份Hawk失败!");
                 } else {
+                    // xuameng 备份 SharedPreferences 的 XML 文件（Hawk2、audio_track_prefs 等）
+                    if (!backupSharedPreferencesXml(backup)) {
+                        App.showToastShort(getContext(), "备份shared_prefs目录失败!");
+                    }
                     App.showToastShort(getContext(), "备份成功!");
                 }
             } else {
@@ -202,6 +217,87 @@ public class BackupDialog extends BaseDialog {
             App.showToastShort(getContext(), "此备份已删除！");
         } catch (Throwable e) {
             e.printStackTrace();
+        }
+    }
+
+    // xuameng SharedPreferences 的 XML 文件所在目录
+    private File getSharedPrefsDir() {
+        return new File(App.getInstance().getApplicationInfo().dataDir, "shared_prefs");
+    }
+
+    // xuameng 备份 SharedPreferences 的 XML 文件（Hawk2、audio_track_prefs 等）
+    private boolean backupSharedPreferencesXml(File backup) {
+        try {
+            File srcDir = getSharedPrefsDir();
+            if (srcDir == null || !srcDir.exists()) return false;
+            File dstDir = new File(backup, "shared_prefs");
+            if (!dstDir.exists() && !dstDir.mkdirs()) return false;
+            File[] files = srcDir.listFiles();
+            if (files == null) return false;
+            int count = 0;
+            for (File f : files) {
+                if (f.isFile() && f.getName().endsWith(".xml")) {
+                    if (copyXmlFile(f, new File(dstDir, f.getName()))) count++;
+                }
+            }
+            return count > 0;
+        } catch (Throwable e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // xuameng 恢复 SharedPreferences 的 XML 文件
+    private boolean restoreSharedPreferencesXml(File backup) {
+        try {
+            File srcDir = new File(backup, "shared_prefs");
+            if (!srcDir.exists()) return false;
+            File dstDir = getSharedPrefsDir();
+            if (dstDir == null) return false;
+            if (!dstDir.exists() && !dstDir.mkdirs()) return false;
+            File[] files = srcDir.listFiles();
+            if (files == null) return false;
+            int count = 0;
+            for (File f : files) {
+                if (f.isFile() && f.getName().endsWith(".xml")) {
+                    if (copyXmlFile(f, new File(dstDir, f.getName()))) count++;
+                }
+            }
+            return count > 0;
+        } catch (Throwable e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // xuameng 复制文件内容（覆盖写入），用于 SharedPreferences 的 XML 备份与恢复
+    private boolean copyXmlFile(File src, File dst) {
+        FileInputStream in = null;
+        FileOutputStream out = null;
+        try {
+            File parent = dst.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+            in = new FileInputStream(src);
+            out = new FileOutputStream(dst);
+            byte[] buffer = new byte[4096];
+            int len;
+            while ((len = in.read(buffer)) != -1) {
+                out.write(buffer, 0, len);
+            }
+            out.flush();
+            return true;
+        } catch (Throwable e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (out != null) out.close();
+            } catch (Throwable ignored) {
+            }
         }
     }
 }
