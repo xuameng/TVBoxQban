@@ -1480,6 +1480,7 @@ public class PlayFragment extends BaseLazyFragment {
                     }
                     long progress = mediaPlayer.getCurrentPosition() - 3000L;//XUAMENG保存当前进度，回退3秒
                     if (mediaPlayer instanceof IjkMediaPlayer) {
+                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
                         mController.mSubtitleView.destroy();
                         mController.mSubtitleView.clearSubtitleCache();
                         mController.mSubtitleView.isInternal = true;
@@ -1492,17 +1493,10 @@ public class PlayFragment extends BaseLazyFragment {
                         }, 200);
                     }
 
-                    // xuameng判断选中的字幕是否为 PGS 格式 或图形字幕
-                    boolean isPgsSubtitle = value.name != null 
-                        && (value.name.toLowerCase().contains("pgs")
-                        || value.name.toLowerCase().contains("vobsub")
-                        || value.name.toLowerCase().contains("ass")
-                        || value.name.toLowerCase().contains("ssa")
-                        || value.name.toLowerCase().contains("dvb"));
                     if (mediaPlayer instanceof EXOmPlayer) {
                         // xuameng先注册mExoSubtitleView，再切可见性
                         ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
-                        if (isPgsSubtitle) {
+
                             // xuameng选中的是 PGS 字幕：使用 ExoPlayer 内置视图
                             mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                             mController.mSubtitleView.setVisibility(View.GONE);
@@ -1511,15 +1505,6 @@ public class PlayFragment extends BaseLazyFragment {
                             mController.mSubtitleView.onSubtitleChanged(null);
                             mController.mSubtitleView.isInternal = true; // 外部视图处理
                             HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                        } else {
-                            // xuameng选中的是其他字幕：使用外部视图
-                            mController.mExoSubtitleView.setVisibility(View.GONE);
-                            mController.mSubtitleView.setVisibility(View.VISIBLE);
-                            mController.mSubtitleView.destroy();
-                            mController.mSubtitleView.clearSubtitleCache();
-                            mController.mSubtitleView.isInternal = true; // 外部视图处理
-                            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                        }
 
                         ((EXOmPlayer)mediaPlayer).selectExoTrack(value);
                         new Handler().postDelayed(new Runnable() {
@@ -1772,6 +1757,7 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer) {
+                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             trackInfo = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).getTrackInfo();
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
@@ -1820,31 +1806,12 @@ public class PlayFragment extends BaseLazyFragment {
                     }
                 }
 
-                // 判断当前选中的字幕是否为 PGS或图形字幕
-                boolean isPgsSelected = false;
-                if (selectedSubtitleTrack != null && selectedSubtitleTrack.name != null) {
-                    try {
-                        String name = selectedSubtitleTrack.name.toLowerCase();
-                        isPgsSelected = name.contains("pgs") || name.contains("vobsub") || name.contains("dvb") || name.contains("ass") || name.contains("ssa");
-                    } catch (Exception e) {
-                    // 处理可能的异常情况
-                        isPgsSelected = false;
-                    }
-                }
-
-                if (isPgsSelected) {
                     // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                     ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
                     applyExoPgsSubtitleSize(); // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
                     mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                     mController.mSubtitleView.setVisibility(View.GONE);
                     HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                } else {
-                    // 当前选中的是其他格式字幕，使用外部视图
-                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                    mController.mSubtitleView.setVisibility(View.VISIBLE);
-                    HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                }
             } else {
                 mController.mSubtitleView.hasInternal = false;
             }
@@ -1893,26 +1860,13 @@ public class PlayFragment extends BaseLazyFragment {
                                 }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
                                     if (selectedIndex != subtitleTrackInfoBean.trackId) {
                                         ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
-                                        // xuameng 补充：自动选中时同步处理EXO字幕视图切换
-                                        boolean isPgsSelected = subtitleTrackInfoBean.name != null 
-                                                && (subtitleTrackInfoBean.name.toLowerCase().contains("pgs")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("vobsub")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ass")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ssa")
-                                                || subtitleTrackInfoBean.name.toLowerCase().contains("dvb"));
-                                        if (isPgsSelected) {
+
                                             // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
                                             applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
                                             mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                             mController.mSubtitleView.setVisibility(View.GONE);
                                             HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                                        } else {
-                                           // 当前选中的是其他格式字幕，使用外部视图
-                                            mController.mExoSubtitleView.setVisibility(View.GONE);
-                                            mController.mSubtitleView.setVisibility(View.VISIBLE);
-                                            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                                        }
                                     }
                                 }
                                 break;
@@ -1927,25 +1881,12 @@ public class PlayFragment extends BaseLazyFragment {
                                 if (selectedIndex != subtitleTrackList.get(0).trackId) {
                                     ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
                                     // xuameng 补充：自动选中时同步处理EXO字幕视图切换
-                                    boolean isPgsSelected = subtitleTrackList.get(0) != null 
-                                            && (subtitleTrackList.get(0).name.toLowerCase().contains("pgs")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("vobsub")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ass")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ssa")
-                                            || subtitleTrackList.get(0).name.toLowerCase().contains("dvb"));
-                                    if (isPgsSelected) {
                                         // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                         ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
                                         applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
                                         mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                         mController.mSubtitleView.setVisibility(View.GONE);
                                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
-                                    } else {
-                                        // 当前选中的是其他格式字幕，使用外部视图
-                                        mController.mExoSubtitleView.setVisibility(View.GONE);
-                                        mController.mSubtitleView.setVisibility(View.VISIBLE);
-                                        HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-                                    }
                                 }
                             }
                         }
